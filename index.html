@@ -197,7 +197,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 <div class="topbar">
   <div class="tb-brand">
       <div class="brand-name">TeMA Journal</div>
-      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.157 &middot; 22/11/2026</span></div>
+      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.158 &middot; 02/12/2026</span></div>
   </div>
   <div class="tb-user" id="tbUser" style="display:none">
     <span class="tb-av" id="tbAv"></span>
@@ -409,6 +409,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
       <option value="1">St 1 · Ricevimento dell'articolo</option>
       <option value="2">St 2 · Assegnazione al GateKeeper (automatico)</option>
       <option value="3">St 3 · Approvazione GateKeeper</option>
+      <option value="3a">St 3a · In attesa dell'assegnazione dell'Editor (automatico)</option>
       <option value="4">St 4 · Rifiuto GateKeeper</option>
       <option value="5">St 5 · Comunicazione Turnitin agli autori (automatico)</option>
       <option value="6">St 6 · Comunicazione del rifiuto (&gt;30% Turnitin)</option>
@@ -650,6 +651,7 @@ const STEPS = {
   '1': 'St.1 · Ricevimento dell\'articolo',
   '2': 'St.2 · Assegnazione al GateKeeper',
   '3': 'St.3 · Approvazione GateKeeper',
+  '3a': 'St.3a · In attesa dell\'assegnazione dell\'Editor',
   '4': 'St.4 · Rifiuto GateKeeper',
   '5': 'St.5 · Comunicazione Turnitin agli autori',
   '6': 'St.6 · Comunicazione del rifiuto (>30% Turnitin)',
@@ -667,7 +669,10 @@ const STEPS = {
   '18': 'St.18 · Pubblicazione'
 };
 // Step gestiti automaticamente da autoStep() — non vanno impostati manualmente
-const AUTO_STEPS = {'2':1,'5':1,'7':1,'10':1,'11':1,'12':1,'13':1,'15':1,'17':1};
+const AUTO_STEPS = {'2':1,'3a':1,'5':1,'7':1,'10':1,'11':1,'12':1,'13':1,'15':1,'17':1};
+
+// Ordine degli step (v.158): '3a' va dopo '3' (negli oggetti JS le chiavi numeriche vengono prima delle altre)
+const STEP_ORDINE = ['1','2','3','3a','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18'];
 
 const SC = {
   'GateKeeper evaluation':'b-gk','Sottomesso':'b-sub','In referaggio':'b-ref',
@@ -1274,7 +1279,7 @@ function bandiereHtml(a) {
 
 function stAbbr(s) {
   if (!s) return '';
-  var label = STEPS[s] ? STEPS[s].replace(/^St\.\d+\s*·\s*/,'') : '';
+  var label = STEPS[s] ? STEPS[s].replace(/^St\.\d+[a-z]?\s*·\s*/,'') : '';
   var num = 'St.'+s;
   if (!label) return num;
   var short = label.length > 28 ? label.slice(0,26)+'…' : label;
@@ -1282,7 +1287,7 @@ function stAbbr(s) {
 }
 
 function sl(s) {
-  var m = {'1':'St.1','2':'St.2','4':'St.3','5':'St.4','5':'St.5',
+  var m = {'1':'St.1','2':'St.2','3':'St.3','3a':'St.3a','4':'St.4','5':'St.5',
            '6':'St.6','7':'St.7','8':'St.8','9':'St.9','10':'St.10',
            '11':'St.11','12':'St.12','13':'St.13','14':'St.14','15':'St.15',
            '16':'St.16','17':'St.17','18':'St.18'};
@@ -1515,7 +1520,7 @@ function gkCard(a) {
   var aiHigh  = aiVal  && parseFloat(a.aiPercent)  > 30;
   var bothLow = simVal && aiVal && parseFloat(a.similarity) < 30 && parseFloat(a.aiPercent) < 30;
   var card = artCard(a, true);
-  var gkApproved = a.step === '3';
+  var gkApproved = a.step === '3' || a.step === '3a';
   var gkSt5      = a.step === '5'; // Approvato GK ma verifica AI non superata
   var gkValutato = simVal || aiVal; // il GK ha inserito almeno un valore
   if (gkSt5 && (simHigh || aiHigh)) {
@@ -1734,7 +1739,7 @@ async function printTurnitin() {
     var simOk = !isNaN(_sim) && a.similarity!==null && a.similarity!=='' && _sim < 30;
     var aiOk  = !isNaN(_ai)  && a.aiPercent!==null  && a.aiPercent!==''  && _ai  < 30;
     if (a.step === '1') return true; // St.1: ricevuto, da verificare
-    if (a.step === '3') return true; // St.5a: approvato dal GK
+    if (a.step === '3' || a.step === '3a') return true; // approvato dal GK (St.3 / St.3a)
     if (!(simOk && aiOk)) return false;
     return true;
   }).sort(function(a,b){ return parseInt(b.id)-parseInt(a.id); });
@@ -1837,7 +1842,7 @@ async function printTurnitin() {
   // Group articles by category
   var gkSt1   = gkArts.filter(function(a){ return a.step==='1'; });
   var gkOther = gkArts.filter(function(a){ return a.step!=='1'&&a.step!=='5'; });
-  var gkSt5   = gkArts.filter(function(a){ return a.step==='3'; });
+  var gkSt5   = gkArts.filter(function(a){ return a.step==='3' || a.step==='3a'; });
 
   function sectionHdr(label, count, color) {
     return '<div style="background:'+color+';color:#fff;font-weight:bold;font-size:12pt;padding:6px 12px;margin:16px 0 6px;border-radius:3px">'+label+' ('+count+')</div>';
@@ -2270,7 +2275,7 @@ function renderTeam() {
 
   // Sezione "Da assegnare": approvati GK (step==='3') senza editor
   var daAssegnare = articles.filter(function(a){
-    return a.step === '3' && a.gatekeeper === 'Lilli Gargiulo' && (!a.editor || a.editor === '') && a.status !== 'Rifiutato' && a.status !== 'Pubblicato';
+    return (a.step === '3' || a.step === '3a') && a.gatekeeper === 'Lilli Gargiulo' && (!a.editor || a.editor === '') && a.status !== 'Rifiutato' && a.status !== 'Pubblicato';
   });
   if (daAssegnare.length) {
     h += '<div style="font-size:16px;font-weight:700;margin:1.5rem 0 1rem;color:var(--green)">Da assegnare</div>';
@@ -2422,7 +2427,7 @@ function renderVerbale() {
 
   var vStep = function(s) {
     if (!s) return '';
-    return STEPS[s] ? STEPS[s].replace(/^St\.\d+\s*·\s*/,'') : ('Step '+s);
+    return STEPS[s] ? STEPS[s].replace(/^St\.\d+[a-z]?\s*·\s*/,'') : ('Step '+s);
   };
 
   var inLavorazione = articles.filter(function(a){
@@ -2599,13 +2604,13 @@ function renderVerbale() {
     (function(){
       if (!inIngresso.length) return '<p style="color:#888">Nessun articolo in ingresso.</p>';
       var h = '';
-      for (var s = 1; s <= 5; s++) {
-        var group = inIngresso.filter(function(a){ return parseInt(a.step)===s; });
-        if (!group.length) continue;
+      ['1','2','3','3a','4','5'].forEach(function(s){          // v.158: St.3a in un gruppo a sé
+        var group = inIngresso.filter(function(a){ return (a.step === '3a' ? '3a' : String(parseInt(a.step))) === s; });
+        if (!group.length) return;
         h += '<h3 style="margin:1.2rem 0 .4rem;font-size:13pt;border-bottom:1px solid #ccc;padding-bottom:.2rem">'
-           + 'St.'+s+' &middot; ' + (STEPS[String(s)] ? esc(STEPS[String(s)].replace(/^St\.\d+\s*·\s*/,'')) : ('Step '+s)) + ' ('+group.length+')</h3>';
+           + 'St.'+s+' &middot; ' + (STEPS[String(s)] ? esc(STEPS[String(s)].replace(/^St\.\d+[a-z]?\s*·\s*/,'')) : ('Step '+s)) + ' ('+group.length+')</h3>';
         h += group.map(artCardIngresso).join('');
-      }
+      });
       return h;
     })() +
     '<h2>ARTICOLI IN LAVORAZIONE (St.7&ndash;18)</h2>' +
@@ -2616,7 +2621,7 @@ function renderVerbale() {
         var group = inLavorazione.filter(function(a){ return parseInt(a.step)===s; });
         if (!group.length) continue;
         h += '<h3 style="margin:1.2rem 0 .4rem;font-size:13pt;border-bottom:1px solid #ccc;padding-bottom:.2rem">'
-           + 'St.'+s+' &middot; ' + (STEPS[String(s)] ? esc(STEPS[String(s)].replace(/^St\.\d+\s*·\s*/,'')) : ('Step '+s)) + ' ('+group.length+')</h3>';
+           + 'St.'+s+' &middot; ' + (STEPS[String(s)] ? esc(STEPS[String(s)].replace(/^St\.\d+[a-z]?\s*·\s*/,'')) : ('Step '+s)) + ' ('+group.length+')</h3>';
         h += group.map(artCard2).join('');
       }
       return h;
@@ -3247,7 +3252,7 @@ function openEditArt(id) {
   document.getElementById('gkRow').style.display=(a.editor&&a.editor!=='')?'none':'block';
   document.getElementById('btnDel').style.display='inline-block';
   document.getElementById('btnRifiutoGK').style.display=(adminMode||currentUser==='GateKeeper')?'inline-block':'none';
-  var _showAccGk = (adminMode||currentUser==='GateKeeper') && (!a.editor || a.editor==='') && a.step !== '3';
+  var _showAccGk = (adminMode||currentUser==='GateKeeper') && (!a.editor || a.editor==='') && a.step !== '3' && a.step !== '3a';
   document.getElementById('btnAccettazioneGK').style.display=_showAccGk?'inline-block':'none';
   document.getElementById('btnRifiutoTur').style.display=adminMode?'inline-block':'none';
   document.getElementById('stepHint').textContent=a.step&&STEPS[a.step]?STEPS[a.step]:'';
@@ -3368,7 +3373,13 @@ function autoStep(a) {
 
   // Applica lo step calcolato solo se l'attuale è uno step "automatico"
   // (non uno step manuale che autoStep non gestisce: 3,8,9,14,16,18)
-  var manuali = {'3':1,'8':1,'9':1,'14':1,'16':1,'18':1};
+  var manuali = {'3':1,'3a':1,'8':1,'9':1,'14':1,'16':1,'18':1};
+  // St.3a (v.158): approvato dal GateKeeper + verifica AI superata (similarità e AI inserite, entrambe ≤ 30%)
+  // + nessun editor → "In attesa dell'assegnazione dell'Editor". Se i valori salgono sopra 30 torna a St.3.
+  if ((a.step === '3' || a.step === '3a') && parseInt(computed) < 3) {
+    a.step = (simOk && aiOk && sim <= 30 && ai <= 30) ? '3a' : '3';
+    return a;
+  }
   if (!manuali[a.step]) {
     a.step = computed;
   } else {
@@ -3520,6 +3531,7 @@ function saveArt() {
     var _stepLabel = STEPS[_newStep] || ('St.' + _newStep);
     var _autoHints = {
       '2':  'Assegna un GateKeeper nel campo apposito.',
+      '3a': 'Approva l\'articolo come GateKeeper e inserisci Similarity e AI% entrambi entro il 30%.',
       '5':  'Inserisci i valori Similarity e AI% (almeno uno dei due > 30%) e spunta "Comunicazione inviata".',
       '7':  'Assegna un Editor nel campo apposito.',
       '10': 'Aggiungi almeno un revisore nella sezione Revisori.',
@@ -3587,6 +3599,7 @@ function accettazioneGK() {
     _lastSavedArtId = capturedId;
     articles[idx].step = '3';
     articles[idx].status = 'Sottomesso';
+    autoStep(articles[idx]);            // v.158: passa subito a St.3a se la verifica AI è superata
   }
   document.getElementById('artModal').classList.remove('open');
   editingArtId = null;
@@ -3965,7 +3978,7 @@ function initFilters() {
   edSel.innerHTML='<option value="">Tutti gli editor</option>';
   EDITORS.forEach(function(e){ var o=document.createElement('option');o.value=e;o.textContent=e;edSel.appendChild(o); });
   var stSel=document.getElementById('fSt');
-  ['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18'].forEach(function(k){
+  STEP_ORDINE.forEach(function(k){
     if (!STEPS[k]) return;
     var o=document.createElement('option'); o.value=k; o.textContent=STEPS[k].slice(0,45);
     stSel.appendChild(o);
@@ -3986,7 +3999,7 @@ function initFilters() {
   var stSelT = document.getElementById('fStTutti');
   if (stSelT) {
     stSelT.innerHTML = '<option value="">Tutti gli step</option>';
-    ['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18'].forEach(function(k){
+    STEP_ORDINE.forEach(function(k){
       if (!STEPS[k]) return;
       stSelT.innerHTML += '<option value="'+k+'">'+STEPS[k].slice(0,45)+'</option>';
     });
