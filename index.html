@@ -209,7 +209,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 <div class="topbar">
   <div class="tb-brand">
       <div class="brand-name">TeMA Journal</div>
-      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.161 &middot; 03/12/2026</span></div>
+      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.162 &middot; 03/12/2026</span></div>
   </div>
   <div class="tb-user" id="tbUser" style="display:none">
     <span class="tb-av" id="tbAv"></span>
@@ -3227,14 +3227,23 @@ function storicoAutoriBadge(a) {
 }
 // Righe del dettaglio (riquadro nella scheda e nuvoletta della schedina), per autore e dal più recente
 function storicoAutoriRighe(authorsTxt, escludiId) {
-  var righe = storicoAutori(authorsTxt, escludiId).map(function (x) {
-    var b = x.b, tit = String(b.title || '');
-    return { ia: x.ia, data: b.dataSottomissione || b.lastModified || '', html:
-      '<div class="sa-riga"><b>' + esc(x.nome) + '</b>' +
-      (x.best === 1 ? ' <span class="sa-simile">(nome simile: ' + esc(x.trovato) + ')</span>' : '') +
-      ' &mdash; #' + esc(b.id) + ' <i>' + esc(tit.length > 60 ? tit.slice(0, 58) + '…' : tit) + '</i> &middot; ' + _esitoStorico(b) + '</div>' };
+  // v.162: una riga per articolo, con tutti gli autori in comune
+  var perArt = {}, ordine = [];
+  storicoAutori(authorsTxt, escludiId).forEach(function (x) {
+    var g = perArt[x.b.id];
+    if (!g) { g = perArt[x.b.id] = { b: x.b, ia: x.ia, nomi: [] }; ordine.push(g); }
+    if (!g.nomi.some(function (n) { return n.nome === x.nome; })) g.nomi.push(x);
+    g.ia = Math.min(g.ia, x.ia);
   });
-  righe.sort(function (x, y) { return x.ia - y.ia || String(y.data).localeCompare(String(x.data)); });
+  var righe = ordine.map(function (g) {
+    var b = g.b, tit = String(b.title || '');
+    var nomi = g.nomi.map(function (x) {
+      return '<b>' + esc(x.nome) + '</b>' + (x.best === 1 ? ' <span class="sa-simile">(nome simile: ' + esc(x.trovato) + ')</span>' : '');
+    }).join(', ');
+    return { ia: g.ia, data: b.dataSottomissione || b.lastModified || '', html:
+      '<div class="sa-riga">' + nomi + ' &mdash; #' + esc(b.id) + ' <i>' + esc(tit.length > 60 ? tit.slice(0, 58) + '…' : tit) + '</i> &middot; ' + _esitoStorico(b) + '</div>' };
+  });
+  righe.sort(function (x, y) { return String(y.data).localeCompare(String(x.data)) || x.ia - y.ia; });   // dal più recente
   return righe;
 }
 // Nuvoletta con il dettaglio sopra l'avviso "Autori già in TeMA"
@@ -3281,7 +3290,7 @@ function storicoAutoriRender() {
     return;
   }
   box.className = 'storico-autori'; box.style.display = 'block';
-  box.innerHTML = '<div class="sa-tit">&#9888; Autori che hanno già presentato articoli a TeMA (' + righe.length + ')</div>' +
+  box.innerHTML = '<div class="sa-tit">&#9888; Autori che hanno già presentato articoli a TeMA (' + righe.length + (righe.length === 1 ? ' articolo' : ' articoli') + ')</div>' +
     righe.map(function (r) { return r.html; }).join('');
 }
 
