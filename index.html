@@ -175,6 +175,15 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   overflow: hidden;
   min-height: 60px;
 }
+.storico-autori{margin:6px 0 14px;padding:10px 14px;border-radius:var(--r,8px);border-left:4px solid #d97706;background:#fff7ed;font-size:16px;line-height:1.45;color:#1f2937}
+.storico-autori.vuoto{border-left-color:var(--brd,#ccc);background:transparent;color:var(--tx3,#888);font-size:14px;padding:4px 14px}
+.storico-autori .sa-tit{font-weight:700;margin-bottom:4px;color:#9a3412}
+.storico-autori .sa-riga{padding:3px 0;border-top:1px solid rgba(0,0,0,.06)}
+.storico-autori .sa-riga:first-of-type{border-top:none}
+.storico-autori .sa-pub{color:#2f855a;font-weight:600}
+.storico-autori .sa-rif{color:#dc2626;font-weight:600}
+.storico-autori .sa-lav{color:#2563eb;font-weight:600}
+.storico-autori .sa-simile{font-size:13px;color:#9a3412}
 </style>
 </head>
 <body>
@@ -197,7 +206,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 <div class="topbar">
   <div class="tb-brand">
       <div class="brand-name">TeMA Journal</div>
-      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.158 &middot; 02/12/2026</span></div>
+      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.159 &middot; 03/12/2026</span></div>
   </div>
   <div class="tb-user" id="tbUser" style="display:none">
     <span class="tb-av" id="tbAv"></span>
@@ -435,7 +444,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   </div>
   <div class="fr"><label>Titolo *</label><textarea id="fTitle" rows="2" class="autoresize" oninput="autoResize(this)"></textarea></div>
   <div class="fsl">Autori</div>
-  <div class="fr"><label>Autori</label><input id="fAuthors"></div>
+  <div class="fr"><label>Autori</label><input id="fAuthors" oninput="storicoAutoriRender()"></div>
   <div class="fr"><label>Affiliazione</label><input id="fAffil"></div>
   <div class="g2">
     <div class="fr"><label>Nazionalit&agrave; degli autori</label>
@@ -459,6 +468,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
       </label>
     </div>
   </div>
+  <div id="fStoricoAutori" class="storico-autori" style="display:none"></div>
     <!-- OneDrive link: input per RedazioneTeMA, bottone per GateKeeper, nascosto per EditorTeMA -->
     <div class="fr" id="fOneDriveWrap">
       <label>Link OneDrive</label>
@@ -3115,10 +3125,93 @@ function toInputDate(v) {
   return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
 }
 
+// ── Storico degli autori (v.159) ───────────────────────────────────────
+// Nella scheda dell'articolo, dopo "Articolo impaginato": per ogni autore indica se ha già presentato
+// altri articoli, su quale numero sono stati pubblicati o da quanto tempo sono stati rifiutati.
+function _normNome(n) {
+  return String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    .replace(/[^a-z\s'-]/g, ' ').replace(/['-]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function _autoriDi(txt) {
+  return String(txt || '').split(/\s*(?:;|,|\/|\s&\s|\se\s|\sand\s|\n)\s*/i)
+    .map(function (n) { return n.trim(); })
+    .filter(function (n) { return _normNome(n).replace(/\s/g, '').length >= 4; });
+}
+// 2 = stesso nome (anche con le parole in ordine diverso); 1 = nome simile (uno contiene tutte le parole dell'altro)
+function _stessoAutore(x, y) {
+  var a = _normNome(x).split(' '), b = _normNome(y).split(' ');
+  if (a.slice().sort().join(' ') === b.slice().sort().join(' ')) return 2;
+  var corto = a.length <= b.length ? a : b, lungo = corto === a ? b : a;
+  var lunghe = corto.filter(function (t) { return t.length >= 3; });
+  if (lunghe.length >= 2 && corto.every(function (t) {
+    return lungo.indexOf(t) >= 0 || (t.length === 1 && lungo.some(function (u) { return u.charAt(0) === t; }));
+  })) return 1;
+  return 0;
+}
+function _tempoFa(d) {
+  var g = Math.floor((Date.now() - d.getTime()) / 86400000);
+  if (isNaN(g)) return '';
+  if (g < 1) return 'oggi';
+  if (g < 31) return g + (g === 1 ? ' giorno fa' : ' giorni fa');
+  var m = Math.floor(g / 30.44);
+  if (m < 12) return m + (m === 1 ? ' mese fa' : ' mesi fa');
+  var y = Math.floor(m / 12), r = m % 12;
+  return y + (y === 1 ? ' anno' : ' anni') + (r ? ' e ' + r + (r === 1 ? ' mese' : ' mesi') : '') + ' fa';
+}
+function _esitoStorico(b) {
+  var iss = issues.find(function (i) { return i.key === b.issue; });
+  var nIss = iss ? iss.label : (b.issue || '');
+  var ef = (typeof esitoFinaleDi === 'function') ? esitoFinaleDi(b) : { esito: b.esitoFinale || '' };
+  if (b.status === 'Pubblicato' || b.step === '18' || (iss && iss.pubblicato))
+    return '<span class="sa-pub">pubblicato' + (nIss ? ' su ' + esc(nIss) + (b.articleNum ? ' (n.' + esc(b.articleNum) + ')' : '') : '') + '</span>';
+  if (b.status === 'Rifiutato' || ef.esito === 'Rifiutato' || b.step === '4' || b.step === '6') {
+    var dr = b.dataRifiuto || b.dataEsitoFinale || '';
+    var d = dr ? new Date(dr) : null;
+    var chi = b.step === '4' ? ' dal GateKeeper' : (b.step === '6' ? ' (Turnitin)' : '');
+    return '<span class="sa-rif">rifiutato' + chi + '</span>' +
+      (d && !isNaN(d) ? ' il ' + d.toLocaleDateString('it-IT') + ' &middot; <b>' + _tempoFa(d) + '</b>' : ' (data non indicata)');
+  }
+  if (ef.esito === 'Accettato')
+    return '<span class="sa-pub">accettato</span>' + (nIss ? ', previsto su ' + esc(nIss) : ', non ancora assegnato a un numero');
+  var ds = b.dataSottomissione ? new Date(b.dataSottomissione) : null;
+  return '<span class="sa-lav">in lavorazione</span> (' + esc(sl(b.step || '1')) + ')' +
+    (ds && !isNaN(ds) ? ' &middot; inviato il ' + ds.toLocaleDateString('it-IT') : '');
+}
+function storicoAutoriRender() {
+  var box = document.getElementById('fStoricoAutori');
+  if (!box) return;
+  var autori = _autoriDi(document.getElementById('fAuthors').value);
+  if (!autori.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  var righe = [];
+  autori.forEach(function (nome, ia) {
+    articles.forEach(function (b) {
+      if (b.id === editingArtId) return;
+      var best = 0, trovato = '';
+      _autoriDi(b.authors).forEach(function (n2) { var m = _stessoAutore(nome, n2); if (m > best) { best = m; trovato = n2; } });
+      if (!best) return;
+      var tit = String(b.title || '');
+      righe.push({ ia: ia, data: b.dataSottomissione || b.lastModified || '', html:
+        '<div class="sa-riga"><b>' + esc(nome) + '</b>' +
+        (best === 1 ? ' <span class="sa-simile">(nome simile: ' + esc(trovato) + ')</span>' : '') +
+        ' &mdash; #' + esc(b.id) + ' <i>' + esc(tit.length > 60 ? tit.slice(0, 58) + '…' : tit) + '</i> &middot; ' + _esitoStorico(b) + '</div>' });
+    });
+  });
+  if (!righe.length) {
+    box.className = 'storico-autori vuoto'; box.style.display = 'block';
+    box.innerHTML = 'Nessuno degli autori ha presentato altri articoli a TeMA (tra quelli registrati nella dashboard).';
+    return;
+  }
+  righe.sort(function (x, y) { return x.ia - y.ia || String(y.data).localeCompare(String(x.data)); });   // per autore, dal più recente
+  box.className = 'storico-autori'; box.style.display = 'block';
+  box.innerHTML = '<div class="sa-tit">&#9888; Autori che hanno già presentato articoli a TeMA (' + righe.length + ')</div>' +
+    righe.map(function (r) { return r.html; }).join('');
+}
+
 function openNewArt() {
   editingArtId = null;
   document.getElementById('artModalTitle').textContent = 'Nuovo articolo';
   ['fId','fTitle','fAuthors','fAffil','fNat','fAbstract'].forEach(function(id){ document.getElementById(id).value=''; }); natSet('');
+  storicoAutoriRender();
   ['fLen','fArtNum','fRefs','fCTeMA','fCTeMA2226','fCJCR','fCJCR2y','fSim','fAi'].forEach(function(id){ document.getElementById(id).value=''; });
   document.getElementById('fDataSottomissione').value='';
   document.getElementById('fImpaginato').checked=false;
@@ -3196,6 +3289,7 @@ function openEditArt(id) {
   document.getElementById('fDataSottomissione').value=toInputDate(a.dataSottomissione);
   document.getElementById('fTitle').value=a.title;
   document.getElementById('fAuthors').value=a.authors||'';
+  storicoAutoriRender();
   document.getElementById('fAffil').value=a.affiliation||'';
   document.getElementById('fNat').value=a.nationality||''; natSet(a.nationality||'');
   document.getElementById('fIntlArt').value=a.intl||'';
