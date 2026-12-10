@@ -216,7 +216,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 <div class="topbar">
   <div class="tb-brand">
       <div class="brand-name">TeMA Journal</div>
-      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.164 &middot; 10/12/2026</span></div>
+      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.165 &middot; 10/12/2026</span></div>
   </div>
   <div class="tb-user" id="tbUser" style="display:none">
     <span class="tb-av" id="tbAv"></span>
@@ -239,6 +239,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 <div id="riunioneBar" class="riunione-bar" style="display:none"></div>
 <div class="stats-grid" id="statsGrid"></div>
 <div class="tabs">
+  <button class="tab" data-tab="noteeditoriali" style="display:none">&#128221; Note editoriali</button>
   <button class="tab active" data-tab="gatekeeper">GateKeeper evaluation</button>
   <button class="tab" data-tab="lista">Articoli in lavorazione</button>
   <button class="tab" data-tab="editori">Assegnazioni</button>
@@ -248,7 +249,6 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   <button class="tab" data-tab="rifiutati">Rifiutati</button>
   <button class="tab" data-tab="tutti">Tutti gli articoli</button>
   <button class="tab" data-tab="verbale">Verbale PDF</button>
-  <button class="tab" data-tab="noteeditoriali" style="display:none">Note Editoriali</button>
 </div>
 <div class="sec" id="sec-gatekeeper">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
@@ -313,11 +313,25 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   <div id="numeriEl"></div>
 </div>
 <div class="sec" id="sec-noteeditoriali">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
-    <div style="font-size:16px;font-weight:700">Note Editoriali</div>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:.6rem">
+    <div style="font-size:16px;font-weight:700">Note editoriali <span id="neStato" style="font-size:14px;font-weight:600;margin-left:8px"></span></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn" id="neAnnulla" type="button" onclick="neAnnulla()" disabled>Annulla modifiche</button>
+      <button class="btn btn-p" id="neSalva" type="button" onclick="neSalva()" disabled>Salva</button>
+    </div>
   </div>
-  <p style="margin-bottom:1rem;color:#666">Il documento Google Doc con le note editoriali si apre in una nuova finestra.</p>
-  <button class="btn btn-ok" onclick="window.open('https://docs.google.com/document/d/1BizhUtvLCFm5g4fB3pscfBp483rBoQr7Q4QAETesEhI/edit','_blank')" style="font-size:18px;padding:10px 20px">&#128196; Apri Note Editoriali in Google Doc</button>
+  <p style="margin:0 0 .4rem;color:var(--tx2);font-size:15px">Le note compaiono all'inizio del verbale PDF. Una riga vuota separa i paragrafi; le righe che iniziano con &laquo;- &raquo; diventano elenchi puntati. Le vedono e le modificano solo la Redazione e il Direttore.</p>
+  <p id="neInfo" style="margin:0 0 .8rem;color:var(--tx3);font-size:14px"></p>
+  <div id="neConflitto" style="display:none;background:#fff7ed;border:1px solid #fdba74;border-radius:8px;padding:10px 12px;margin-bottom:10px">
+    <div id="neConflittoMsg" style="font-weight:600;color:#9a3412;margin-bottom:6px"></div>
+    <div style="font-size:14px;color:var(--tx2);margin-bottom:4px">Versione salvata dall'altro utente:</div>
+    <textarea id="neAltrui" readonly class="autoresize" style="width:100%;min-height:80px;background:#fff;font-family:inherit;font-size:16px"></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+      <button class="btn" type="button" onclick="neUsaAltrui()">Usa la loro versione</button>
+      <button class="btn btn-p" type="button" onclick="neTieniMia()">Tieni la mia versione</button>
+    </div>
+  </div>
+  <textarea id="neTesto" class="autoresize" oninput="autoResize(this);neAggiornaStato()" placeholder="Scrivi qui le note editoriali per la prossima riunione…" style="width:100%;min-height:340px;font-size:17px;line-height:1.5;padding:12px 14px;font-family:inherit"></textarea>
 </div>
 
 <div class="sec" id="sec-verbale">
@@ -335,7 +349,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
       <div class="fr"><label>Numero verbale</label><input id="vNum" placeholder="es. 8/26"></div>
       <div class="fr"><label>Data riunione</label><input id="vDate" type="date"></div>
       <div class="fr"><label>Fascicolo di riferimento</label><select id="vIss"></select></div>
-      <div class="fr"><a href="https://docs.google.com/document/d/1BizhUtvLCFm5g4fB3pscfBp483rBoXr7Q4QAETesEhI/edit" target="_blank" rel="noopener" class="btn" style="display:inline-flex;align-items:center;gap:6px;font-size:20px;margin-top:22px">&#128196; Apri Note Editoriali</a></div>
+      <div class="fr"><button type="button" class="btn" onclick="switchTab('noteeditoriali')" style="display:inline-flex;align-items:center;gap:6px;font-size:20px;margin-top:22px">&#128221; Scrivi le note editoriali</button></div>
     </div>
   </div>
   <div id="verbalePreview"></div>
@@ -1018,6 +1032,79 @@ async function loadDriveText() {
     // Don't clear vDriveText if already loaded
   }
 }
+// ── Note editoriali scritte nella dashboard (v.165) ────────────────────
+// Solo Redazione e Direttore. Il testo è salvato sul server (foglio nascosto "NoteEditoriali");
+// all'inizio arriva dal vecchio Google Doc, che non viene più modificato. Compare in apertura del verbale.
+var _ne = { caricate: false, base: '', testoBase: '', supportato: false, inCorso: false };
+function _neEl(id) { return document.getElementById(id); }
+function neSporco() { var t = _neEl('neTesto'); return !!(t && _ne.supportato && t.value !== _ne.testoBase); }
+function neAggiornaStato(msg, colore) {
+  var st = _neEl('neStato'); if (!st) return;
+  if (msg) { st.textContent = msg; st.style.color = colore || 'var(--tx2)'; return; }
+  st.textContent = neSporco() ? '● Modifiche non salvate' : (_ne.caricate ? 'Salvate' : '');
+  st.style.color = neSporco() ? '#d97706' : 'var(--green-tx,#2f855a)';
+  var b = _neEl('neSalva'); if (b) b.disabled = !neSporco() || _ne.inCorso;
+  var a = _neEl('neAnnulla'); if (a) a.disabled = !neSporco() || _ne.inCorso;
+}
+function _neInfo(da, il, dalDoc) {
+  var i = _neEl('neInfo'); if (!i) return;
+  if (dalDoc) { i.innerHTML = 'Testo ripreso dal vecchio Google Doc: modificalo qui e salva. Da quel momento le note si scrivono solo nella dashboard.'; return; }
+  i.innerHTML = il ? 'Ultima modifica: <b>' + esc(da || '') + '</b> il ' + new Date(il).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+}
+function neCarica() {
+  if (neSporco()) return;                       // non perdere quello che si sta scrivendo
+  neAggiornaStato('Caricamento…');
+  _api('dati.noteEditoriali').then(function (j) {
+    if (!j || j.ok === false) throw new Error((j && j.errore) || 'note non disponibili');
+    var t = _neEl('neTesto');
+    _ne.supportato = Object.prototype.hasOwnProperty.call(j, 'testo');
+    if (j.html) vDriveText = j.html;
+    if (!_ne.supportato) {
+      t.value = String(j.html || '').replace(/<\/p>/g, '\n\n').replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+      t.readOnly = true;
+      _neEl('neInfo').innerHTML = '&#9888; Per scrivere le note qui va aggiornato <b>Dati.gs</b> nel progetto TeMA Report (poi Nuova versione del deployment). Per ora il testo è in sola lettura.';
+      _ne.caricate = true; neAggiornaStato(' '); autoResize(t); return;
+    }
+    t.readOnly = false;
+    t.value = j.testo || ''; _ne.testoBase = t.value; _ne.base = j.il || ''; _ne.caricate = true;
+    _neInfo(j.da, j.il, j.dalDoc); _neEl('neConflitto').style.display = 'none';
+    autoResize(t); neAggiornaStato();
+  }).catch(function (e) { neAggiornaStato('Note non caricate: ' + e.message, 'var(--red)'); });
+}
+function neSalva(sovrascrivi) {
+  if (!_ne.supportato || _ne.inCorso) return;
+  var t = _neEl('neTesto'), testo = t.value;
+  _ne.inCorso = true; neAggiornaStato('Salvataggio…', '#2563eb');
+  _api('dati.salvaNoteEditoriali', { testo: testo, base: sovrascrivi || _ne.base }).then(function (j) {
+    _ne.inCorso = false;
+    if (j && j.ok) {
+      _ne.testoBase = testo; _ne.base = j.il; vDriveText = j.html || '';
+      _neInfo(j.da, j.il, false); _neEl('neConflitto').style.display = 'none';
+      neAggiornaStato(); neAggiornaStato('✓ Salvate', 'var(--green-tx,#2f855a)');
+      setTimeout(neAggiornaStato, 2500); return;
+    }
+    if (j && j.conflitto) {
+      _neEl('neConflittoMsg').textContent = j.errore + ' Scegli quale versione tenere:';
+      _neEl('neAltrui').value = j.testo || '';
+      _neEl('neConflitto').setAttribute('data-il', j.il || '');
+      _neEl('neConflitto').style.display = 'block'; autoResize(_neEl('neAltrui'));
+      neAggiornaStato('Non salvate: conflitto', 'var(--red)'); return;
+    }
+    neAggiornaStato('Non salvate: ' + ((j && j.errore) || 'errore'), 'var(--red)');
+  }).catch(function (e) { _ne.inCorso = false; neAggiornaStato('Non salvate: ' + e.message, 'var(--red)'); });
+}
+function neTieniMia() { neSalva(_neEl('neConflitto').getAttribute('data-il') || 'x'); }
+function neUsaAltrui() {
+  var t = _neEl('neTesto'); t.value = _neEl('neAltrui').value;
+  _ne.testoBase = t.value; _ne.base = _neEl('neConflitto').getAttribute('data-il') || '';
+  _neEl('neConflitto').style.display = 'none'; autoResize(t); neAggiornaStato(); neCarica();
+}
+function neAnnulla() {
+  if (!neSporco() || !confirm('Annullare le modifiche non salvate alle note editoriali?')) return;
+  _neEl('neTesto').value = _ne.testoBase; autoResize(_neEl('neTesto')); neAggiornaStato();
+}
+window.addEventListener('beforeunload', function (e) { if (neSporco()) { e.preventDefault(); e.returnValue = ''; } });
+
 var _listaSortDir = 1; // 1 = crescente, -1 = decrescente
 
 function toggleSortLista() {
@@ -4060,7 +4147,7 @@ function switchTab(name) {
   if (name==='editori')       renderTeam();
   if (name==='numeri')        renderNumeri();
   if (name==='verbale')       { rebuildIssFilters(); loadDriveText(); renderVerbale(); }
-    if (name==='noteeditoriali') { /* opens in new window via button */ }
+    if (name==='noteeditoriali') neCarica();
   if (name==='pubblicati')    { rebuildIssFilters(); renderPub(); }
   if (name==='revisori')      renderRevisori();
     if (name==='rifiutati') { renderRifRef(); renderRifGk(); renderRifTur(); }
@@ -4466,6 +4553,9 @@ function bootApp() {
   if (adminMode || currentUser === 'RedazioneTeMA' || currentUser === 'DirettoreTeMA') {
     var _rb = document.getElementById('btnReportEditor'); if (_rb) _rb.style.display = '';
   }
+  if (adminMode || currentUser === 'DirettoreTeMA') {         // v.165: pannello Note editoriali
+    var _neB = document.querySelector('.tab[data-tab="noteeditoriali"]'); if (_neB) _neB.style.display = '';
+  }
   if (adminMode) {
     setTimeout(unlockAllAdmin, 500);
     renderGk();
@@ -4478,10 +4568,6 @@ function bootApp() {
       if (verbaleBtn) verbaleBtn.style.display = 'none';
     }
     renderGk();
-    if (currentUser === 'DirettoreTeMA') {
-      var neBtn = document.querySelector('.tab[data-tab="noteeditoriali"]');
-      if (neBtn) neBtn.style.display = '';
-    }
   } else {
     // Editor accounts: hide GateKeeper evaluation, Verbale PDF, Note Editoriali and Backup
     // Gli editor non inseriscono nuovi articoli (v.147)
