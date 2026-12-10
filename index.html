@@ -175,6 +175,13 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   overflow: hidden;
   min-height: 60px;
 }
+.riunione-bar{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 10px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:17px}
+.riunione-bar .riu-scorri{flex:1;overflow:hidden;white-space:nowrap;position:relative}
+.riunione-bar .riu-testo{display:inline-block;padding-left:100%;animation:riuScorri 20s linear infinite}
+.riunione-bar:hover .riu-testo{animation-play-state:paused}
+.riunione-bar .riu-mod{flex-shrink:0;border:1px solid #93c5fd;background:#fff;border-radius:8px;cursor:pointer;font-size:16px;padding:2px 9px;color:#1e3a8a}
+@keyframes riuScorri{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion: reduce){.riunione-bar .riu-testo{animation:none;padding-left:0;white-space:normal}}
 .storico-autori{margin:6px 0 14px;padding:10px 14px;border-radius:var(--r,8px);border-left:4px solid #d97706;background:#fff7ed;font-size:16px;line-height:1.45;color:#1f2937}
 .storico-autori.vuoto{border-left-color:var(--brd,#ccc);background:transparent;color:var(--tx3,#888);font-size:14px;padding:4px 14px}
 .storico-autori .sa-tit{font-weight:700;margin-bottom:4px;color:#9a3412}
@@ -209,7 +216,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 <div class="topbar">
   <div class="tb-brand">
       <div class="brand-name">TeMA Journal</div>
-      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.162 &middot; 03/12/2026</span></div>
+      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.163 &middot; 10/12/2026</span></div>
   </div>
   <div class="tb-user" id="tbUser" style="display:none">
     <span class="tb-av" id="tbAv"></span>
@@ -229,6 +236,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   </div>
 </div>
 <input type="file" id="importFile" accept=".json" style="display:none">
+<div id="riunioneBar" class="riunione-bar" style="display:none"></div>
 <div class="stats-grid" id="statsGrid"></div>
 <div class="tabs">
   <button class="tab active" data-tab="gatekeeper">GateKeeper evaluation</button>
@@ -628,6 +636,23 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 </div>
 </div>
 
+<div class="modal-bg" id="riuModal">
+<div class="modal" style="max-width:440px">
+  <h3 style="margin:0 0 .5rem;font-size:20px">&#128197; Prossima riunione di TeMA</h3>
+  <p id="riuIntro" style="font-size:15px;color:var(--tx2);margin:0 0 12px">L'ultima riunione si è conclusa: indica data e ora della prossima. Tutti gli utenti la vedranno nella scritta in alto.</p>
+  <div class="g2">
+    <div class="fr"><label>Data</label><input type="date" id="riuData"></div>
+    <div class="fr"><label>Ora</label><input type="time" id="riuOra" step="300"></div>
+  </div>
+  <div class="fr"><label>Nota (facoltativa: luogo, link Teams…)</label><input id="riuNota" maxlength="300" placeholder="es. Aula Pagliara / link Teams"></div>
+  <div id="riuErr" style="color:var(--red);font-size:14px;margin:6px 0;display:none"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+    <button class="btn" type="button" onclick="riunioneRinvia()">Più tardi</button>
+    <button class="btn btn-p" type="button" id="riuSalva" onclick="riunioneSalva()">Salva</button>
+  </div>
+</div>
+</div>
+
 <div class="modal-bg" id="issModal">
 <div class="modal" style="max-width:420px">
   <h3 id="issModalTitle">Nuovo fascicolo</h3>
@@ -833,6 +858,10 @@ function loadData() {
         bannedRevisori = gsData.bannedRevisori && Array.isArray(gsData.bannedRevisori) ? gsData.bannedRevisori : [];
         _gsVersion = gsData._version || gsData._ts || Date.now();
         _setBaseline(gsData.articles, gsData.issues || [], bannedRevisori);
+        // v.163: la scritta della riunione compare solo se il server la gestisce (Dati.gs aggiornato)
+        _riunioneOn = Object.prototype.hasOwnProperty.call(gsData, 'riunione');
+        _riunione = gsData.riunione || null;
+        riunioneRender(); setTimeout(riunioneControlla, 800);
         _saveBlocked = '';
         try {
           var _prev = parseInt(localStorage.getItem('tema_nArticoli') || '0', 10) || 0;
@@ -4285,6 +4314,87 @@ function _impostaVediCome(s) {
     ban.style.display = 'flex';
   }
 }
+
+// ── Prossima riunione di TeMA (v.163) ──────────────────────────────────
+// Scritta scorrevole sopra i riquadri dei numeri. La data la inseriscono Redazione e Direttore
+// (salvata sul server, dati.salvaRiunione); gli altri la vedono soltanto. A Redazione e Direttore
+// viene chiesta la data della riunione successiva al primo accesso dopo 2 ore dall'inizio dell'ultima.
+var _riunione = null, _riunioneOn = false;
+var _RIU_DOPO_MS = 2 * 3600000;
+function _riuPuoModificare() { var r = _sessione && _sessione.ruolo; return r === 'admin' || r === 'direttore'; }
+function _riuData(r) { if (!r || !r.quando) return null; var d = new Date(r.quando); return isNaN(d) ? null : d; }
+function _riuScaduta(r) { var d = _riuData(r); return !d || Date.now() > d.getTime() + _RIU_DOPO_MS; }
+function _riuQuanto(d) {
+  var oggi = new Date(); oggi.setHours(0, 0, 0, 0);
+  var g = new Date(d); g.setHours(0, 0, 0, 0);
+  var n = Math.round((g - oggi) / 86400000);
+  if (n === 0) return 'oggi'; if (n === 1) return 'domani'; return 'tra ' + n + ' giorni';
+}
+function riunioneRender() {
+  var bar = document.getElementById('riunioneBar');
+  if (!bar) return;
+  if (!_riunioneOn) { bar.style.display = 'none'; return; }
+  var d = _riuData(_riunione), txt;
+  if (!d || _riuScaduta(_riunione)) {
+    txt = '&#128197; Prossima riunione di TeMA: <b>data da definire</b>' + (_riuPuoModificare() ? ' &mdash; clicca la matita per indicarla' : '');
+  } else {
+    var ora = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    var giorno = d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    txt = (Date.now() >= d.getTime())
+      ? '&#128308; <b>Riunione di TeMA in corso</b> (iniziata alle ' + ora + ')'
+      : '&#128197; Prossima riunione di TeMA: <b>' + esc(giorno) + ', ore ' + ora + '</b> (' + _riuQuanto(d) + ')';
+    if (_riunione.nota) txt += ' &middot; ' + esc(_riunione.nota);
+  }
+  bar.innerHTML = '<div class="riu-scorri"><span class="riu-testo">' + txt + '</span></div>' +
+    (_riuPuoModificare() ? '<button type="button" class="riu-mod" title="Indica la prossima riunione" onclick="riunioneApri(false)">&#9998;</button>' : '');
+  bar.style.display = 'flex';
+  var t = bar.querySelector('.riu-testo');
+  if (t) t.style.animationDuration = Math.max(14, Math.round(t.textContent.length / 5)) + 's';
+}
+function riunioneControlla() {
+  if (!_riunioneOn || !_riuPuoModificare() || !_riuScaduta(_riunione)) return;
+  var chiave = (_riunione && _riunione.quando) || 'nessuna';
+  try { if (sessionStorage.getItem('tema_riuRinvio') === chiave) return; } catch (e) {}
+  riunioneApri(true);
+}
+function riunioneApri(chiesta) {
+  if (!_riuPuoModificare()) return;
+  var d = _riuData(_riunione), dd = '', hh = '10:00', nota = '';
+  if (d && !_riuScaduta(_riunione)) {
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    dd = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); hh = p(d.getHours()) + ':' + p(d.getMinutes());
+    nota = _riunione.nota || '';
+  } else if (d) { hh = (_riunione.quando || '').slice(11, 16) || hh; }
+  document.getElementById('riuData').value = dd;
+  document.getElementById('riuOra').value = hh;
+  document.getElementById('riuNota').value = nota;
+  document.getElementById('riuErr').style.display = 'none';
+  document.getElementById('riuIntro').style.display = chiesta ? 'block' : 'none';
+  document.getElementById('riuModal').classList.add('open');
+}
+function riunioneRinvia() {
+  try { sessionStorage.setItem('tema_riuRinvio', (_riunione && _riunione.quando) || 'nessuna'); } catch (e) {}
+  document.getElementById('riuModal').classList.remove('open');
+}
+function riunioneSalva() {
+  var dd = document.getElementById('riuData').value, hh = document.getElementById('riuOra').value;
+  var nota = document.getElementById('riuNota').value.trim(), err = document.getElementById('riuErr');
+  var mostra = function (m) { err.textContent = m; err.style.display = 'block'; };
+  if (!dd || !hh) return mostra('Indica data e ora della riunione.');
+  var quando = dd + 'T' + hh;
+  if (new Date(quando).getTime() < Date.now() - _RIU_DOPO_MS) return mostra('La data indicata è già passata.');
+  var btn = document.getElementById('riuSalva'); btn.disabled = true; btn.textContent = 'Salvataggio...';
+  _api('dati.salvaRiunione', { riunione: { quando: quando, nota: nota } }).then(function (j) {
+    btn.disabled = false; btn.textContent = 'Salva';
+    if (!j || !j.ok) return mostra((j && j.errore) || 'Salvataggio non riuscito.');
+    _riunione = j.riunione;
+    try { sessionStorage.removeItem('tema_riuRinvio'); } catch (e) {}
+    document.getElementById('riuModal').classList.remove('open');
+    riunioneRender();
+  }).catch(function (e) { btn.disabled = false; btn.textContent = 'Salva'; mostra('Salvataggio non riuscito: ' + e.message); });
+}
+// aggiorna la scritta ogni minuto (in corso / da definire)
+setInterval(function () { if (_riunioneOn) riunioneRender(); }, 60000);
 
 function _entra(s, ricorda) {
   _salvaSessione(s, ricorda);
