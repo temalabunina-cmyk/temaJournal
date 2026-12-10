@@ -175,6 +175,8 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   overflow: hidden;
   min-height: 60px;
 }
+.ne-vista{background:var(--bg2,#fff);border:1px solid var(--brd,#e5e7eb);border-radius:10px;padding:14px 18px;font-size:17px;line-height:1.55}
+.ne-vista p{margin:0 0 .7em}.ne-vista ul{margin:0 0 .7em 1.2em}
 .riunione-bar{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 10px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:17px}
 .riunione-bar .riu-scorri{flex:1;overflow:hidden;white-space:nowrap;position:relative}
 .riunione-bar .riu-testo{display:inline-block;padding-left:100%;animation:riuScorri 20s linear infinite}
@@ -216,7 +218,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 <div class="topbar">
   <div class="tb-brand">
       <div class="brand-name">TeMA Journal</div>
-      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.166 &middot; 10/12/2026</span></div>
+      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.167 &middot; 10/12/2026</span></div>
   </div>
   <div class="tb-user" id="tbUser" style="display:none">
     <span class="tb-av" id="tbAv"></span>
@@ -239,7 +241,6 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 <div id="riunioneBar" class="riunione-bar" style="display:none"></div>
 <div class="stats-grid" id="statsGrid"></div>
 <div class="tabs">
-  <button class="tab" data-tab="noteeditoriali" style="display:none">&#128221; Note editoriali</button>
   <button class="tab active" data-tab="gatekeeper">GateKeeper evaluation</button>
   <button class="tab" data-tab="lista">Articoli in lavorazione</button>
   <button class="tab" data-tab="editori">Assegnazioni</button>
@@ -249,6 +250,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   <button class="tab" data-tab="rifiutati">Rifiutati</button>
   <button class="tab" data-tab="tutti">Tutti gli articoli</button>
   <button class="tab" data-tab="verbale">Verbale PDF</button>
+  <button class="tab" data-tab="noteeditoriali" style="display:none">&#128221; Note editoriali</button>
 </div>
 <div class="sec" id="sec-gatekeeper">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
@@ -315,12 +317,12 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 <div class="sec" id="sec-noteeditoriali">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:.6rem">
     <div style="font-size:16px;font-weight:700">Note editoriali <span id="neStato" style="font-size:14px;font-weight:600;margin-left:8px"></span></div>
-    <div style="display:flex;gap:8px">
+    <div id="neAzioni" style="display:flex;gap:8px">
       <button class="btn" id="neAnnulla" type="button" onclick="neAnnulla()" disabled>Annulla modifiche</button>
       <button class="btn btn-p" id="neSalva" type="button" onclick="neSalva()" disabled>Salva</button>
     </div>
   </div>
-  <p style="margin:0 0 .4rem;color:var(--tx2);font-size:15px">Le note compaiono all'inizio del verbale PDF. Una riga vuota separa i paragrafi; le righe che iniziano con &laquo;- &raquo; diventano elenchi puntati. Le vedono e le modificano solo la Redazione e il Direttore.</p>
+  <p id="neGuida" style="margin:0 0 .4rem;color:var(--tx2);font-size:15px">Le note compaiono all'inizio del verbale PDF. Una riga vuota separa i paragrafi; le righe che iniziano con &laquo;- &raquo; diventano elenchi puntati. Le vedono e le modificano solo la Redazione e il Direttore.</p>
   <p id="neInfo" style="margin:0 0 .8rem;color:var(--tx3);font-size:14px"></p>
   <div id="neConflitto" style="display:none;background:#fff7ed;border:1px solid #fdba74;border-radius:8px;padding:10px 12px;margin-bottom:10px">
     <div id="neConflittoMsg" style="font-weight:600;color:#9a3412;margin-bottom:6px"></div>
@@ -331,6 +333,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
       <button class="btn btn-p" type="button" onclick="neTieniMia()">Tieni la mia versione</button>
     </div>
   </div>
+  <div id="neVista" class="ne-vista" style="display:none"></div>
   <textarea id="neTesto" class="autoresize" oninput="autoResize(this);neAggiornaStato()" placeholder="Scrivi qui le note editoriali per la prossima riunione…" style="width:100%;min-height:340px;font-size:17px;line-height:1.5;padding:12px 14px;font-family:inherit"></textarea>
 </div>
 
@@ -1037,7 +1040,8 @@ async function loadDriveText() {
 // all'inizio arriva dal vecchio Google Doc, che non viene più modificato. Compare in apertura del verbale.
 var _ne = { caricate: false, base: '', testoBase: '', supportato: false, inCorso: false };
 function _neEl(id) { return document.getElementById(id); }
-function neSporco() { var t = _neEl('neTesto'); return !!(t && _ne.supportato && t.value !== _ne.testoBase); }
+function nePuoModificare() { var r = _sessione && _sessione.ruolo; return r === 'admin' || r === 'direttore'; }
+function neSporco() { var t = _neEl('neTesto'); return !!(t && _ne.supportato && nePuoModificare() && t.value !== _ne.testoBase); }
 function neAggiornaStato(msg, colore) {
   var st = _neEl('neStato'); if (!st) return;
   if (msg) { st.textContent = msg; st.style.color = colore || 'var(--tx2)'; return; }
@@ -1059,6 +1063,13 @@ function neCarica() {
     var t = _neEl('neTesto');
     _ne.supportato = Object.prototype.hasOwnProperty.call(j, 'testo');
     if (j.html) vDriveText = j.html;
+    if (!nePuoModificare()) {                   // v.167: gli altri account vedono le note, senza modificarle
+      t.style.display = 'none'; _neEl('neAzioni').style.display = 'none';
+      _neEl('neGuida').textContent = 'Note a cura della Redazione e del Direttore (sola lettura).';
+      var v = _neEl('neVista'); v.style.display = 'block';
+      v.innerHTML = j.html || '<p style="color:var(--tx3)">Nessuna nota editoriale.</p>';
+      _neInfo(j.da, j.il, false); _ne.caricate = true; neAggiornaStato(' '); return;
+    }
     if (!_ne.supportato) {
       t.value = String(j.html || '').replace(/<\/p>/g, '\n\n').replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
       t.readOnly = true;
@@ -1069,7 +1080,10 @@ function neCarica() {
     t.value = j.testo || ''; _ne.testoBase = t.value; _ne.base = j.il || ''; _ne.caricate = true;
     _neInfo(j.da, j.il, j.dalDoc); _neEl('neConflitto').style.display = 'none';
     autoResize(t); neAggiornaStato();
-  }).catch(function (e) { neAggiornaStato('Note non caricate: ' + e.message, 'var(--red)'); });
+  }).catch(function (e) {
+    var m = String(e.message || '');
+    neAggiornaStato(/autorizzat/i.test(m) ? 'Le note saranno visibili dopo l\'aggiornamento di Dati.gs' : 'Note non caricate: ' + m, 'var(--red)');
+  });
 }
 function neSalva(sovrascrivi) {
   if (!_ne.supportato || _ne.inCorso) return;
@@ -4565,7 +4579,7 @@ function bootApp() {
   if (adminMode || currentUser === 'RedazioneTeMA' || currentUser === 'DirettoreTeMA') {
     var _rb = document.getElementById('btnReportEditor'); if (_rb) _rb.style.display = '';
   }
-  if (adminMode || currentUser === 'DirettoreTeMA') {         // v.165: pannello Note editoriali
+  {                                                            // v.167: Note editoriali visibili a tutti (modifica solo Redazione e Direttore)
     var _neB = document.querySelector('.tab[data-tab="noteeditoriali"]'); if (_neB) _neB.style.display = '';
   }
   if (adminMode) {
@@ -4586,7 +4600,7 @@ function bootApp() {
     var _bn = document.getElementById('btnNuovo'); if (_bn) _bn.style.display = 'none';
     var bkpBtn2 = document.querySelector('[onclick="backupData()"]');
     if (bkpBtn2) bkpBtn2.style.display = 'none';
-    var tabsToHide2 = ['gatekeeper', 'verbale', 'noteeditoriali'];
+    var tabsToHide2 = ['gatekeeper', 'verbale'];
     tabsToHide2.forEach(function(tab) {
       var btn = document.querySelector('.tab[data-tab="'+tab+'"]');
       if (btn) btn.style.display = 'none';
