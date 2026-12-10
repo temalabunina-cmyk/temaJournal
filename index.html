@@ -177,6 +177,9 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 }
 .ne-vista{background:var(--bg2,#fff);border:1px solid var(--brd,#e5e7eb);border-radius:10px;padding:14px 18px;font-size:17px;line-height:1.55}
 .ne-vista p{margin:0 0 .7em}.ne-vista ul{margin:0 0 .7em 1.2em}
+.vm-dest{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 12px;max-height:260px;overflow:auto;border:1px solid var(--brd,#e5e7eb);border-radius:8px;padding:8px 10px;font-size:15px}
+.vm-dest label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.vm-dest small{color:var(--tx3,#888)}
 .riunione-bar{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding:8px 10px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:17px}
 .riunione-bar .riu-scorri{flex:1;overflow:hidden;white-space:nowrap;position:relative}
 .riunione-bar .riu-testo{display:inline-block;padding-left:100%;animation:riuScorri 20s linear infinite}
@@ -218,7 +221,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 <div class="topbar">
   <div class="tb-brand">
       <div class="brand-name">TeMA Journal</div>
-      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.167 &middot; 10/12/2026</span></div>
+      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.168 &middot; 10/12/2026</span></div>
   </div>
   <div class="tb-user" id="tbUser" style="display:none">
     <span class="tb-av" id="tbAv"></span>
@@ -344,6 +347,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
       <button class="btn" id="btnRefreshVerbale" onclick="renderVerbale()">Aggiorna anteprima</button>
       <button class="btn" onclick="loadDriveText()">&#8635; Aggiorna note editoriali</button>
       <button class="btn btn-p" id="btnPrintVerbale" onclick="printVerbale()">Stampa / Salva PDF</button>
+      <button class="btn" id="btnInviaVerbale" onclick="verbaleEmailApri()" style="display:none">&#9993; Invia per email</button>
     </div>
   </div>
   <div class="vform">
@@ -666,6 +670,26 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
     <button class="btn" type="button" onclick="riunioneRinvia()">Più tardi</button>
     <button class="btn btn-p" type="button" id="riuSalva" onclick="riunioneSalva()">Salva</button>
+  </div>
+</div>
+</div>
+
+<div class="modal-bg" id="vmModal">
+<div class="modal" style="max-width:560px">
+  <h3 style="margin:0 0 .4rem;font-size:20px">&#9993; Invia il verbale per email</h3>
+  <p style="font-size:15px;color:var(--tx2);margin:0 0 10px">Il verbale viene allegato in PDF, così com'è nell'anteprima. I destinatari ricevono l'email in copia nascosta; le risposte arrivano a chi invia.</p>
+  <div id="vmTitolo" style="font-weight:700;margin-bottom:8px"></div>
+  <div style="display:flex;gap:10px;align-items:center;margin-bottom:6px;font-size:15px">
+    <b>Destinatari</b>
+    <a href="#" onclick="verbaleEmailTutti(true);return false">tutti</a> &middot;
+    <a href="#" onclick="verbaleEmailTutti(false);return false">nessuno</a>
+  </div>
+  <div id="vmDest" class="vm-dest">Caricamento…</div>
+  <div class="fr" style="margin-top:10px"><label>Messaggio (facoltativo)</label><textarea id="vmMsg" rows="3" class="autoresize" oninput="autoResize(this)" placeholder="Buongiorno, in allegato il verbale della riunione…" style="font-family:inherit"></textarea></div>
+  <div id="vmErr" style="font-size:14px;margin:6px 0;display:none"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+    <button class="btn" type="button" onclick="document.getElementById('vmModal').classList.remove('open')">Chiudi</button>
+    <button class="btn btn-p" type="button" id="vmInvia" onclick="verbaleEmailInvia()">Invia</button>
   </div>
 </div>
 </div>
@@ -1119,6 +1143,44 @@ function neAnnulla() {
 }
 window.addEventListener('beforeunload', function (e) { if (neSporco()) { e.preventDefault(); e.returnValue = ''; } });
 
+// ── Invio del verbale per email (v.168): solo Redazione e Direttore ────
+function verbaleEmailApri() {
+  if (!nePuoModificare()) return;
+  var doc = verbaleDocumento();
+  if (!doc) { alert("Genera prima l'anteprima."); return; }
+  document.getElementById('vmTitolo').textContent = doc.titolo;
+  var err = document.getElementById('vmErr'); err.style.display = 'none';
+  document.getElementById('vmModal').classList.add('open');
+  var box = document.getElementById('vmDest'); box.textContent = 'Caricamento…';
+  _api('dati.destinatariVerbale').then(function (j) {
+    if (!j || !j.ok) throw new Error((j && j.errore) || 'elenco non disponibile');
+    var ruoli = { admin: 'Redazione', direttore: 'Direttore', gatekeeper: 'GateKeeper', editor: 'Editor', altro: '' };
+    box.innerHTML = j.destinatari.map(function (x) {
+      return '<label><input type="checkbox" value="' + esc(x.id) + '" checked> ' + esc(x.nome) + (ruoli[x.ruolo] ? ' <small>' + ruoli[x.ruolo] + '</small>' : '') + '</label>';
+    }).join('');
+  }).catch(function (e) {
+    var m = String(e.message || '');
+    box.innerHTML = '<span style="color:var(--red)">' + (/sconosciuta/i.test(m) ? 'Per inviare il verbale va aggiornato Dati.gs nel progetto TeMA Report (poi Nuova versione del deployment).' : 'Elenco dei destinatari non disponibile: ' + esc(m)) + '</span>';
+  });
+}
+function verbaleEmailTutti(si) { document.querySelectorAll('#vmDest input[type=checkbox]').forEach(function (c) { c.checked = si; }); }
+function verbaleEmailInvia() {
+  var err = document.getElementById('vmErr'), btn = document.getElementById('vmInvia');
+  var mostra = function (m, ok) { err.innerHTML = m; err.style.color = ok ? 'var(--green-tx,#2f855a)' : 'var(--red)'; err.style.display = 'block'; };
+  var dest = Array.prototype.map.call(document.querySelectorAll('#vmDest input:checked'), function (c) { return c.value; });
+  if (!dest.length) return mostra('Scegli almeno un destinatario.');
+  var doc = verbaleDocumento();
+  if (!doc) return mostra("Genera prima l'anteprima.");
+  if (!confirm('Inviare "' + doc.titolo + '" a ' + dest.length + (dest.length === 1 ? ' destinatario' : ' destinatari') + '?')) return;
+  btn.disabled = true; btn.textContent = 'Invio…';
+  var html = doc.html.replace(/@import url\([^)]*\);/g, '');   // il PDF del server non carica i caratteri esterni
+  _api('dati.inviaVerbale', { titolo: doc.titolo, html: html, messaggio: document.getElementById('vmMsg').value.trim(), destinatari: dest }).then(function (j) {
+    btn.disabled = false; btn.textContent = 'Invia';
+    if (!j || !j.ok) return mostra(esc((j && j.errore) || 'Invio non riuscito.'));
+    mostra('&#10003; Verbale inviato a ' + j.inviati + (j.inviati === 1 ? ' destinatario' : ' destinatari') + '.', true);
+    setTimeout(function () { document.getElementById('vmModal').classList.remove('open'); }, 2500);
+  }).catch(function (e) { btn.disabled = false; btn.textContent = 'Invia'; mostra('Invio non riuscito: ' + esc(e.message)); });
+}
 var _listaSortDir = 1; // 1 = crescente, -1 = decrescente
 
 function toggleSortLista() {
@@ -2561,7 +2623,7 @@ function renderNumeri() {
   document.getElementById('numeriEl').innerHTML = activeHtml + pubHtml;
 }
 function renderVerbale() {
-  var num     = document.getElementById('vNum').value || '&#8212;';
+  var num     = document.getElementById('vNum').value || '\u2014';
   var dateVal = document.getElementById('vDate').value;
   var dateStr = dateVal ? new Date(dateVal).toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'}) : '&#8212;';
   var intro   = '';
@@ -2903,10 +2965,11 @@ function renderVerbale() {
     '</div>';
 }
 
-function printVerbale() {
+// Documento completo del verbale (stampa e invio per email, v.168)
+function verbaleDocumento() {
   renderVerbale();
   var c = document.getElementById('verbaleContent');
-  if (!c) { alert("Genera prima l'anteprima."); return; }
+  if (!c) return null;
   var bodyHtml = c.innerHTML;
   var vNum = document.getElementById('vNum').value || '';
   var vDateRaw = document.getElementById('vDate').value || '';
@@ -2944,6 +3007,12 @@ function printVerbale() {
     '<style>' + css + '</style>' +
     '</head><body>' + bodyHtml + '</body></html>';
 
+  return { titolo: docTitle, html: fullHtml };
+}
+function printVerbale() {
+  var _doc = verbaleDocumento();
+  if (!_doc) { alert("Genera prima l'anteprima."); return; }
+  var fullHtml = _doc.html;
   var w = window.open('', '_blank');
   if (!w) { alert('Consenti i popup per questo sito e riprova.'); return; }
   w.document.open();
@@ -4581,6 +4650,7 @@ function bootApp() {
   }
   {                                                            // v.167: Note editoriali visibili a tutti (modifica solo Redazione e Direttore)
     var _neB = document.querySelector('.tab[data-tab="noteeditoriali"]'); if (_neB) _neB.style.display = '';
+    var _ivB = document.getElementById('btnInviaVerbale'); if (_ivB && nePuoModificare()) _ivB.style.display = '';
   }
   if (adminMode) {
     setTimeout(unlockAllAdmin, 500);
