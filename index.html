@@ -216,7 +216,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 <div class="topbar">
   <div class="tb-brand">
       <div class="brand-name">TeMA Journal</div>
-      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.165 &middot; 10/12/2026</span></div>
+      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.166 &middot; 10/12/2026</span></div>
   </div>
   <div class="tb-user" id="tbUser" style="display:none">
     <span class="tb-av" id="tbAv"></span>
@@ -2724,6 +2724,17 @@ function renderVerbale() {
   document.getElementById('verbalePreview').innerHTML =
     '<div class="vprev" id="verbaleContent">' +
     '<h1>Verbale n. '+esc(num)+' della riunione della Redazione di TeMA<br><span style="font-size:16px;font-weight:400">'+esc(dateStr)+'</span></h1>' +
+    // v.166: data della riunione successiva, prima delle note editoriali
+    (function(){
+      if (typeof _riunioneOn === 'undefined' || !_riunioneOn) return '';
+      var d = _riuData(_riunione), testo = 'da definire';
+      // vale solo una riunione successiva a quella del verbale
+      if (d && (!dateVal || String(_riunione.quando || '').slice(0,10) > dateVal)) {
+        testo = esc(d.toLocaleDateString('it-IT',{weekday:'long',day:'numeric',month:'long',year:'numeric'})) + ', ore ' + d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}) +
+          (_riunione.nota ? ' &middot; ' + esc(_riunione.nota) : '');
+      }
+      return '<h2>PROSSIMA RIUNIONE</h2><p>La prossima riunione della Redazione si terr&agrave; <strong>' + (testo === 'da definire' ? 'in data da definire' : testo) + '</strong>.</p>';
+    })() +
     // Note editoriali in apertura del verbale
     (vDriveText ? '<h2>NOTE EDITORIALI</h2><div class="drive-doc">'+vDriveText+'</div>' : '') +
     (intro?'<h2>TEMI AFFRONTATI</h2><p>'+esc(intro).replace(/\n/g,'<br>')+'</p>':'') +
@@ -4478,6 +4489,7 @@ function riunioneSalva() {
     try { sessionStorage.removeItem('tema_riuRinvio'); } catch (e) {}
     document.getElementById('riuModal').classList.remove('open');
     riunioneRender();
+    try { var _sv = document.getElementById('sec-verbale'); if (_sv && _sv.classList.contains('active')) renderVerbale(); } catch (e) {}
   }).catch(function (e) { btn.disabled = false; btn.textContent = 'Salva'; mostra('Salvataggio non riuscito: ' + e.message); });
 }
 // aggiorna la scritta ogni minuto (in corso / da definire)
