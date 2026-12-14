@@ -223,7 +223,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 <div class="topbar">
   <div class="tb-brand">
       <div class="brand-name">TeMA Journal</div>
-      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.170 &middot; 14/12/2026</span></div>
+      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.171 &middot; 14/12/2026</span></div>
   </div>
   <div class="tb-user" id="tbUser" style="display:none">
     <span class="tb-av" id="tbAv"></span>
@@ -3679,13 +3679,13 @@ function openEditArt(id) {
     document.getElementById('fOneDrive').disabled = false;
     _odBtn.href = _od;
     _odBtn.style.display = _od ? 'inline-flex' : 'none';
-  } else if ((currentUser === 'GateKeeper' || currentUser === 'DirettoreTeMA')) {
-    _odWrap.style.display = _od ? '' : 'none';
-    document.getElementById('fOneDrive').style.display = 'none';
-    _odBtn.href = _od;
-    _odBtn.style.display = _od ? 'inline-flex' : 'none';
   } else {
-    _odWrap.style.display = 'none';
+    // GateKeeper, Direttore ed editor (v.171): vedono solo il pulsante per scaricare il file, senza modificare il link
+    var _odOk = /^https?:\/\//i.test(_od);
+    _odWrap.style.display = _odOk ? '' : 'none';
+    document.getElementById('fOneDrive').style.display = 'none';
+    _odBtn.href = _odOk ? _od : '#';
+    _odBtn.style.display = _odOk ? 'inline-flex' : 'none';
   }
   document.getElementById('fSecArt').value=a.section||'Focus';
   document.getElementById('fStep').value=a.step||'';
