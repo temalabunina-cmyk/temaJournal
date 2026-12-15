@@ -262,7 +262,7 @@
           const nuovo = para(soloImmagini ? null : (ri === 0 ? 'Table1' : 'Table2'), contenuto(p, false).map(n => {
             if (!soloImmagini && n.localName === 'r') { const rp = kid(n, 'rPr', W); if (rp && ri === 0) [...rp.childNodes].filter(x => x.localName === 'b' && wv(x, 'val') === '0').forEach(x => rp.removeChild(x)); }
             return n;
-          }), soloImmagini ? [el('jc', { val: 'center' })] : (ci === 0 ? [el('jc', { val: 'left' })] : []));
+          }), [el('jc', { val: soloImmagini ? 'center' : (ci === 0 ? 'left' : 'center') })]);   // v.186: intestazione centrata come le righe dei dati
           if (soloImmagini) desc(nuovo, 'drawing').forEach(d => sistemaDisegno(d));
           tc.replaceChild(nuovo, p);
         });
@@ -466,7 +466,8 @@
       if (ms) { fonti.push({ tipo, num: +m[2], testo: ms[1].trim().replace(/\.$/, '') }); resto = resto.slice(0, resto.length - ms[0].length).trim(); }
       resto = resto.replace(/\.\s*$/, '');
       // v.185: dopo la didascalia un a capo nello stesso stile (regola del format TeMA)
-      return [para('Caption1', [run(tipo + '.' + m[2] + ' ' + resto)]), para('Caption1', [])];
+      // v.186: giustificata (su una sola riga resta allineata a sinistra, su più righe si giustifica)
+      return [para('Caption1', [run(tipo + '.' + m[2] + ' ' + resto)], [el('jc', { val: 'both' })]), para('Caption1', [])];
     }
     corpo.forEach((x, i) => {
       if (x.tipo === 'tbl') {
