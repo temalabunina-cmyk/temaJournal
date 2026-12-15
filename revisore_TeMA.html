@@ -304,7 +304,16 @@ function doiLinks(){const out=[];(state.refs||[]).forEach(t=>{const r=refParts(t
   if(r.doi)out.push({sec:S.doi,kind:'link',text:lab,href:'https://doi.org/'+r.doi,link:'Apri il DOI: https://doi.org/'+r.doi});
   else if(/,\s*\d+\s*\(\d+\)|,\s*\d+,\s*\d+/.test(t)&&!/Retrieved/.test(t))out.push({sec:S.doi,kind:'warn',text:'DOI mancante: '+lab,href:'https://search.crossref.org/search/works?from_ui=yes&q='+encodeURIComponent((r.title||'')+' '+r.first),link:'Cerca su Crossref'})});
   return out}
-async function getJSON(url){const r=await fetch(url,{headers:{Accept:'application/json'}});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+/* Crossref (v.173): una richiesta alla volta con una pausa e fino a 3 tentativi. Con richieste in parallelo
+   Crossref risponde "troppe richieste" senza le intestazioni CORS e Safari mostra solo "Load failed". */
+const pausa=ms=>new Promise(r=>setTimeout(r,ms));
+async function getJSON(url){let err;
+  for(let t=0;t<3;t++){
+    try{const r=await fetch(url,{cache:'no-store'});
+      if(r.status===429||r.status>=500){err=new Error('Crossref occupato (HTTP '+r.status+')');await pausa(1500*(t+1));continue}
+      if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}
+    catch(e){err=e;if(/^HTTP 4/.test(e.message))throw e;await pausa(1500*(t+1))}}
+  throw new Error(/load failed|failed to fetch|networkerror/i.test(String(err&&err.message))?'connessione rifiutata: troppe richieste o Crossref bloccato dal browser':String(err&&err.message))}
 function refParts(t){const dm=t.match(/doi\.org\/\s?(10\.\S+)(?:\s+(\S+))?/i);let doi=dm?dm[1]:null;if(doi&&/\/$/.test(doi)&&dm[2])doi+=dm[2];
   const y=(t.match(/\((\d{4})[a-z]?\)/)||[])[1];const auth=t.split(/\(\d{4}/)[0];const first=norm(auth.split(',')[0]);
   const nAuth=(auth.match(/(?:[A-Z]\.\s?)+(?:,|\s&|\s*$)/g)||[]).length;const etal=/et al\./.test(auth);
@@ -340,7 +349,7 @@ async function verifyDOI(){if(!state.refs?.length){progress('Carica prima il .do
         else items.push({sec:S.doi,kind:'warn',text:'DOI mancante e non trovato su Crossref: verificare a mano',from:lab,href:'https://search.crossref.org/search/works?from_ui=yes&q='+q,link:'Cerca su Crossref'})}}
     catch(e){items.push({sec:S.doi,kind:'warn',text:'Crossref non raggiungibile per questa voce ('+String(e.message).slice(0,60)+')',from:lab})}
     progress('Crossref: '+(++k)+' di '+refs.length)};
-  const queue=refs.map((t,i)=>[t,i]);await Promise.all([0,1,2,3].map(async()=>{while(queue.length){const [t,i]=queue.shift();await work(t,i)}}));
+  for(let i=0;i<refs.length;i++){await work(refs[i],i);await pausa(350)}
   lastItems=lastItems.filter(x=>x.sec!==S.doi).concat(items);render(lastItems);$('#doi').disabled=false;
   $('#doiapply').hidden=!state.prop.length;$('#doiapply').textContent='Applica le '+state.prop.length+' correzioni proposte da Crossref';
   progress('Verifica DOI completata: '+items.filter(x=>x.kind==='warn').length+' segnalazioni, '+state.prop.length+' correzioni proposte.')}
