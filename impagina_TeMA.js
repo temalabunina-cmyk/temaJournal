@@ -1,0 +1,725 @@
+/* =====================================================================
+   Impaginazione nel template TeMA (v.184)
+   Dal .docx degli autori crea un nuovo .docx sul template ufficiale
+   Format_TeMA_paper_2026.docx: testata compilata con i dati del gestionale,
+   titoli TITLE1/TITLE2 numerati, PARAGRAPH, elenchi PARAGRAPHINDENT,
+   figure al massimo 15,3 cm e centrate, didascalie Caption1 sotto figure
+   e tabelle, tabelle Table1/Table2 con i bordi TeMA, bibliografia,
+   Image sources e Author's profile. Tutto nel browser: il file non esce dal computer.
+   ===================================================================== */
+(function () {
+  'use strict';
+  const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const PR = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const CT = 'http://schemas.openxmlformats.org/package/2006/content-types';
+  const WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
+  const A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+  const MAXW = 5509260;                       // 15,3 cm in EMU: campo di testo del template
+  const TEMPLATE = 'Format_TeMA_paper_2026.docx';
+  const MESI = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  /* ---------- utilità XML ---------- */
+  const parse = s => new DOMParser().parseFromString(s, 'application/xml');
+  const ser = d => new XMLSerializer().serializeToString(d);
+  const kids = (e, ln, ns) => [...e.childNodes].filter(c => c.nodeType === 1 && c.localName === ln && (!ns || c.namespaceURI === ns));
+  const kid = (e, ln, ns) => kids(e, ln, ns)[0] || null;
+  const desc = (e, ln, ns) => [...e.getElementsByTagNameNS(ns || W, ln)];
+  const wv = (e, a) => e ? (e.getAttributeNS(W, a) || e.getAttribute('w:' + a) || '') : '';
+  let OUT = null;                              // documento di uscita (per createElementNS)
+  function el(tag, attrs, children) {
+    const [pfx, ln] = tag.includes(':') ? tag.split(':') : ['w', tag];
+    const ns = { w: W, wp: WP, a: A, r: R }[pfx];
+    const e = OUT.createElementNS(ns, pfx + ':' + ln);
+    for (const k in (attrs || {})) {
+      const [ap, al] = k.includes(':') ? k.split(':') : ['w', k];
+      e.setAttributeNS({ w: W, r: R }[ap] || null, ap + ':' + al, String(attrs[k]));
+    }
+    (children || []).forEach(c => c && e.appendChild(c));
+    return e;
+  }
+  const txtOf = p => desc(p, 't').filter(t => !inDel(t)).map(t => t.textContent).join('') ;
+  function inDel(n) { for (let a = n.parentNode; a; a = a.parentNode) if (a.namespaceURI === W && (a.localName === 'del' || a.localName === 'moveFrom')) return true; return false; }
+  function paraText(p) {
+    let s = '';
+    const walk = n => {
+      for (const c of n.childNodes) {
+        if (c.nodeType !== 1) continue;
+        if (c.namespaceURI === W && (c.localName === 'del' || c.localName === 'moveFrom' || c.localName === 'pPr' || c.localName === 'rPr' || c.localName === 'instrText')) continue;
+        if (c.namespaceURI === W && c.localName === 't') s += c.textContent;
+        else if (c.namespaceURI === W && c.localName === 'tab') s += '\t';
+        else if (c.namespaceURI === W && (c.localName === 'br' || c.localName === 'cr')) s += ' ';
+        else walk(c);
+      }
+    };
+    walk(p); return s;
+  }
+  const hasDrawing = p => desc(p, 'drawing').length > 0 || desc(p, 'pict').length > 0 || desc(p, 'object').length > 0;
+  const hasMath = p => p.getElementsByTagNameNS('http://schemas.openxmlformats.org/officeDocument/2006/math', 'oMath').length > 0;
+
+  /* ---------- testo: maiuscole e frasi ---------- */
+  const SPECIALI = [
+    [/^(references?|bibliography|literature( cited)?|works cited)$/i, 'References', 'refs'],
+    [/^(acknowledge?ments?|acknowledgements?)$/i, 'Acknowledgements', 'decl'],
+    [/^funding( information| sources?)?$/i, 'Funding', 'decl'],
+    [/^(data availability( statement)?)$/i, 'Data availability', 'decl'],
+    [/^(competing interests?|conflicts? of interests?|declaration of (competing )?interests?)$/i, 'Competing interests', 'decl'],
+    [/^(authors?'?’?s?'? contributions?|credit authorship contribution statement|author contributions?)$/i, "Authors' contributions", 'decl'],
+    [/^(ethical approval|ethics( statement)?)$/i, 'Ethical approval', 'decl'],
+    [/^(ai disclosure|declaration of (generative )?ai.*|use of ai.*)$/i, 'AI disclosure', 'decl'],
+    [/^image sources?$/i, 'Image sources', 'img'],
+    [/^(authors?'?’?s?'? profiles?|about the authors?|authors? biograph(y|ies)|biographical notes?)$/i, "Author's profile", 'prof'],
+    [/^(appendix|appendices)\b.*$/i, null, 'app']
+  ];
+  function speciale(t) { const c = t.replace(/^[\d.\s]+/, '').replace(/[:.]\s*$/, '').trim(); for (const [re, nome, k] of SPECIALI) if (re.test(c)) return { nome: nome || c, k }; return null; }
+  function sentenceCase(t) {
+    const LU = window.__temaLuoghi;   // elenco città/nazioni del revisore, se presente
+    const nl = w => w.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    return t.replace(/[\p{L}][\p{L}’']*/gu, (w, i) => {
+      if (i === 0 || t.slice(0, i).trim() === '') return w;
+      if (!/^\p{Lu}[\p{Ll}’']+$/u.test(w)) return w;                 // sigle e maiuscole miste
+      if (LU && LU.has(nl(w))) return w;
+      return w.charAt(0).toLowerCase() + w.slice(1);
+    });
+  }
+  function ordinale(n) { return (n % 10 === 1 && n !== 11) ? 'st' : (n % 10 === 2 && n !== 12) ? 'nd' : (n % 10 === 3 && n !== 13) ? 'rd' : 'th'; }
+  function dataParti(iso) {
+    const d = iso ? new Date(iso) : null;
+    if (!d || isNaN(d)) return null;
+    return { g: d.getDate(), m: MESI[d.getMonth()], y: d.getFullYear() };
+  }
+  function nomeAPA(full) {                       // "Mario Rossi" → "Rossi, M."; "Rossi M." resta
+    const t = full.replace(/\s+/g, ' ').trim(); if (!t) return '';
+    if (/,/.test(t)) return t;
+    const p = t.split(' '); if (p.length === 1) return t;
+    const cog = p.pop(); const iniz = p.map(x => x.split('-').map(y => y.charAt(0).toUpperCase() + '.').join('-')).join(' ');
+    return cog + ', ' + iniz.replace(/\. /g, '.');
+  }
+
+  /* ---------- run e paragrafi di uscita ---------- */
+  const TAHOMA = () => el('rFonts', { ascii: 'Tahoma', hAnsi: 'Tahoma', cs: 'Tahoma' });
+  function run(t, o) {
+    o = o || {};
+    const rPr = el('rPr');
+    if (o.tahoma) rPr.appendChild(TAHOMA());
+    if (o.b) rPr.appendChild(el('b'));
+    if (o.i) rPr.appendChild(el('i'));
+    if (o.sz) { rPr.appendChild(el('sz', { val: o.sz })); rPr.appendChild(el('szCs', { val: o.sz })); }
+    if (o.hl) rPr.appendChild(el('highlight', { val: 'yellow' }));
+    if (o.sup) rPr.appendChild(el('vertAlign', { val: 'superscript' }));
+    const r = el('r', {}, rPr.childNodes.length ? [rPr] : []);
+    String(t).split('\t').forEach((pz, i) => {
+      if (i) r.appendChild(el('tab'));
+      if (pz) { const te = el('t', {}); te.setAttribute('xml:space', 'preserve'); te.textContent = pz; r.appendChild(te); }
+    });
+    return r;
+  }
+  function para(style, runs, extraPPr) {
+    const pPr = el('pPr', {}, [style ? el('pStyle', { val: style }) : null].concat(extraPPr || []));
+    return el('p', {}, [pPr].concat(runs || []));
+  }
+  const pRef = runs => para(null, runs, [el('spacing', { after: '160', line: '240', lineRule: 'auto' }), el('jc', { val: 'both' })]);
+
+  /* ---------- pulizia dei run dell'autore ---------- */
+  const RPR_TENUTI = ['b', 'bCs', 'i', 'iCs', 'u', 'strike', 'dstrike', 'vertAlign', 'smallCaps', 'caps'];
+  function pulisciRun(r, piccolo) {
+    const rPr = kid(r, 'rPr', W);
+    let nuovo = null;
+    if (rPr) {
+      nuovo = OUT.importNode(rPr, true);
+      [...nuovo.childNodes].forEach(c => {
+        if (c.nodeType !== 1) return;
+        if (c.localName === 'rStyle') { const v = wv(c, 'val'); if (!/footnote|nota|Rimandonota/i.test(v)) nuovo.removeChild(c); else c.setAttributeNS(W, 'w:val', 'Rimandonotaapidipagina'); return; }
+        if (!RPR_TENUTI.includes(c.localName)) nuovo.removeChild(c);
+        else if (c.localName === 'u' && /hyperlink|collegamento/i.test(wv(rPr.getElementsByTagNameNS(W, 'rStyle')[0], 'val'))) nuovo.removeChild(c);
+      });
+    }
+    if (piccolo) {
+      if (!nuovo) nuovo = el('rPr');
+      nuovo.appendChild(TAHOMA()); nuovo.appendChild(el('sz', { val: '16' })); nuovo.appendChild(el('szCs', { val: '16' }));
+    }
+    if (nuovo) ordina(nuovo, ORDINE_RPR);
+    const out = el('r');
+    if (nuovo && nuovo.childNodes.length) out.appendChild(nuovo);
+    [...r.childNodes].forEach(c => {
+      if (c.nodeType !== 1 || (c.namespaceURI === W && c.localName === 'rPr')) return;
+      if (c.namespaceURI === W && c.localName === 'br' && wv(c, 'type') === 'page') return;   // niente interruzioni di pagina
+      if (c.namespaceURI === W && (c.localName === 'lastRenderedPageBreak')) return;
+      out.appendChild(OUT.importNode(c, true));
+    });
+    return out;
+  }
+  // ordine degli elementi richiesto dallo schema di Word (altrimenti Word può dire che il file è danneggiato)
+  const ORDINE_RPR = ['rStyle', 'rFonts', 'b', 'bCs', 'i', 'iCs', 'caps', 'smallCaps', 'strike', 'dstrike', 'outline', 'shadow', 'emboss', 'imprint', 'noProof', 'snapToGrid', 'vanish', 'webHidden', 'color', 'spacing', 'w', 'kern', 'position', 'sz', 'szCs', 'highlight', 'u', 'effect', 'bdr', 'shd', 'fitText', 'vertAlign', 'rtl', 'cs', 'em', 'lang', 'eastAsianLayout', 'specVanish', 'oMath'];
+  const ORDINE_TCPR = ['cnfStyle', 'tcW', 'gridSpan', 'hMerge', 'vMerge', 'tcBorders', 'shd', 'noWrap', 'tcMar', 'textDirection', 'tcFitText', 'vAlign', 'hideMark'];
+  const ORDINE_TRPR = ['cnfStyle', 'divId', 'gridBefore', 'gridAfter', 'wBefore', 'wAfter', 'cantSplit', 'trHeight', 'tblHeader', 'tblCellSpacing', 'jc', 'hidden'];
+  const ORDINE_TBLPR = ['tblStyle', 'tblpPr', 'tblOverlap', 'bidiVisual', 'tblStyleRowBandSize', 'tblStyleColBandSize', 'tblW', 'jc', 'tblCellSpacing', 'tblInd', 'tblBorders', 'shd', 'tblLayout', 'tblCellMar', 'tblLook', 'tblCaption', 'tblDescription'];
+  function ordina(e, ordine) {
+    const figli = [...e.childNodes].filter(c => c.nodeType === 1);
+    const pos = c => { const k = ordine.indexOf(c.localName); return k < 0 ? 999 : k; };
+    const visti = {};
+    figli.sort((a, b) => pos(a) - pos(b)).forEach(c => { if (visti[c.localName] && c.localName !== 'rPrChange') { e.removeChild(c); return; } visti[c.localName] = 1; e.appendChild(c); });
+  }
+  /* contenuto di un paragrafo dell'autore → elenco di nodi puliti */
+  function contenuto(p, piccolo) {
+    const out = [];
+    const walk = n => {
+      for (const c of n.childNodes) {
+        if (c.nodeType !== 1) continue;
+        const ln = c.localName, isW = c.namespaceURI === W;
+        if (isW && ln === 'pPr') continue;
+        if (isW && (ln === 'del' || ln === 'moveFrom' || ln === 'proofErr' || ln === 'bookmarkStart' || ln === 'bookmarkEnd' || ln === 'permStart' || ln === 'permEnd' || ln === 'commentRangeStart' || ln === 'commentRangeEnd')) continue;
+        if (isW && ln === 'r') { if (desc(c, 'commentReference').length) continue; out.push(pulisciRun(c, piccolo)); continue; }
+        if (isW && (ln === 'hyperlink' || ln === 'ins' || ln === 'moveTo' || ln === 'smartTag' || ln === 'customXml' || ln === 'sdt' || ln === 'sdtContent' || ln === 'fldSimple' || ln === 'dir' || ln === 'bdo')) { walk(c); continue; }
+        if (isW && ln === 'sdtPr') continue;
+        out.push(OUT.importNode(c, true));            // formule (m:oMath) e altro: invariati
+      }
+    };
+    walk(p); return out;
+  }
+  function togliPrefisso(nodi, quanti) {             // toglie i primi `quanti` caratteri di testo
+    let rest = quanti;
+    for (const n of nodi) {
+      if (rest <= 0) break;
+      for (const t of [...n.getElementsByTagNameNS(W, 't')]) {
+        if (rest <= 0) break;
+        const s = t.textContent;
+        if (s.length <= rest) { rest -= s.length; t.textContent = ''; } else { t.textContent = s.slice(rest); rest = 0; }
+        t.setAttribute('xml:space', 'preserve');
+      }
+    }
+  }
+  function finale(nodi, ch) {                         // sostituisce la punteggiatura finale con ch
+    const ts = nodi.flatMap(n => [...n.getElementsByTagNameNS(W, 't')]).filter(t => t.textContent.trim());
+    const t = ts[ts.length - 1]; if (!t) return;
+    t.textContent = t.textContent.replace(/[\s;:,.]*$/, '') + ch;
+  }
+
+  /* ---------- immagini ---------- */
+  function sistemaDisegno(dr) {
+    let inline = kid(dr, 'inline', WP);
+    const anchor = kid(dr, 'anchor', WP);
+    if (!inline && anchor) {                           // immagine flottante → in linea
+      inline = OUT.createElementNS(WP, 'wp:inline');
+      ['distT', 'distB', 'distL', 'distR'].forEach(a => inline.setAttribute(a, '0'));
+      ['extent', 'docPr', 'cNvGraphicFramePr'].forEach(n => { const x = kid(anchor, n, WP); if (x) inline.appendChild(x.cloneNode(true)); });
+      const ee = OUT.createElementNS(WP, 'wp:effectExtent'); ['l', 't', 'r', 'b'].forEach(a => ee.setAttribute(a, '0'));
+      const ext = kid(inline, 'extent', WP); if (ext) ext.after(ee); else inline.appendChild(ee);
+      const g = kid(anchor, 'graphic', A); if (g) inline.appendChild(g.cloneNode(true));
+      dr.replaceChild(inline, anchor);
+    }
+    if (!inline) return null;
+    const ext = kid(inline, 'extent', WP); if (!ext) return null;
+    let cx = +ext.getAttribute('cx'), cy = +ext.getAttribute('cy');
+    const ee = kid(inline, 'effectExtent', WP); if (ee) ['l', 't', 'r', 'b'].forEach(a => ee.setAttribute(a, '0'));
+    if (cx > MAXW) {
+      const k = MAXW / cx; cx = MAXW; cy = Math.round(cy * k);
+      ext.setAttribute('cx', cx); ext.setAttribute('cy', cy);
+      desc(inline, 'ext', A).forEach(x => { if (x.parentNode && x.parentNode.localName === 'xfrm') { x.setAttribute('cx', cx); x.setAttribute('cy', cy); } });
+      return { cx, cy, ridotta: true };
+    }
+    return { cx, cy, ridotta: false };
+  }
+
+  /* ---------- tabelle ---------- */
+  function bordi(tag, attrs) { return el(tag, Object.assign({ val: 'single', sz: '4', space: '0', color: '0D0D0D' }, attrs || {})); }
+  const nessuno = tag => el(tag, { val: 'nil' });
+  function tabellaDati(tbl, nota) {
+    const t = OUT.importNode(tbl, true);
+    const righe = kids(t, 'tr', W);
+    const soloImmagini = righe.length <= 2 && desc(t, 'drawing').length > 0;
+    let tblPr = kid(t, 'tblPr', W); if (!tblPr) { tblPr = el('tblPr'); t.insertBefore(tblPr, t.firstChild); }
+    ['tblStyle', 'tblW', 'jc', 'tblBorders', 'tblLayout', 'tblInd', 'shd', 'tblpPr', 'tblOverlap'].forEach(n => { const x = kid(tblPr, n, W); if (x) tblPr.removeChild(x); });
+    const prima = tblPr.firstChild;
+    [el('tblW', { w: '5000', type: 'pct' }), el('jc', { val: 'center' }),
+     el('tblBorders', {}, ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b => el(b, { val: 'none', sz: '0', space: '0', color: 'auto' }))),
+     el('tblLayout', { type: soloImmagini ? 'autofit' : 'fixed' })].forEach(x => tblPr.insertBefore(x, prima));
+    ordina(tblPr, ORDINE_TBLPR);
+    // colonne: larghezze in proporzione al 100%
+    const grid = kid(t, 'tblGrid', W);
+    if (grid) { const cols = kids(grid, 'gridCol', W); const tot = cols.reduce((s, c) => s + (+wv(c, 'w') || 0), 0) || 1; cols.forEach(c => c.setAttributeNS(W, 'w:w', Math.round((+wv(c, 'w') || 0) / tot * 8676))); }
+    righe.forEach((tr, ri) => {
+      let trPr = kid(tr, 'trPr', W);
+      if (!soloImmagini) {
+        if (!trPr) { trPr = el('trPr'); tr.insertBefore(trPr, tr.firstChild); }
+        [...trPr.childNodes].filter(c => c.localName === 'trHeight').forEach(c => trPr.removeChild(c));
+        trPr.appendChild(el('trHeight', { val: '340', hRule: 'atLeast' }));
+        ordina(trPr, ORDINE_TRPR);
+      }
+      kids(tr, 'tc', W).forEach((tc, ci) => {
+        let tcPr = kid(tc, 'tcPr', W); if (!tcPr) { tcPr = el('tcPr'); tc.insertBefore(tcPr, tc.firstChild); }
+        ['tcBorders', 'shd', 'vAlign'].forEach(n => { const x = kid(tcPr, n, W); if (x) tcPr.removeChild(x); });
+        const tcW = kid(tcPr, 'tcW', W); if (tcW && wv(tcW, 'type') === 'dxa' && grid) { /* lasciata: la griglia comanda */ }
+        if (!soloImmagini) {
+          const b = el('tcBorders', {}, ri === 0
+            ? [nessuno('top'), nessuno('left'), bordi('bottom'), nessuno('right')]
+            : ri === righe.length - 1 ? [bordi('top'), nessuno('left'), bordi('bottom'), nessuno('right')]
+              : [bordi('top'), nessuno('left'), nessuno('bottom'), nessuno('right')]);
+          tcPr.appendChild(b); tcPr.appendChild(el('vAlign', { val: 'center' }));
+        }
+        ordina(tcPr, ORDINE_TCPR);
+        kids(tc, 'p', W).forEach(p => {
+          const nuovo = para(soloImmagini ? null : (ri === 0 ? 'Table1' : 'Table2'), contenuto(p, false).map(n => {
+            if (!soloImmagini && n.localName === 'r') { const rp = kid(n, 'rPr', W); if (rp && ri === 0) [...rp.childNodes].filter(x => x.localName === 'b' && wv(x, 'val') === '0').forEach(x => rp.removeChild(x)); }
+            return n;
+          }), soloImmagini ? [el('jc', { val: 'center' })] : (ci === 0 ? [el('jc', { val: 'left' })] : []));
+          if (soloImmagini) desc(nuovo, 'drawing').forEach(d => sistemaDisegno(d));
+          tc.replaceChild(nuovo, p);
+        });
+        desc(tc, 'numPr').forEach(n => n.parentNode.removeChild(n));
+      });
+    });
+    return t;
+  }
+
+  /* ---------- parti del pacchetto (immagini, grafici, oggetti) ---------- */
+  async function copiaParti(zA, zT, nodi, stato) {
+    const relsA = stato.relsA, relsT = stato.relsT;
+    const ctA = stato.ctA, ctT = stato.ctT;
+    const nuovoId = () => 'rIdTeMA' + (++stato.rid);
+    const giaCopiate = {};
+    async function copiaParte(pathA) {                 // path assoluto nel pacchetto A, es. word/media/image1.png
+      if (giaCopiate[pathA]) return giaCopiate[pathA];
+      const f = zA.file(pathA); if (!f) return null;
+      const base = pathA.split('/').pop(), dir = pathA.slice(0, pathA.length - base.length);
+      let pathT = dir + 'tema_' + base, k = 1; while (zT.file(pathT)) pathT = dir + 'tema' + (k++) + '_' + base;
+      giaCopiate[pathA] = pathT;
+      const relsPath = dir + '_rels/' + base + '.rels';
+      if (/\.xml$/i.test(base) && zA.file(relsPath)) {          // parte con relazioni proprie (grafici)
+        const rx = parse(await zA.file(relsPath).async('string'));
+        for (const rel of [...rx.getElementsByTagNameNS(PR, 'Relationship')]) {
+          if (rel.getAttribute('TargetMode') === 'External') continue;
+          const tgt = risolvi(dir, rel.getAttribute('Target'));
+          const nt = await copiaParte(tgt); if (nt) rel.setAttribute('Target', relativo(dir, nt));
+        }
+        zT.file(dir + '_rels/' + pathT.split('/').pop() + '.rels', ser(rx));
+      }
+      zT.file(pathT, await f.async('uint8array'));
+      const ov = [...ctA.getElementsByTagNameNS(CT, 'Override')].find(o => o.getAttribute('PartName') === '/' + pathA);
+      if (ov) { const o = ctT.createElementNS(CT, 'Override'); o.setAttribute('PartName', '/' + pathT); o.setAttribute('ContentType', ov.getAttribute('ContentType')); ctT.documentElement.appendChild(o); }
+      else {
+        const ext = base.split('.').pop().toLowerCase();
+        if (![...ctT.getElementsByTagNameNS(CT, 'Default')].some(d => d.getAttribute('Extension').toLowerCase() === ext)) {
+          const def = [...ctA.getElementsByTagNameNS(CT, 'Default')].find(d => d.getAttribute('Extension').toLowerCase() === ext);
+          const d = ctT.createElementNS(CT, 'Default'); d.setAttribute('Extension', ext); d.setAttribute('ContentType', def ? def.getAttribute('ContentType') : ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', emf: 'image/x-emf', wmf: 'image/x-wmf', tif: 'image/tiff', tiff: 'image/tiff', svg: 'image/svg+xml', bin: 'application/vnd.openxmlformats-officedocument.oleObject', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }[ext] || 'application/octet-stream'));
+          ctT.documentElement.appendChild(d);
+        }
+      }
+      return pathT;
+    }
+    const mappa = {};
+    for (const n of nodi) {
+      const attrs = [];
+      const scan = e => { for (const a of [...(e.attributes || [])]) if (a.namespaceURI === R) attrs.push([e, a]); for (const c of e.childNodes) if (c.nodeType === 1) scan(c); };
+      scan(n);
+      for (const [e, a] of attrs) {
+        const vecchio = a.value;
+        if (!mappa[vecchio]) {
+          const rel = relsA[vecchio]; if (!rel) continue;
+          let target = rel.target, ext = rel.external;
+          if (!ext) { const nt = await copiaParte(risolvi('word/', target)); if (!nt) continue; target = relativo('word/', nt); }
+          const id = nuovoId();
+          const r = relsT.createElementNS(PR, 'Relationship');
+          r.setAttribute('Id', id); r.setAttribute('Type', rel.type); r.setAttribute('Target', target);
+          if (ext) r.setAttribute('TargetMode', 'External');
+          relsT.documentElement.appendChild(r); mappa[vecchio] = id;
+        }
+        e.setAttributeNS(R, a.name, mappa[vecchio]);
+      }
+    }
+  }
+  function risolvi(dir, target) {
+    if (target.startsWith('/')) return target.slice(1);
+    const parts = (dir + target).split('/'), out = [];
+    for (const p of parts) { if (p === '..') out.pop(); else if (p !== '.' && p !== '') out.push(p); }
+    return out.join('/');
+  }
+  function relativo(dir, path) { return path.startsWith(dir) ? path.slice(dir.length) : '/' + path; }
+
+  /* ---------- analisi del documento dell'autore ---------- */
+  function stiliAutore(stylesXml) {
+    const m = {};
+    if (!stylesXml) return m;
+    const d = parse(stylesXml);
+    for (const s of [...d.getElementsByTagNameNS(W, 'style')]) {
+      const id = wv(s, 'styleId'), nome = (wv(kid(s, 'name', W), 'val') || '').toLowerCase();
+      const ol = s.getElementsByTagNameNS(W, 'outlineLvl')[0];
+      const numPr = s.getElementsByTagNameNS(W, 'numPr')[0];
+      m[id] = { nome, ol: ol ? +wv(ol, 'val') : null, basedOn: wv(kid(s, 'basedOn', W), 'val'), lista: !!numPr };
+    }
+    return m;
+  }
+  function infoStile(stili, id) {
+    let s = stili[id], nome = s ? s.nome : (id || '').toLowerCase(), ol = s ? s.ol : null, lista = s ? s.lista : false, g = 0;
+    while (s && ol == null && s.basedOn && g++ < 6) { s = stili[s.basedOn]; if (s && s.ol != null) ol = s.ol; }
+    return { nome, ol, lista };
+  }
+  function tipoLista(numXml) {                       // numId → elenco puntato o numerato
+    const out = {};
+    if (!numXml) return out;
+    const d = parse(numXml), abs = {};
+    for (const a of [...d.getElementsByTagNameNS(W, 'abstractNum')]) {
+      const lvl = a.getElementsByTagNameNS(W, 'lvl')[0]; abs[wv(a, 'abstractNumId')] = lvl ? wv(lvl.getElementsByTagNameNS(W, 'numFmt')[0], 'val') : 'bullet';
+    }
+    for (const n of [...d.getElementsByTagNameNS(W, 'num')]) out[wv(n, 'numId')] = abs[wv(kid(n, 'abstractNumId', W), 'val')] || 'bullet';
+    return out;
+  }
+  function tuttoGrassetto(p) {
+    const rs = desc(p, 'r').filter(r => desc(r, 't').some(t => t.textContent.trim()));
+    if (!rs.length) return false;
+    return rs.every(r => { const rp = kid(r, 'rPr', W); const b = rp && kid(rp, 'b', W); return b && !/^(0|false)$/.test(wv(b, 'val')); });
+  }
+  function livelloTitolo(p, stili, testo) {
+    const pPr = kid(p, 'pPr', W);
+    const st = infoStile(stili, wv(pPr && kid(pPr, 'pStyle', W), 'val'));
+    const t = testo.trim();
+    if (!t || t.length > 200) return 0;
+    if (/^(title|titolo)$/.test(st.nome)) return -1;
+    if (/^(subtitle|sottotitolo)$/.test(st.nome)) return -2;
+    let m = st.nome.match(/^(?:heading|titolo|title)\s*(\d)/);
+    if (m) return +m[1];
+    if (/^title ?1$|^title1$/.test(st.nome)) return 1;
+    if (/^title ?2$/.test(st.nome)) return 2;
+    const ol = pPr && kid(pPr, 'outlineLvl', W);
+    if (ol && +wv(ol, 'val') < 9) return +wv(ol, 'val') + 1;
+    if (st.ol != null && st.ol < 9) return st.ol + 1;
+    if (t.length < 120 && !/[.;:]$/.test(t) && tuttoGrassetto(p)) {
+      if (/^\d+\.\d+\.\d+\.?\s/.test(t)) return 3;
+      if (/^\d+\.\d+\.?\s/.test(t)) return 2;
+      if (/^\d+\.?\s+\S/.test(t)) return 1;
+      if (speciale(t) || /^(introduction|conclusions?|discussion|results|methods?|methodology|materials and methods|literature review|background|case stud(y|ies)|study area)$/i.test(t)) return 1;
+      return 3;
+    }
+    return 0;
+  }
+  const RE_DID = /^\s*(fig(?:ure)?s?\.?|tab(?:le)?s?\.?)\s*(\d+)\s*[.:\-–—|]?\s*/i;
+
+  /* ---------- funzione principale ---------- */
+  async function impagina(bufAutore, meta, templateBuf) {
+    const note = [];
+    const nota = (kind, text, ctx) => note.push({ sec: 'Impaginazione nel template', kind, text, ctx });
+    const zA = await JSZip.loadAsync(bufAutore);
+    const zT = await JSZip.loadAsync(templateBuf);
+    const docA = parse(await zA.file('word/document.xml').async('string'));
+    OUT = parse(await zT.file('word/document.xml').async('string'));
+    const stili = stiliAutore(zA.file('word/styles.xml') ? await zA.file('word/styles.xml').async('string') : '');
+    const liste = tipoLista(zA.file('word/numbering.xml') ? await zA.file('word/numbering.xml').async('string') : '');
+    const relsAdoc = parse(zA.file('word/_rels/document.xml.rels') ? await zA.file('word/_rels/document.xml.rels').async('string') : '<Relationships xmlns="' + PR + '"/>');
+    const relsA = {};
+    [...relsAdoc.getElementsByTagNameNS(PR, 'Relationship')].forEach(r => relsA[r.getAttribute('Id')] = { type: r.getAttribute('Type'), target: r.getAttribute('Target'), external: r.getAttribute('TargetMode') === 'External' });
+    const relsT = parse(await zT.file('word/_rels/document.xml.rels').async('string'));
+    const ctA = parse(await zA.file('[Content_Types].xml').async('string'));
+    const ctT = parse(await zT.file('[Content_Types].xml').async('string'));
+
+    /* elementi del corpo dell'autore, con i contenitori aperti */
+    const bodyA = docA.getElementsByTagNameNS(W, 'body')[0];
+    const elem = [];
+    const apri = n => { for (const c of n.childNodes) { if (c.nodeType !== 1) continue; if (c.namespaceURI === W && (c.localName === 'sdt')) { const sc = kid(c, 'sdtContent', W); if (sc) apri(sc); continue; } if (c.namespaceURI === W && (c.localName === 'p' || c.localName === 'tbl')) elem.push(c); } };
+    apri(bodyA);
+    const info = elem.map(e => {
+      if (e.localName === 'tbl') return { e, tipo: 'tbl', testo: paraText(e).trim() };
+      const testo = paraText(e);
+      const pPr = kid(e, 'pPr', W);
+      const numPr = pPr && kid(pPr, 'numPr', W);
+      const st = infoStile(stili, wv(pPr && kid(pPr, 'pStyle', W), 'val'));
+      return { e, tipo: 'p', testo, t: testo.trim(), liv: livelloTitolo(e, stili, testo), img: hasDrawing(e), math: hasMath(e), numId: numPr ? wv(kid(numPr, 'numId', W), 'val') : (st.lista ? 'stile' : null), stile: st.nome };
+    });
+
+    /* --- frontespizio: tutto prima del primo titolo di primo livello del testo --- */
+    let inizio = info.findIndex(x => x.tipo === 'p' && x.liv === 1 && !/^(abstract|keywords?|key words)\b/i.test(x.t));
+    if (inizio < 0) inizio = info.findIndex(x => x.tipo === 'p' && x.liv > 0 && !/^(abstract|keywords?|key words)\b/i.test(x.t));
+    if (inizio < 0) { inizio = 0; nota('warn', 'Non trovo il primo titolo del testo (es. "1. Introduction"): tutto il documento è stato trattato come corpo del testo.'); }
+    // anche i paragrafi dentro le tabelle (file già nel vecchio template, testata in tabella)
+    const fronte = [];
+    info.slice(0, inizio).forEach(x => {
+      if (x.tipo === 'p') { if (x.t || x.img) fronte.push(x); return; }
+      desc(x.e, 'p').forEach(p => { const t = paraText(p).trim(); if (!t) return; const pPr = kid(p, 'pPr', W); const st = infoStile(stili, wv(pPr && kid(pPr, 'pStyle', W), 'val')); fronte.push({ tipo: 'p', e: p, t, liv: /paper ?title/.test(st.nome) ? -1 : 0, stile: st.nome, inTab: true }); });
+    });
+    let titoloDoc = '', abstract = [], keywords = '', avanzi = [], modo = '';
+    fronte.forEach((x, i) => {
+      const t = x.t;
+      const mk = t.match(/^(?:keywords?|key words|index terms)\s*[:.\-–—]?\s*(.*)$/i);
+      const ma = t.match(/^abstract\s*[:.\-–—]?\s*(.*)$/i);
+      if (mk) { keywords = mk[1]; modo = 'kw'; return; }
+      if (ma) { if (ma[1]) abstract.push(ma[1]); modo = 'abs'; return; }
+      if (modo === 'kw' && !keywords) { keywords = t; return; }
+      if (modo === 'abs') { if (/^how to cite/i.test(t)) { modo = 'fine'; return; } abstract.push(t); return; }
+      if (modo === 'fine') return;
+      if (!titoloDoc && (x.liv === -1 || (i === 0 && !x.inTab)) && !x.img) { titoloDoc = t; return; }
+      if (x.inTab) return;                      // righe della vecchia testata: sostituite dalla nuova
+      avanzi.push(t);
+    });
+    if (avanzi.length) nota('warn', 'Righe del frontespizio non usate (autori, affiliazioni, note): controllarle e, se servono, copiarle a mano', avanzi.join(' · ').slice(0, 400));
+
+    /* --- corpo --- */
+    const blocchi = { main: [], decl: [], refs: [], img: [], prof: [] };
+    let dove = 'main', n1 = 0, n2 = 0, gruppoLista = [], fonti = [], immagini = 0, ridotte = 0, numLista = {};
+    const chiudiLista = () => { if (gruppoLista.length) { gruppoLista.forEach((nodi, i) => finale(nodi, i === gruppoLista.length - 1 ? '.' : ';')); gruppoLista = []; } };
+    const corpo = info.slice(inizio);
+    let didInSospeso = null;
+    const emetti = nodo => { blocchi[dove].push(nodo); };
+    const prossimo = i => { for (let j = i + 1; j < corpo.length; j++) { const y = corpo[j]; if (y.tipo === 'tbl' || y.img || y.t) return y; } return null; };
+    function didascalia(x) {
+      const m = x.t.match(RE_DID); const tipo = /^t/i.test(m[1]) ? 'Tab' : 'Fig';
+      let resto = x.t.slice(m[0].length).trim();
+      const ms = resto.match(/[.;,]?\s*\(?(?:source|sources|fonte|data source)s?\s*[:.]\s*([^)]*)\)?\.?\s*$/i) || resto.match(/[.;,]\s*(authors?['’]? (?:own )?elaborations?(?: based on [^.]*)?|elaborated by the authors?[^.]*|own elaboration[^.]*)\.?\s*$/i);
+      if (ms) { fonti.push({ tipo, num: +m[2], testo: ms[1].trim().replace(/\.$/, '') }); resto = resto.slice(0, resto.length - ms[0].length).trim(); }
+      resto = resto.replace(/\.\s*$/, '');
+      return para('Caption1', [run(tipo + '.' + m[2] + ' ' + resto)]);
+    }
+    corpo.forEach((x, i) => {
+      if (x.tipo === 'tbl') {
+        chiudiLista();
+        emetti(tabellaDati(x.e));
+        if (didInSospeso && didInSospeso.tipo === 'Tab') { emetti(didInSospeso.p); didInSospeso = null; }
+        return;
+      }
+      if (!x.t && !x.img && !x.math) return;                       // paragrafi vuoti
+      if (x.liv > 0 || x.liv === -1) {                              // titoli
+        chiudiLista();
+        const sp = speciale(x.t);
+        if (sp && sp.k !== 'app') {
+          dove = sp.k === 'refs' ? 'refs' : sp.k === 'img' ? 'img' : sp.k === 'prof' ? 'prof' : 'decl';
+          emetti(para('TITLE1', [run(sp.nome)])); return;
+        }
+        if (dove === 'refs' || dove === 'img' || dove === 'prof') dove = 'main';
+        const pulito = sentenceCase(x.t.replace(/^\s*(\d+(\.\d+)*\.?|[IVX]+\.)\s*/, '').replace(/[\s:]+$/, ''));
+        const liv = x.liv === -1 ? 1 : x.liv;
+        if (sp && sp.k === 'app') { emetti(para('TITLE1', [run(pulito)])); return; }
+        if (liv === 1) { n1++; n2 = 0; emetti(para('TITLE1', [run(n1 + '.\t' + pulito)])); }
+        else if (liv === 2) { n2++; emetti(para('TITLE2', [run((n1 || 1) + '.' + n2 + '\t' + pulito)])); }
+        else emetti(para('TITLE2', [run(pulito)]));
+        return;
+      }
+      if (RE_DID.test(x.t) && x.t.length < 600 && !x.img) {        // didascalie
+        chiudiLista();
+        const p = didascalia(x), tipo = /^t/i.test(x.t.trim()) ? 'Tab' : 'Fig';
+        const nx = prossimo(i);
+        if (nx && ((tipo === 'Tab' && nx.tipo === 'tbl') || (tipo === 'Fig' && nx.img))) didInSospeso = { tipo, p };
+        else emetti(p);
+        return;
+      }
+      if (dove === 'refs' || dove === 'img' || dove === 'prof') {   // bibliografia e sezioni finali, Tahoma 8
+        const nodi = contenuto(x.e, true);
+        const mnum = x.t.match(/^\s*(\[\d+\]|\d+\.)\s*/); if (mnum && dove === 'refs') togliPrefisso(nodi, x.testo.indexOf(mnum[0]) + mnum[0].length);
+        emetti(pRef(nodi)); return;
+      }
+      if (x.img) {                                                  // figure
+        chiudiLista();
+        const nodi = contenuto(x.e, false);
+        nodi.forEach(n => desc(n, 'drawing').forEach(d => { const r = sistemaDisegno(d); immagini++; if (r && r.ridotta) ridotte++; }));
+        emetti(para('PARAGRAPH', nodi, [el('keepNext'), el('spacing', { before: '120', after: '120' }), el('ind', { left: '0', right: '0', firstLine: '0' }), el('jc', { val: 'center' })]));
+        if (didInSospeso && didInSospeso.tipo === 'Fig') { emetti(didInSospeso.p); didInSospeso = null; }
+        return;
+      }
+      const manuale = x.t.match(/^\s*([•▪◦●\-–*]|\(?[a-z0-9]{1,2}[.)])\s+/i);
+      if (x.numId || (manuale && x.t.length < 1200 && /^[•▪◦●\-–*]/.test(manuale[1]))) {   // elenchi
+        const nodi = contenuto(x.e, dove !== 'main' && dove !== 'decl' ? true : false);
+        if (manuale && !x.numId) togliPrefisso(nodi, x.testo.indexOf(manuale[0]) + manuale[0].length);
+        const fmt = x.numId && liste[x.numId];
+        if (fmt && fmt !== 'bullet' && fmt !== 'none') { numLista[x.numId] = (numLista[x.numId] || 0) + 1; nodi.unshift(run('(' + numLista[x.numId] + ') ')); }
+        gruppoLista.push(nodi);
+        emetti(para('PARAGRAPHINDENT', nodi)); return;
+      }
+      chiudiLista();
+      emetti(para('PARAGRAPH', contenuto(x.e, false), x.math && !x.t.replace(/\s/g, '') ? [el('jc', { val: 'center' })] : []));
+    });
+    chiudiLista();
+    if (didInSospeso) emetti(didInSospeso.p);
+
+    /* --- Image sources e Author's profile se mancano --- */
+    if (!blocchi.img.length && fonti.length) {
+      blocchi.img.push(para('TITLE1', [run('Image sources')]));
+      fonti.sort((a, b) => a.num - b.num).filter(f => f.tipo === 'Fig').forEach((f, k, arr) =>  blocchi.img.push(pRef([run('Fig.' + f.num + ': ' + f.testo.charAt(0).toUpperCase() + f.testo.slice(1) + (k === arr.length - 1 ? '.' : ';'), { tahoma: true, sz: 16 })])));
+      if (blocchi.img.length === 1) blocchi.img = [];
+    }
+    const autori = (meta.autori || []).filter(Boolean);
+    if (!blocchi.prof.length) {
+      blocchi.prof.push(para('TITLE1', [run("Author's profile")]));
+      (autori.length ? autori : ['Author name']).forEach(a => {
+        blocchi.prof.push(pRef([run(a, { tahoma: true, sz: 16, b: true })]));
+        blocchi.prof.push(pRef([run('Insert here a short author profile', { tahoma: true, sz: 16, hl: true })]));
+      });
+      nota('warn', "Author's profile: inseriti i nomi degli autori con un testo da completare (evidenziato in giallo)");
+    }
+    if (fonti.length) nota('fix', 'Fonti tolte dalle didascalie e spostate in "Image sources": ' + fonti.map(f => f.tipo + '.' + f.num).join(', '));
+    if (immagini) nota('fix', immagini + (immagini === 1 ? ' figura centrata' : ' figure centrate') + (ridotte ? ', ' + ridotte + ' ridotte alla larghezza del testo (15,3 cm)' : '') + ', tutte in linea col testo');
+    if (!blocchi.refs.length) nota('warn', 'Sezione "References" non trovata nel file degli autori');
+
+    /* --- testata --- */
+    const bodyT = OUT.getElementsByTagNameNS(W, 'body')[0];
+    const tblT = kid(bodyT, 'tbl', W), sectT = kid(bodyT, 'sectPr', W);
+    [...bodyT.childNodes].forEach(c => { if (c !== tblT && c !== sectT) bodyT.removeChild(c); });
+    compilaTestata(tblT, meta, { titoloDoc, abstract: abstract.join(' ').replace(/\s+/g, ' ').trim(), keywords }, nota);
+    const tutti = [].concat(blocchi.main, blocchi.decl, blocchi.refs, blocchi.img, blocchi.prof);
+    tutti.forEach(n => bodyT.insertBefore(n, sectT));
+    desc(OUT, 'numPr').forEach(n => { if (n.parentNode && n.parentNode.localName === 'pPr') n.parentNode.removeChild(n); });
+    // commenti del template: via
+    ['commentRangeStart', 'commentRangeEnd'].forEach(t => desc(OUT, t).forEach(n => n.parentNode.removeChild(n)));
+    desc(OUT, 'commentReference').forEach(n => { const r = n.parentNode; r.parentNode.removeChild(r); });
+
+    /* --- note a piè di pagina dell'autore --- */
+    const fnRefs = desc(OUT, 'footnoteReference');
+    if (fnRefs.length && zA.file('word/footnotes.xml') && zT.file('word/footnotes.xml')) {
+      const fA = parse(await zA.file('word/footnotes.xml').async('string'));
+      const fT = parse(await zT.file('word/footnotes.xml').async('string'));
+      let maxId = Math.max(0, ...[...fT.getElementsByTagNameNS(W, 'footnote')].map(f => +wv(f, 'id') || 0));
+      const prevOut = OUT;
+      for (const ref of fnRefs) {
+        const src = [...fA.getElementsByTagNameNS(W, 'footnote')].find(f => wv(f, 'id') === wv(ref, 'id')); if (!src) continue;
+        const nid = ++maxId; ref.setAttributeNS(W, 'w:id', nid);
+        OUT = fT;
+        const fn = el('footnote', { id: nid });
+        kids(src, 'p', W).forEach(p => { fn.appendChild(para('NOTES', contenuto(p, false))); });
+        fT.documentElement.appendChild(fn);
+        OUT = prevOut;
+      }
+      zT.file('word/footnotes.xml', ser(fT));
+      nota('fix', fnRefs.length + ' note a piè di pagina riportate in stile NOTES');
+    }
+
+    /* --- parti collegate (immagini, grafici) --- */
+    await copiaParti(zA, zT, tutti, { relsA, relsT, ctA, ctT, rid: 0 });
+    const grafici = desc(OUT, 'chart', 'http://schemas.openxmlformats.org/drawingml/2006/chart').length;
+    if (grafici) nota('warn', grafici + ' grafici di Excel incorporati copiati: controllare in Word che si vedano correttamente');
+
+    /* --- togli i commenti dal pacchetto del template --- */
+    ['word/comments.xml', 'word/commentsExtended.xml', 'word/commentsIds.xml', 'word/commentsExtensible.xml', 'word/_rels/comments.xml.rels', 'word/people.xml'].forEach(f => zT.remove(f));
+    [...relsT.getElementsByTagNameNS(PR, 'Relationship')].forEach(r => { if (/comments|people/i.test(r.getAttribute('Type'))) r.parentNode.removeChild(r); });
+    [...ctT.getElementsByTagNameNS(CT, 'Override')].forEach(o => { if (/comments|people/i.test(o.getAttribute('PartName'))) o.parentNode.removeChild(o); });
+
+    await intestazioni(zT, meta, nota);
+    zT.file('word/document.xml', ser(OUT));
+    zT.file('word/_rels/document.xml.rels', ser(relsT));
+    zT.file('[Content_Types].xml', ser(ctT));
+    const blob = await zT.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
+    nota('fix', 'Testo impaginato sul template TeMA 2026: ' + n1 + ' titoli di primo livello, stili TITLE1/TITLE2, PARAGRAPH, PARAGRAPHINDENT, Caption1, Table1/Table2');
+    return { blob, note };
+  }
+
+  /* ---------- intestazione e piè di pagina delle pagine interne ---------- */
+  async function intestazioni(zT, meta, nota) {
+    const autori = (meta.autori || []).filter(Boolean).map(a => { const p = a.trim().split(/\s+/); const c = p.pop(); return c + ' ' + p.map(x => x.charAt(0).toUpperCase() + '.').join(''); });
+    const chi = autori.length > 2 ? autori[0] + ' et al.' : autori.join(', ');
+    let titolo = (meta.titolo || '').trim();
+    if (titolo.length > 75 && titolo.includes(':')) titolo = titolo.split(':')[0].trim();
+    const vol = meta.anno ? (meta.anno - 2007) + ' (' + meta.anno + ')' : '';
+    for (const f of Object.keys(zT.files).filter(n => /^word\/(header|footer)\d+\.xml$/.test(n))) {
+      const d = parse(await zT.file(f).async('string'));
+      let cambiato = false;
+      for (const p of [...d.getElementsByTagNameNS(W, 'p')]) {
+        const t = paraText(p);
+        let nuovo = null;
+        if (/Paper Title|HEADING/.test(t) && chi && titolo) nuovo = chi + ' - ' + titolo;
+        else if (/Journal of Land Use Mobility and Environment/.test(t) && vol) nuovo = 'TeMA - Journal of Land Use Mobility and Environment ' + vol;
+        if (!nuovo) continue;
+        const rs = [...p.getElementsByTagNameNS(W, 'r')].filter(r => r.getElementsByTagNameNS(W, 't').length);
+        rs.forEach((r, k) => {
+          const rp = kid(r, 'rPr', W); if (rp) [...rp.childNodes].filter(c => c.localName === 'color' || c.localName === 'highlight').forEach(c => rp.removeChild(c));
+          const ts = [...r.getElementsByTagNameNS(W, 't')]; ts.forEach((tt, j) => { tt.textContent = (k === 0 && j === 0) ? nuovo : ''; });
+        });
+        cambiato = true;
+      }
+      if (cambiato) zT.file(f, ser(d));
+    }
+    if (chi && titolo) nota('fix', 'Intestazione delle pagine interne: "' + chi + ' - ' + titolo + '" (controllare che il titolo breve stia su una riga)');
+    if (vol) nota('fix', 'Piè di pagina: "TeMA - Journal of Land Use Mobility and Environment ' + vol + '"');
+  }
+
+  /* ---------- testata (tabella iniziale del template) ---------- */
+  function compilaTestata(tbl, meta, dalDoc, nota) {
+    const righe = kids(tbl, 'tr', W);
+    const cella = (ri, ci) => kids(righe[ri], 'tc', W)[ci || 0];
+    const svuota = tc => kids(tc, 'p', W).forEach(p => tc.removeChild(p));
+    const T = (t, o) => run(t, Object.assign({ tahoma: true, sz: 16 }, o || {}));
+    const P = (runs, extra) => para(null, runs, extra || []);
+    const senzaAltezza = tr => { const trPr = kid(tr, 'trPr', W); const h = trPr && kid(trPr, 'trHeight', W); if (h) trPr.removeChild(h); };
+    const atLeast = tr => { const trPr = kid(tr, 'trPr', W); const h = trPr && kid(trPr, 'trHeight', W); if (h) h.setAttributeNS(W, 'w:hRule', 'atLeast'); };
+    const id = meta.id || '';
+    // 1. volume e pagine
+    const c1 = cella(1); svuota(c1); c1.appendChild(P([]));
+    c1.appendChild(P([T('TeMA ' + (meta.numero || 'x') + ' (' + (meta.anno || 'xxxx') + ') ', { hl: !meta.numero }), T('xxx-xxx', { hl: true })]));
+    // 3. DOI
+    const c3 = cella(3); svuota(c3); c3.appendChild(P([T('DOI: 10.6093/1970-9870/'), T(id || 'xxxx', { hl: !id })], [el('spacing', { after: '60' })]));
+    // 4. date
+    const c4 = cella(4); svuota(c4);
+    const data = (lab, iso) => { const d = dataParti(iso); return d ? [T(lab + d.g), T(ordinale(d.g), { sup: true }), T(' ' + d.m + ' ' + d.y)] : [T(lab), T('xx', { hl: true }), T('th', { sup: true, hl: true }), T(' Month YEAR', { hl: true })]; };
+    c4.appendChild(P([].concat(data('Received ', meta.ricevuto), [T(', ')], data('Accepted ', meta.accettato), [T(', ')], data('Available online ', null)), [el('spacing', { after: '100' })]));
+    if (!meta.ricevuto) nota('warn', 'Data di ricevimento non disponibile: da completare nella testata');
+    if (!meta.accettato) nota('warn', 'Data di accettazione non disponibile (esito finale non registrato): da completare nella testata');
+    // 5. licenza: URL senza index.php
+    desc(cella(5), 't').forEach(t => { t.textContent = t.textContent.replace('index.php/', ''); });
+    // 6. titolo
+    const c6 = cella(6); atLeast(righe[6]);
+    const titolo = (meta.titolo || dalDoc.titoloDoc || 'Title').trim();
+    const pt = kids(c6, 'p', W); svuota(c6);
+    c6.appendChild(para('Papertitle', [run(titolo)]));
+    if (!meta.titolo && !dalDoc.titoloDoc) nota('warn', 'Titolo non trovato');
+    // 7. autori
+    const autori = (meta.autori || []).filter(Boolean);
+    const affs = (meta.affiliazioni || []).filter(Boolean);
+    const lettere = 'abcdefghijklmnop';
+    const lettAut = autori.map((a, k) => affs.length <= 1 ? 'a' : lettere[Math.min(k, affs.length - 1)]);
+    const c7 = cella(7); svuota(c7); atLeast(righe[7]);
+    const runsAut = [];
+    (autori.length ? autori : ['Name Surname']).forEach((a, k) => {
+      if (k) runsAut.push(run(', '));
+      runsAut.push(run(a, { hl: !autori.length }));
+      runsAut.push(run(' '));
+      runsAut.push(run((lettAut[k] || 'a') + (k === 0 ? '*' : ''), { sup: true }));
+    });
+    c7.appendChild(para('Authorname', runsAut));
+    if (!autori.length) nota('warn', 'Autori non disponibili: collegare l\'articolo del gestionale');
+    if (affs.length > 1 && affs.length !== autori.length) nota('warn', 'Numero di affiliazioni (' + affs.length + ') diverso dal numero di autori (' + autori.length + '): controllare le lettere nella testata');
+    nota('warn', 'Testata: autore corrispondente (*) messo sul primo autore; e-mail e ORCID da completare (evidenziati in giallo)');
+    // 9-10. affiliazioni: due per riga
+    const modello = righe[9];
+    const elencoAff = affs.length ? affs : ['School/Department, University, City, Country'];
+    const nuoveRighe = [];
+    for (let k = 0; k < elencoAff.length; k += 2) {
+      const tr = modello.cloneNode(true); atLeast(tr);
+      kids(tr, 'tc', W).forEach((tc, ci) => {
+        svuota(tc);
+        const a = elencoAff[k + ci];
+        if (!a) { tc.appendChild(para('Affiliation', [])); return; }
+        const L = lettere[k + ci];
+        tc.appendChild(para('Affiliation', [run(L, { sup: true }), run(' ' + a.replace(/\s+/g, ' ').trim(), { hl: !affs.length })]));
+        tc.appendChild(para('Affiliation', [run('e-mail: '), run('xxxxx@xxxxxxxx', { hl: true })]));
+        tc.appendChild(para('Affiliation', [run('ORCID: https://orcid.org/'), run('xxxx-xxxx-xxxx-xxxx', { hl: true })]));
+        if (k + ci === 0) tc.appendChild(para('Affiliation', [run('* Corresponding author', { b: true })]));
+      });
+      nuoveRighe.push(tr);
+    }
+    nuoveRighe.forEach(tr => tbl.insertBefore(tr, righe[9]));
+    tbl.removeChild(righe[9]); tbl.removeChild(righe[10]);
+    if (!affs.length) nota('warn', 'Affiliazioni non disponibili: da completare nella testata');
+    // 12. abstract e keywords
+    const c12 = cella(12); svuota(c12); senzaAltezza(righe[12]);
+    c12.appendChild(para('Abstracttitle', [run('Abstract', { sz: 18 })], [el('spacing', { before: '120' })]));
+    const abs = dalDoc.abstract || meta.abstract || '';
+    c12.appendChild(para('Abstract', [run(abs || 'Abstract', { hl: !abs })]));
+    c12.appendChild(para('Abstract', []));
+    c12.appendChild(para('Abstracttitle', [run('Keywords', { sz: 18 })]));
+    const kw = (dalDoc.keywords || '').split(/[;,]/).map(s => s.trim().replace(/\.$/, '')).filter(Boolean).map(s => s.charAt(0).toUpperCase() + s.slice(1));
+    c12.appendChild(para('Abstract', [run(kw.length ? kw.join('; ') : 'Keyword 1; Keyword 2; Keyword 3', { hl: !kw.length })]));
+    if (!abs) nota('warn', 'Abstract non trovato nel file');
+    else { const parole = abs.split(/\s+/).length; if (parole > 200) nota('warn', 'Abstract di ' + parole + ' parole: la testata potrebbe non stare in prima pagina'); }
+    if (!kw.length) nota('warn', 'Keywords non trovate nel file');
+    // 13. How to cite
+    const c13 = cella(13); const ps13 = kids(c13, 'p', W);
+    if (ps13[0]) { const pp = kid(ps13[0], 'pPr', W); if (pp) { const jc = kid(pp, 'jc', W); pp.insertBefore(el('spacing', { before: '200' }), jc || pp.firstChild); } } ps13.slice(1).forEach(p => c13.removeChild(p)); senzaAltezza(righe[13]);
+    const S = { tahoma: true, sz: 18 };
+    const nomi = autori.map(nomeAPA);
+    const citaAut = nomi.length ? (nomi.length === 1 ? nomi[0] : nomi.slice(0, -1).join(', ') + ' & ' + nomi[nomi.length - 1]) : 'Surname, N.';
+    const vol = meta.anno ? String(meta.anno - 2007) : '';
+    c13.appendChild(para(null, [
+      run(citaAut + ' (' + (meta.anno || 'xxxx') + '). ' + titolo + '. ', S),
+      run('TeMA - Journal of Land Use, Mobility and Environment', Object.assign({ i: true }, S)),
+      run(', ', S), run(vol || 'xx', Object.assign({ i: true, hl: !vol }, S)), run(' (' + (meta.numero || 'x') + '), ', Object.assign({ hl: !meta.numero }, S)),
+      run('xxx-xxx', Object.assign({ hl: true }, S)), run('. https://doi.org/10.6093/1970-9870/' + (id || ''), S), id ? null : run('xxxx', Object.assign({ hl: true }, S))
+    ].filter(Boolean), [el('jc', { val: 'both' })]));
+    nota('fix', 'Testata compilata: ' + [id ? 'DOI' : '', meta.ricevuto ? 'data di ricevimento' : '', meta.accettato ? 'data di accettazione' : '', meta.numero ? 'numero del fascicolo' : '', autori.length ? 'autori' : '', affs.length ? 'affiliazioni' : '', abs ? 'abstract' : '', kw.length ? 'keywords' : '', 'How to cite'].filter(Boolean).join(', ') + '; pagine e data di pubblicazione evidenziate in giallo');
+  }
+
+  window.TeMAImpagina = { impagina, TEMPLATE };
+})();

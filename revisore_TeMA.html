@@ -48,6 +48,11 @@ button[disabled]{opacity:.45;cursor:default}
 .it del{color:var(--red)}
 .it ins{text-decoration:none;font-weight:700}
 .legend{font-size:14px;color:var(--tx3);margin-top:6px}
+.imp{margin-top:14px;background:var(--sur);border:1px solid var(--brd);border-radius:var(--rl);padding:12px 16px;box-shadow:var(--sh)}
+.imp-t{font-weight:700;margin-bottom:4px}
+.imp-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.imp-r label{font-size:15px;color:var(--tx3)}
+.imp-r select{flex:1;min-width:220px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--brd2);border-radius:var(--r);background:var(--sur);color:var(--tx)}
 .legend a{color:var(--blue)}
 #install{display:none}
 @media (prefers-reduced-motion:no-preference){#drop{transition:background .15s,border-color .15s}}
@@ -65,6 +70,11 @@ button[disabled]{opacity:.45;cursor:default}
     <small>oppure clicca per sceglierlo</small>
     <input id="file" type="file" accept=".docx" hidden>
   </div>
+  <div id="impBox" class="imp" hidden>
+    <div class="imp-t">Impagina nel template TeMA</div>
+    <p class="legend" style="margin:0 0 8px">Crea un nuovo .docx sul template 2026 a partire dal file degli autori: testata compilata con i dati dell'articolo del gestionale, titoli numerati, stili TeMA, figure e tabelle sistemate. Poi esegue i controlli qui sotto sul file impaginato.</p>
+    <div class="imp-r"><label for="impArt">Articolo</label><select id="impArt"><option value="">— nessuno (testata da completare a mano) —</option></select><button id="impGo" type="button">Impagina</button></div>
+  </div>
   <div id="summary"></div>
   <div id="actions">
     <button id="dl" type="button">Scarica il .docx con le revisioni</button>
@@ -79,6 +89,7 @@ button[disabled]{opacity:.45;cursor:default}
   <p class="legend">Le correzioni marcate <b>✓</b> diventano revisioni Word (autore "Revisore TeMA") da accettare o rifiutare. Le voci marcate <b style="color:var(--red)">!</b> vanno controllate a mano. Impaginazione, stili e formattazione non sono verificabili da qui.</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="impagina_TeMA.js?v=184"></script>
 <script>
 {
 const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -173,7 +184,7 @@ function volumeCorsivo(p){const t=ptext(p);if(/Retrieved/.test(t))return null;co
   return {vol:m[1],esito,ctx:t.slice(Math.max(0,i-40),i)+'⟦'+m[1]+'⟧'+t.slice(i+m[1].length,i+m[1].length+20)}}
 
 /* ---------- regole ---------- */
-const S={head:'Testata e How to cite',txt:'Testo, figure e tabelle',tit:'Titoli',bib:'Bibliografia',doi:'DOI della bibliografia',pag:'Impaginazione'};
+const S={imp:'Impaginazione nel template',head:'Testata e How to cite',txt:'Testo, figure e tabelle',tit:'Titoli',bib:'Bibliografia',doi:'DOI della bibliografia',pag:'Impaginazione'};
 function analyse(){
   const body=xml.getElementsByTagNameNS(W,'body')[0];
   const ps=[...body.getElementsByTagNameNS(W,'p')];
@@ -188,6 +199,8 @@ function analyse(){
     if(st==='Abstract'&&t)abs.push({i,t});
     if(/^keywords?$/i.test(t))kw=i+1});
   if(cite!=null)headerEnd=cite+1;else for(let i=0;i<ps.length;i++){if(pstyle(ps[i])==='TITLE1'){headerEnd=i;break}}
+  let imgSrc=-1,imgEnd=ps.length;ps.forEach((p,i)=>{const t=ptext(p).trim();if(imgSrc<0&&/^image sources?$/i.test(t))imgSrc=i;else if(imgSrc>=0&&imgEnd===ps.length&&i>imgSrc&&/^TITLE1$/.test(pstyle(p)))imgEnd=i});
+  const inImgSrc=i=>imgSrc>=0&&i>imgSrc&&i<imgEnd;   // v.184: le righe "Fig.1: fonte;" non sono didascalie
   const zone=i=>i>refStart&&refStart>=0&&i<refEnd?'bib':(headerEnd>=0&&i<headerEnd?'head':'txt');
 
   // ---- correzioni automatiche ----
@@ -202,7 +215,7 @@ function analyse(){
       fixed(S.txt,'Nessuna virgola prima di "et al."',fixP(p,/(\p{L}), et al\./gu,'$1 et al.'));
       fixed(S.txt,'Nessuna virgola prima dell\'anno nelle citazioni narrative',fixP(p,/(et al\.|\p{L}), \((\d{4}[a-z]?)\)/gu,'$1 ($2)'));
       fixed(S.txt,'Intervalli numerici con trattino semplice',fixP(p,/(\d)\s?[–—]\s?(\d)/g,'$1-$2'));
-      if(st==='Caption1'||/^(Fig|Tab)\.\d/.test(ptext(p))){
+      if((st==='Caption1'||/^(Fig|Tab)\.\d/.test(ptext(p)))&&!inImgSrc(i)){
         fixed(S.txt,'Didascalia senza due punti',fixP(p,/^((?:Fig|Tab)\.\d+)\s*[:.]\s*/g,'$1 '));
         fixed(S.txt,'Didascalia senza punto finale',fixP(p,/(\p{L}|\))\.\s*$/gu,'$1'));
       }
@@ -322,7 +335,7 @@ function pageCheck(doc){const out=[];const ps=[...doc.getElementsByTagNameNS(W,'
 
 /* ---------- interfaccia ---------- */
 function render(items){
-  const order=[S.head,S.tit,S.txt,S.bib,S.doi,S.pag];const fixes=items.filter(x=>x.kind==='fix'),warns=items.filter(x=>x.kind==='warn');
+  const order=[S.imp,S.head,S.tit,S.txt,S.bib,S.doi,S.pag];const fixes=items.filter(x=>x.kind==='fix'),warns=items.filter(x=>x.kind==='warn');
   $('#summary').style.display='grid';
   $('#summary').innerHTML=`<div><b>${fixes.length}</b><span>correzioni applicate come revisioni</span></div><div><b class="r">${warns.length}</b><span>segnalazioni da controllare</span></div>`+order.filter(s=>items.some(x=>x.sec===s)||s===S.head||s===S.tit||s===S.txt||s===S.bib).map(s=>`<div><b>${items.filter(x=>x.sec===s).length}</b><span>${esc(s)}</span></div>`).join('');
   $('#out').innerHTML=order.map(s=>{const g=items.filter(x=>x.sec===s);if(!g.length)return '';
@@ -330,17 +343,53 @@ function render(items){
   report='Revisione TeMA – '+fname+'\n\n'+order.map(s=>{const g=items.filter(x=>x.sec===s);if(!g.length)return '';return s.toUpperCase()+'\n'+g.map(x=>(x.kind==='fix'?'[corretto] ':'[da verificare] ')+x.text+(x.ctx?': '+x.ctx:x.from?': '+x.from:'')).join('\n')}).filter(Boolean).join('\n\n');
   $('#actions').style.display='flex'}
 
-async function load(f){
+let origAutore=null,impNote=[];
+async function load(f,daImpagina){
   if(!f||!/\.docx$/i.test(f.name)){$('#msg').textContent='Serve un file .docx.';return}
   if(!window.JSZip){$('#msg').textContent='Libreria non caricata: controlla la connessione e ricarica la pagina.';return}
   $('#msg').textContent='Analisi di '+f.name+'…';fname=f.name;
   try{zip=await JSZip.loadAsync(f);const s=await zip.file('word/document.xml').async('string');
     xml=new DOMParser().parseFromString(s,'application/xml');
-    origBuf=await f.arrayBuffer();const pageItems=pageCheck(new DOMParser().parseFromString(s,'application/xml'));const items=analyse().concat(pageItems,doiLinks());lastItems=items;render(items);
+    origBuf=await f.arrayBuffer();if(!daImpagina){origAutore=origBuf;impNote=[];preparaImpagina(f.name,xml)}const pageItems=pageCheck(new DOMParser().parseFromString(s,'application/xml'));const items=(daImpagina?impNote:[]).concat(analyse(),pageItems,doiLinks());lastItems=items;render(items);
     zip.file('word/document.xml',new XMLSerializer().serializeToString(xml));
     outBlob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
     $('#msg').textContent=f.name+': analisi completata.'}
   catch(e){console.error(e);$('#msg').textContent='Non riesco a leggere il file ('+e.message+').'}}
+
+/* ---------- impaginazione nel template (v.184) ---------- */
+function datiGestionale(){try{const d=window.parent&&window.parent!==window&&window.parent.__temaDati&&window.parent.__temaDati();return d||{articles:[],issues:[]}}catch(e){return {articles:[],issues:[]}}}
+function preparaImpagina(nome,doc){
+  $('#impBox').hidden=!window.TeMAImpagina;
+  const d=datiGestionale(),sel=$('#impArt');
+  const arts=(d.articles||[]).filter(a=>a&&a.id&&a.status!=='Rifiutato').sort((a,b)=>(+b.id)-(+a.id));
+  sel.innerHTML='<option value="">— nessuno (testata da completare a mano) —</option>'+arts.map(a=>'<option value="'+esc(a.id)+'">#'+esc(a.id)+' '+esc(String(a.title||'').slice(0,70))+'</option>').join('');
+  // scelta automatica: ID nel nome del file, altrimenti titolo simile alla prima riga del documento
+  const idf=(nome.match(/\b(\d{5})\b/)||[])[1];let scelto=arts.find(a=>String(a.id)===idf);
+  if(!scelto){const p0=[...doc.getElementsByTagNameNS(W,'p')].map(ptext).map(t=>t.trim()).find(t=>t.length>15)||'';const n0=norm(p0);
+    let best=0;arts.forEach(a=>{const w=norm(a.title).split(' ').filter(x=>x.length>3);if(!w.length)return;const sc=w.filter(x=>n0.includes(x)).length/w.length;if(sc>best){best=sc;scelto=sc>.6?a:scelto}})}
+  sel.value=scelto?String(scelto.id):''}
+function metaArticolo(id){
+  const d=datiGestionale(),a=(d.articles||[]).find(x=>String(x.id)===String(id));if(!a)return {};
+  const iss=(d.issues||[]).find(i=>i.key===a.issue);
+  const anno=iss&&(+iss.year||+(String(iss.key).match(/(\d{4})/)||[])[1])||null;
+  const numero=iss&&(iss.num||(String(iss.key).match(/^(\d+)\//)||[])[1]);
+  const acc=(a.esitoFinale==='Accettato'&&a.dataEsitoFinale)||a.dataAccettazione2||a.dataAccettazione||'';
+  return {id:String(a.id),titolo:a.title||'',autori:String(a.authors||'').split(/\s*(?:;|,|\s&\s|\sand\s)\s*/).map(x=>x.trim()).filter(x=>x.length>2),
+    affiliazioni:String(a.affiliation||'').split(/\s*;\s*|\n+/).map(x=>x.trim()).filter(Boolean),ricevuto:a.dataSottomissione||'',accettato:acc,
+    anno:anno||null,numero:numero?String(+numero||numero):'',abstract:a.abstract||''}}
+$('#impGo').addEventListener('click',async()=>{
+  if(!origAutore){progress('Carica prima il .docx degli autori.');return}
+  const btn=$('#impGo');btn.disabled=true;btn.textContent='Impaginazione…';
+  try{const r=await fetch(window.TeMAImpagina.TEMPLATE+'?v=184');if(!r.ok)throw new Error('template non trovato ('+r.status+')');
+    const meta=metaArticolo($('#impArt').value);
+    const out=await window.TeMAImpagina.impagina(origAutore,meta,await r.arrayBuffer());
+    impNote=out.note.map(x=>Object.assign({},x,{sec:S.imp}));
+    const nome=(meta.id||fname.replace(/\.docx$/i,''))+'_TeMA.docx';
+    await load(new File([out.blob],nome,{type:out.blob.type}),true);
+    progress('Impaginato: '+nome+'. Scarica il .docx per aprirlo in Word.')}
+  catch(e){console.error(e);progress('Impaginazione non riuscita: '+e.message)}
+  btn.disabled=false;btn.textContent='Impagina'});
+window.__temaLuoghi=LUOGHI;
 
 const inp=$('#file'),drop=$('#drop');
 drop.addEventListener('click',()=>inp.click());
@@ -350,7 +399,7 @@ inp.addEventListener('change',()=>load(inp.files[0]));
 ['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
 drop.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
 $('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(report);$('#msg').textContent='Report copiato.'}catch{$('#msg').textContent='Copia non riuscita.'}});
-$('#dl').addEventListener('click',()=>{if(!outBlob)return;const name=fname.replace(/\.docx$/i,'')+'_revisione_TeMA.docx';const a=document.createElement('a');a.href=URL.createObjectURL(outBlob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);$('#msg').textContent='Scaricato: '+name});
+$('#dl').addEventListener('click',()=>{if(!outBlob)return;const name=fname.replace(/\.docx$/i,'')+(/_TeMA\.docx$/i.test(fname)?'':'_revisione_TeMA')+'.docx';const a=document.createElement('a');a.href=URL.createObjectURL(outBlob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);$('#msg').textContent='Scaricato: '+name});
 /* ---------- funzioni dell'app installata ---------- */
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 function progress(t){$('#msg').textContent=t}
