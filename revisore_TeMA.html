@@ -150,6 +150,29 @@ function minuscoleTitolo(p){const t=ptext(p),r=titoloRef(t);if(!r)return [];
   for(const c of cambi.reverse()){if(replaceAt(p,c.i,1,c.w.charAt(0).toLowerCase()))fatti.push(c.w);else fatti.push('!'+c.w)}
   return fatti.reverse()}
 
+/* ---------- volume in corsivo nelle voci di bibliografia (v.179) ----------
+   La formattazione diventa una revisione Word (w:rPrChange): in Word si accetta o rifiuta come le altre. */
+const _RPR_PRIMA=['rStyle','rFonts','b','bCs'];
+function runCorsivo(r){const rp=[...r.childNodes].find(c=>c.localName==='rPr');if(!rp)return false;const i=[...rp.childNodes].find(c=>c.localName==='i');return !!i&&i.getAttributeNS(W,'val')!=='0'&&i.getAttributeNS(W,'val')!=='false'}
+function corsivoAt(p,start,len){
+  let rs=runs(p),pos=0,inv=[];const end=start+len;
+  for(let r of rs){const t=runText(r);let a=pos,b=pos+t.length;pos=b;if(b<=start||a>=end||!t)continue;
+    if(a<start){const s2=split(r,start-a);if(!s2[1])return false;r=s2[1];a=start}
+    if(b>end){const s2=split(r,end-a);r=s2[0]}
+    if(!plainRun(r))return false;inv.push(r)}
+  if(!inv.length)return false;if(inv.every(runCorsivo))return 'gia';
+  inv.forEach(r=>{if(runCorsivo(r))return;let rp=[...r.childNodes].find(c=>c.localName==='rPr');if(!rp){rp=mk('rPr');r.insertBefore(rp,r.firstChild)}
+    [...rp.childNodes].filter(x=>x.localName==='rPrChange'||x.localName==='i'||x.localName==='iCs').forEach(x=>rp.removeChild(x));
+    const vecchio=mk('rPr');[...rp.childNodes].forEach(c=>vecchio.appendChild(c.cloneNode(true)));
+    const dopo=[...rp.childNodes].find(c=>!_RPR_PRIMA.includes(c.localName))||null;
+    rp.insertBefore(mk('i'),dopo);rp.insertBefore(mk('iCs'),dopo);
+    const ch=mk('rPrChange',{id:ID++,author:AUTH,date:DATE});ch.appendChild(vecchio);rp.appendChild(ch)});
+  return true}
+function volumeCorsivo(p){const t=ptext(p);if(/Retrieved/.test(t))return null;const r=titoloRef(t);if(!r)return null;
+  const dopo=t.slice(r.end);const m=dopo.match(/,\s*(\d{1,4})(?=\s*\(|\s*,)/);if(!m)return null;
+  const i=r.end+m.index+m[0].length-m[1].length;const esito=corsivoAt(p,i,m[1].length);
+  return {vol:m[1],esito,ctx:t.slice(Math.max(0,i-40),i)+'⟦'+m[1]+'⟧'+t.slice(i+m[1].length,i+m[1].length+20)}}
+
 /* ---------- regole ---------- */
 const S={head:'Testata e How to cite',txt:'Testo, figure e tabelle',tit:'Titoli',bib:'Bibliografia',doi:'DOI della bibliografia',pag:'Impaginazione'};
 function analyse(){
@@ -196,6 +219,9 @@ function analyse(){
         if(ko.length)items.push({sec:S.bib,kind:'warn',text:'Titolo: mettere in minuscolo a mano '+ko.join(', ')+' (formattazione mista)',ctx:tt.slice(0,140)}); }
       fixed(S.bib,'Nome rivista "TeMA - Journal of…"',fixP(p,/TeMA(?:\s*[.\-–]\s*|\s+)Journal/g,'TeMA - Journal'));
       fixed(S.bib,'Togliere "Article" prima del numero',fixP(p,/,\s*Article\s+(\w)/g,', $1'));
+      { const vc=volumeCorsivo(p);
+        if(vc&&vc.esito===true)items.push({sec:S.bib,kind:'fix',text:'Volume in corsivo: '+vc.vol,ctx:vc.ctx});
+        else if(vc&&vc.esito===false)items.push({sec:S.bib,kind:'warn',text:'Mettere in corsivo a mano il volume '+vc.vol+' (formattazione mista)',ctx:vc.ctx}); }
     }
   });
   if(cite!=null&&ps[cite])fixed(S.head,'How to cite: nessuna virgola prima di "&"',fixP(ps[cite],/, &/g,' &'));
