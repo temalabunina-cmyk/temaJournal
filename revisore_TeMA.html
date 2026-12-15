@@ -131,8 +131,8 @@ function minuscoleTitolo(p){const t=ptext(p),r=titoloRef(t);if(!r)return [];
   const cambi=[];
   toks.forEach((k,j)=>{
     if(j===0)return;                                                  // prima parola
-    const prima=tit.slice(0,k.i).replace(/\s+$/,'');if(/[:?!]$/.test(prima))return;   // dopo i due punti
-    if(!/^\p{Lu}[\p{Ll}’']+$/u.test(k.w))return;                         // sigle, maiuscole miste, già minuscola
+    // v.177: minuscola anche dopo i due punti (regola TeMA)
+    if(!/^\p{Lu}[\p{Ll}’']+$/u.test(k.w)&&k.w!=='A')return;           // "A" articolo: anche lui minuscolo                         // sigle, maiuscole miste, già minuscola
     const w=_nl(k.w),a=toks[j-1],b=toks[j+1],c=toks[j+2],z=toks[j-2];
     const vic=(x,y)=>x&&y&&/^\s*$/.test(tit.slice(x.i+x.w.length,y.i).replace(/\bde\b|\bdel\b|\bdi\b/g,''));
     const frasi=[w];if(b&&vic(toks[j],b))frasi.push(w+' '+_nl(b.w));if(b&&c&&vic(toks[j],b)&&vic(b,c))frasi.push(w+' '+_nl(b.w)+' '+_nl(c.w));
