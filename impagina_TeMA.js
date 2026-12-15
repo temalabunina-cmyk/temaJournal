@@ -590,7 +590,7 @@
     [...relsT.getElementsByTagNameNS(PR, 'Relationship')].forEach(r => { if (/comments|people/i.test(r.getAttribute('Type'))) r.parentNode.removeChild(r); });
     [...ctT.getElementsByTagNameNS(CT, 'Override')].forEach(o => { if (/comments|people/i.test(o.getAttribute('PartName'))) o.parentNode.removeChild(o); });
 
-    await intestazioni(zT, meta, nota);
+    await intestazioni(zT, meta, nota, titoloDoc);
     zT.file('word/document.xml', ser(OUT));
     zT.file('word/_rels/document.xml.rels', ser(relsT));
     zT.file('[Content_Types].xml', ser(ctT));
@@ -600,10 +600,12 @@
   }
 
   /* ---------- intestazione e piè di pagina delle pagine interne ---------- */
-  async function intestazioni(zT, meta, nota) {
-    const autori = (meta.autori || []).filter(Boolean).map(a => { const p = a.trim().split(/\s+/); const c = p.pop(); return c + ' ' + p.map(x => x.charAt(0).toUpperCase() + '.').join(''); });
+  async function intestazioni(zT, meta, nota, titoloDoc) {
+    // "Cognome N." (iniziali di tutti i nomi, anche composti: "Anna Maria Rossi" -> "Rossi A.M.")
+    const sigla = a => { const p = a.trim().replace(/\s+/g, ' ').split(' '); const c = p.pop(); return c + (p.length ? ' ' + p.map(x => x.split('-').map(y => y.charAt(0).toUpperCase() + '.').join('-')).join('') : ''); };
+    const autori = (meta.autori || []).map(a => (a || '').trim()).filter(Boolean).map(sigla);
     const chi = autori.length > 2 ? autori[0] + ' et al.' : autori.join(', ');
-    let titolo = (meta.titolo || '').trim();
+    let titolo = (meta.titolo || titoloDoc || '').replace(/\s+/g, ' ').trim();
     if (titolo.length > 75 && titolo.includes(':')) titolo = titolo.split(':')[0].trim();
     const vol = meta.anno ? (meta.anno - 2007) + ' (' + meta.anno + ')' : '';
     for (const f of Object.keys(zT.files).filter(n => /^word\/(header|footer)\d+\.xml$/.test(n))) {
@@ -611,20 +613,35 @@
       let cambiato = false;
       for (const p of [...d.getElementsByTagNameNS(W, 'p')]) {
         const t = paraText(p);
-        let nuovo = null;
-        if (/Paper Title|HEADING/.test(t) && chi && titolo) nuovo = chi + ' - ' + titolo;
-        else if (/Journal of Land Use Mobility and Environment/.test(t) && vol) nuovo = 'TeMA - Journal of Land Use Mobility and Environment ' + vol;
-        if (!nuovo) continue;
-        const rs = [...p.getElementsByTagNameNS(W, 'r')].filter(r => r.getElementsByTagNameNS(W, 't').length);
-        rs.forEach((r, k) => {
-          const rp = kid(r, 'rPr', W); if (rp) [...rp.childNodes].filter(c => c.localName === 'color' || c.localName === 'highlight').forEach(c => rp.removeChild(c));
-          const ts = [...r.getElementsByTagNameNS(W, 't')]; ts.forEach((tt, j) => { tt.textContent = (k === 0 && j === 0) ? nuovo : ''; });
+        let pezzi = null;
+        if (/Paper Title|HEADING/.test(t)) pezzi = [[chi || 'Surname N., Surname N.', !chi], [' - '], [titolo || 'Paper Title', !titolo]];
+        else if (/Journal of Land Use Mobility and Environment/.test(t) && vol) pezzi = [['TeMA - Journal of Land Use Mobility and Environment ' + vol]];
+        if (!pezzi) continue;
+        // solo i run di testo fuori dai campi (il numero di pagina resta com'è)
+        let inCampo = 0; const rs = [];
+        [...p.getElementsByTagNameNS(W, 'r')].forEach(r => {
+          const fc = r.getElementsByTagNameNS(W, 'fldChar')[0];
+          if (fc) { const ty = fc.getAttributeNS(W, 'fldCharType') || fc.getAttribute('w:fldCharType'); if (ty === 'begin') inCampo++; else if (ty === 'end') inCampo--; return; }
+          if (!inCampo && r.getElementsByTagNameNS(W, 't').length && !(r.parentNode && r.parentNode.localName === 'fldSimple')) rs.push(r);
+        });
+        if (!rs.length) continue;
+        const base = rs[0];
+        const rp0 = kid(base, 'rPr', W); if (rp0) [...rp0.childNodes].filter(c => c.localName === 'color' || c.localName === 'highlight' || c.localName === 'b' || c.localName === 'bCs').forEach(c => rp0.removeChild(c));
+        rs.slice(1).forEach(r => r.parentNode.removeChild(r));
+        let prima = base;
+        pezzi.forEach(([testo, evid], k) => {
+          const r = k === 0 ? base : base.cloneNode(true);
+          [...r.getElementsByTagNameNS(W, 't')].forEach((tt, j) => { if (j) tt.parentNode.removeChild(tt); });
+          const tt = r.getElementsByTagNameNS(W, 't')[0]; tt.textContent = testo; tt.setAttribute('xml:space', 'preserve');
+          if (evid) { let rp = kid(r, 'rPr', W); if (!rp) { rp = d.createElementNS(W, 'w:rPr'); r.insertBefore(rp, r.firstChild); } rp.appendChild(d.createElementNS(W, 'w:highlight')).setAttributeNS(W, 'w:val', 'yellow'); }
+          if (k) { prima.parentNode.insertBefore(r, prima.nextSibling); prima = r; }
         });
         cambiato = true;
       }
       if (cambiato) zT.file(f, ser(d));
     }
-    if (chi && titolo) nota('fix', 'Intestazione delle pagine interne: "' + chi + ' - ' + titolo + '" (controllare che il titolo breve stia su una riga)');
+    if (chi && titolo) nota('fix', 'Intestazione delle pagine: "' + chi + ' - ' + titolo + '"' + (autori.length > 2 ? ' (più di due autori: primo autore + et al.)' : '') + ' — controllare che stia su una riga');
+    else nota('warn', 'Intestazione delle pagine: ' + (!chi ? 'autori' : 'titolo') + ' non disponibili, lasciato il segnaposto evidenziato (collegare l\'articolo del gestionale)');
     if (vol) nota('fix', 'Piè di pagina: "TeMA - Journal of Land Use Mobility and Environment ' + vol + '"');
   }
 
@@ -688,7 +705,7 @@
         tc.appendChild(para('Affiliation', [run(L, { sup: true }), run(' ' + a.replace(/\s+/g, ' ').trim(), { hl: !affs.length })]));
         tc.appendChild(para('Affiliation', [run('e-mail: '), run('xxxxx@xxxxxxxx', { hl: true })]));
         tc.appendChild(para('Affiliation', [run('ORCID: https://orcid.org/'), run('xxxx-xxxx-xxxx-xxxx', { hl: true })]));
-        if (k + ci === 0) tc.appendChild(para('Affiliation', [run('* Corresponding author', { b: true })]));
+        if (k + ci === 0) tc.appendChild(para('Affiliation', [run('* Corresponding author')]));
       });
       nuoveRighe.push(tr);
     }
