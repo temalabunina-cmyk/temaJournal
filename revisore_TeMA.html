@@ -116,6 +116,34 @@ function fixP(p,re,fn){const done=[];let guard=0;
     done.push({from:m2[0],to:rep,ctx})}
   return done}
 
+/* ---------- titoli in bibliografia: solo iniziale maiuscola (v.176) ----------
+   Regola TeMA: nei titoli delle opere citate niente maiuscole, tranne la prima parola, le sigle
+   (tutte maiuscole o miste, es. GIS, COVID-19, GeoAI) e i nomi di città e nazioni (elenco qui sotto). */
+const LUOGHI=(()=>{const paesi='Afghanistan|Albania|Algeria|Andorra|Angola|Argentina|Armenia|Australia|Austria|Azerbaijan|Bahamas|Bahrain|Bangladesh|Barbados|Belarus|Belgium|Belize|Benin|Bhutan|Bolivia|Bosnia|Herzegovina|Botswana|Brazil|Brunei|Bulgaria|Burkina Faso|Burundi|Cambodia|Cameroon|Canada|Chad|Chile|China|Colombia|Comoros|Congo|Costa Rica|Croatia|Cuba|Cyprus|Czechia|Czech Republic|Denmark|Djibouti|Dominica|Dominican Republic|Ecuador|Egypt|El Salvador|Eritrea|Estonia|Eswatini|Ethiopia|Fiji|Finland|France|Gabon|Gambia|Georgia|Germany|Ghana|Greece|Grenada|Guatemala|Guinea|Guyana|Haiti|Honduras|Hungary|Iceland|India|Indonesia|Iran|Iraq|Ireland|Israel|Italy|Ivory Coast|Jamaica|Japan|Jordan|Kazakhstan|Kenya|Kiribati|Korea|Kosovo|Kuwait|Kyrgyzstan|Laos|Latvia|Lebanon|Lesotho|Liberia|Libya|Liechtenstein|Lithuania|Luxembourg|Madagascar|Malawi|Malaysia|Maldives|Mali|Malta|Mauritania|Mauritius|Mexico|Micronesia|Moldova|Monaco|Mongolia|Montenegro|Morocco|Mozambique|Myanmar|Namibia|Nauru|Nepal|Netherlands|New Zealand|Nicaragua|Niger|Nigeria|North Macedonia|Macedonia|Norway|Oman|Pakistan|Palau|Palestine|Panama|Papua New Guinea|Paraguay|Peru|Philippines|Poland|Portugal|Qatar|Romania|Russia|Russian Federation|Rwanda|Samoa|San Marino|Saudi Arabia|Senegal|Serbia|Seychelles|Sierra Leone|Singapore|Slovakia|Slovenia|Somalia|South Africa|South Korea|North Korea|South Sudan|Spain|Sri Lanka|Sudan|Suriname|Sweden|Switzerland|Syria|Taiwan|Tajikistan|Tanzania|Thailand|Timor|Togo|Tonga|Trinidad|Tobago|Tunisia|Turkey|Türkiye|Turkmenistan|Tuvalu|Uganda|Ukraine|United Arab Emirates|UAE|United Kingdom|UK|United States|USA|US|America|Uruguay|Uzbekistan|Vanuatu|Vatican|Venezuela|Vietnam|Viet Nam|Yemen|Zambia|Zimbabwe|England|Scotland|Wales|Europe|Africa|Asia|Oceania|Antarctica|Italia|Francia|Spagna|Germania|Grecia|Svizzera|Regno Unito|Stati Uniti|Cina|Giappone|Brasile|Turchia|Egitto|Marocco|Polonia|Portogallo|Olanda|Paesi Bassi|Belgio|Austria|Svezia|Norvegia|Danimarca|Finlandia|Irlanda|Russia|Ucraina|Romania|Ungheria|Croazia|Albania|Tunisia|India|Messico|Argentina|Cile|Iran|Iraq|Israele|Libano|Siria|Indonesia|Malesia|Nigeria|Kenya|Etiopia|Sudafrica';
+  const citta='Rome|Roma|Milan|Milano|Naples|Napoli|Turin|Torino|Florence|Firenze|Venice|Venezia|Genoa|Genova|Bologna|Palermo|Bari|Catania|Messina|Verona|Padua|Padova|Trieste|Brescia|Parma|Modena|Reggio Emilia|Reggio Calabria|Perugia|Livorno|Ravenna|Cagliari|Foggia|Rimini|Salerno|Ferrara|Sassari|Latina|Monza|Siracusa|Syracuse|Pescara|Bergamo|Forlì|Trento|Vicenza|Terni|Bolzano|Novara|Piacenza|Ancona|Andria|Arezzo|Udine|Cesena|Lecce|Pesaro|La Spezia|Como|Pisa|Pistoia|Lucca|Caserta|Benevento|Avellino|Potenza|Matera|Cosenza|Catanzaro|Crotone|Campobasso|Isernia|Chieti|Teramo|Aquila|Macerata|Siena|Grosseto|Prato|Massa|Carrara|Viterbo|Rieti|Frosinone|Brindisi|Taranto|Trapani|Agrigento|Caltanissetta|Enna|Ragusa|Nuoro|Oristano|Aosta|Asti|Alessandria|Cuneo|Biella|Vercelli|Verbania|Varese|Lecco|Sondrio|Cremona|Mantova|Mantua|Lodi|Pavia|Treviso|Rovigo|Belluno|Pordenone|Gorizia|Imperia|Savona|Matera|Sorrento|Pompeii|Pompei|Amalfi|Capri|Ischia|Pozzuoli|Cercola|Portici|Ercolano|Torre del Greco|Bagnoli|Paris|London|Berlin|Madrid|Barcelona|Lisbon|Porto|Vienna|Prague|Budapest|Warsaw|Krakow|Athens|Thessaloniki|Istanbul|Ankara|Izmir|Brussels|Amsterdam|Rotterdam|The Hague|Utrecht|Copenhagen|Stockholm|Oslo|Helsinki|Dublin|Edinburgh|Glasgow|Manchester|Liverpool|Birmingham|Bristol|Leeds|Lyon|Marseille|Nice|Toulouse|Bordeaux|Lille|Nantes|Strasbourg|Munich|Hamburg|Frankfurt|Cologne|Stuttgart|Dresden|Leipzig|Zurich|Geneva|Basel|Bern|Lausanne|Milan|Seville|Valencia|Bilbao|Malaga|Granada|Zaragoza|Moscow|Saint Petersburg|Kyiv|Kiev|Bucharest|Sofia|Belgrade|Zagreb|Ljubljana|Sarajevo|Tirana|Skopje|Bratislava|Vilnius|Riga|Tallinn|Minsk|Valletta|Nicosia|New York|Los Angeles|Chicago|Houston|Philadelphia|Phoenix|San Francisco|Seattle|Boston|Washington|Atlanta|Miami|Detroit|Denver|Portland|Las Vegas|San Diego|Dallas|Austin|Toronto|Montreal|Vancouver|Ottawa|Calgary|Mexico City|Bogota|Bogotá|Lima|Quito|Santiago|Buenos Aires|Montevideo|Caracas|São Paulo|Sao Paulo|Rio de Janeiro|Brasilia|Brasília|Havana|Cairo|Alexandria|Casablanca|Rabat|Marrakech|Tunis|Algiers|Lagos|Abuja|Accra|Nairobi|Addis Ababa|Dakar|Kinshasa|Johannesburg|Cape Town|Durban|Pretoria|Dar es Salaam|Kampala|Kigali|Tehran|Baghdad|Riyadh|Jeddah|Mecca|Dubai|Abu Dhabi|Doha|Kuwait City|Muscat|Amman|Beirut|Damascus|Jerusalem|Tel Aviv|Karachi|Lahore|Islamabad|Delhi|New Delhi|Mumbai|Bombay|Kolkata|Calcutta|Chennai|Madras|Bangalore|Bengaluru|Hyderabad|Ahmedabad|Pune|Jaipur|Lucknow|Kanpur|Prayagraj|Allahabad|Varanasi|Patna|Gaya|Dhaka|Kathmandu|Colombo|Beijing|Shanghai|Guangzhou|Shenzhen|Chengdu|Chongqing|Wuhan|Tianjin|Nanjing|Hangzhou|Xian|Xi’an|Hong Kong|Macau|Taipei|Tokyo|Osaka|Kyoto|Yokohama|Nagoya|Seoul|Busan|Pyongyang|Bangkok|Hanoi|Ho Chi Minh City|Ho Chi Minh|Kuala Lumpur|Singapore|Jakarta|Surabaya|Bandung|Makassar|Manila|Phnom Penh|Yangon|Sydney|Melbourne|Brisbane|Perth|Adelaide|Auckland|Wellington|Trabzon|Bursa|Antalya|Konya|Tabriz|Isfahan|Mashhad|Shiraz';
+  const set=new Set();(paesi+'|'+citta).split('|').forEach(n=>set.add(n.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()));return set})();
+const _nl=w=>w.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function titoloRef(t){const m=t.match(/\(\d{4}[a-z]?\)\.\s*/);if(!m)return null;const s=m.index+m[0].length;
+  const resto=t.slice(s);const e=resto.search(/[.?!](?=\s+[A-Z(])|[.?!]\s*$/);if(e<3)return null;return {start:s,end:s+e}}
+function minuscoleTitolo(p){const t=ptext(p),r=titoloRef(t);if(!r)return [];
+  const tit=t.slice(r.start,r.end);const toks=[];const re=/[\p{L}][\p{L}’']*/gu;let m;
+  while((m=re.exec(tit)))toks.push({w:m[0],i:m.index});
+  const cambi=[];
+  toks.forEach((k,j)=>{
+    if(j===0)return;                                                  // prima parola
+    const prima=tit.slice(0,k.i).replace(/\s+$/,'');if(/[:?!]$/.test(prima))return;   // dopo i due punti
+    if(!/^\p{Lu}[\p{Ll}’']+$/u.test(k.w))return;                         // sigle, maiuscole miste, già minuscola
+    const w=_nl(k.w),a=toks[j-1],b=toks[j+1],c=toks[j+2],z=toks[j-2];
+    const vic=(x,y)=>x&&y&&/^\s*$/.test(tit.slice(x.i+x.w.length,y.i).replace(/\bde\b|\bdel\b|\bdi\b/g,''));
+    const frasi=[w];if(b&&vic(toks[j],b))frasi.push(w+' '+_nl(b.w));if(b&&c&&vic(toks[j],b)&&vic(b,c))frasi.push(w+' '+_nl(b.w)+' '+_nl(c.w));
+    if(a&&vic(a,toks[j]))frasi.push(_nl(a.w)+' '+w);if(z&&a&&vic(z,a)&&vic(a,toks[j]))frasi.push(_nl(z.w)+' '+_nl(a.w)+' '+w);
+    if(a&&b&&vic(a,toks[j])&&vic(toks[j],b))frasi.push(_nl(a.w)+' '+w+' '+_nl(b.w));
+    if(frasi.some(f=>LUOGHI.has(f)))return;                             // città e nazioni
+    cambi.push({i:r.start+k.i,w:k.w})});
+  const fatti=[];
+  for(const c of cambi.reverse()){if(replaceAt(p,c.i,1,c.w.charAt(0).toLowerCase()))fatti.push(c.w);else fatti.push('!'+c.w)}
+  return fatti.reverse()}
+
 /* ---------- regole ---------- */
 const S={head:'Testata e How to cite',txt:'Testo, figure e tabelle',tit:'Titoli',bib:'Bibliografia',doi:'DOI della bibliografia',pag:'Impaginazione'};
 function analyse(){
@@ -157,6 +185,9 @@ function analyse(){
       fixed(S.bib,'Togliere "Doi:" prima dell\'URL',fixP(p,/(?:doi|DOI|Doi):\s*(?=https?:\/\/)/g,''));
       fixed(S.bib,'DOI nel formato https://doi.org/',fixP(p,/https?:\/\/dx\.doi\.org\//g,'https://doi.org/'));
       fixed(S.bib,'Spazio tra volume e numero',fixP(p,/(, \d+)\((\d+(?:[-–]\d+)?|sup\d*)\)(?=[,.\s]|$)/g,'$1 ($2)'));
+      { const tt=ptext(p);const ch=minuscoleTitolo(p);const ok=ch.filter(x=>x[0]!=='!'),ko=ch.filter(x=>x[0]==='!').map(x=>x.slice(1));
+        if(ok.length)items.push({sec:S.bib,kind:'fix',text:'Titolo con sole iniziali minuscole (tranne città e nazioni): '+ok.join(', ')+' → minuscolo',ctx:tt.slice(0,140)+(tt.length>140?'…':'')});
+        if(ko.length)items.push({sec:S.bib,kind:'warn',text:'Titolo: mettere in minuscolo a mano '+ko.join(', ')+' (formattazione mista)',ctx:tt.slice(0,140)}); }
       fixed(S.bib,'Nome rivista "TeMA - Journal of…"',fixP(p,/TeMA(?:\s*[.\-–]\s*|\s+)Journal/g,'TeMA - Journal'));
       fixed(S.bib,'Togliere "Article" prima del numero',fixP(p,/,\s*Article\s+(\w)/g,', $1'));
     }
