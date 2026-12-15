@@ -457,7 +457,7 @@
     const chiudiLista = () => { if (gruppoLista.length) { gruppoLista.forEach((nodi, i) => finale(nodi, i === gruppoLista.length - 1 ? '.' : ';')); gruppoLista = []; } };
     const corpo = info.slice(inizio);
     let didInSospeso = null;
-    const emetti = nodo => { blocchi[dove].push(nodo); };
+    const emetti = nodo => { (Array.isArray(nodo) ? nodo : [nodo]).forEach(n => blocchi[dove].push(n)); };
     const prossimo = i => { for (let j = i + 1; j < corpo.length; j++) { const y = corpo[j]; if (y.tipo === 'tbl' || y.img || y.t) return y; } return null; };
     function didascalia(x) {
       const m = x.t.match(RE_DID); const tipo = /^t/i.test(m[1]) ? 'Tab' : 'Fig';
@@ -465,7 +465,8 @@
       const ms = resto.match(/[.;,]?\s*\(?(?:source|sources|fonte|data source)s?\s*[:.]\s*([^)]*)\)?\.?\s*$/i) || resto.match(/[.;,]\s*(authors?['’]? (?:own )?elaborations?(?: based on [^.]*)?|elaborated by the authors?[^.]*|own elaboration[^.]*)\.?\s*$/i);
       if (ms) { fonti.push({ tipo, num: +m[2], testo: ms[1].trim().replace(/\.$/, '') }); resto = resto.slice(0, resto.length - ms[0].length).trim(); }
       resto = resto.replace(/\.\s*$/, '');
-      return para('Caption1', [run(tipo + '.' + m[2] + ' ' + resto)]);
+      // v.185: dopo la didascalia un a capo nello stesso stile (regola del format TeMA)
+      return [para('Caption1', [run(tipo + '.' + m[2] + ' ' + resto)]), para('Caption1', [])];
     }
     corpo.forEach((x, i) => {
       if (x.tipo === 'tbl') {
