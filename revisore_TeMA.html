@@ -85,13 +85,13 @@ button[disabled]{opacity:.45;cursor:default}
   </div>
   <p id="pagnote" class="legend">Impaginazione: la pagina legge dove Word ha messo le interruzioni di pagina l'ultima volta che il file è stato salvato in Word (testata in prima pagina, titoli isolati, figure spinte alla pagina dopo). Per un controllo aggiornato, salva il file in Word con le revisioni in "Nessun markup" e ricaricalo.</p>
   <p class="legend">DOI: "Verifica DOI su Crossref" controlla le voci che hanno un DOI (anno, autori, volume, numero, pagine, titolo) e propone le correzioni da applicare come revisioni Word. Nella sezione "DOI della bibliografia" ogni voce ha il link al suo DOI per controllarlo con un clic.</p>
-  <p class="legend">Coerenza dei contenuti: "Copia prompt per Copilot" copia una richiesta già pronta. In <a href="https://m365.cloud.microsoft/chat" target="_blank" rel="noopener">Microsoft 365 Copilot Chat</a> allega il .docx dell'articolo, incolla il prompt e invia: Copilot controlla abstract, obiettivi e conclusioni, numeri tra testo, tabelle e figure, acronimi, terminologia e pertinenza delle citazioni, e propone i commenti in inglese per gli autori.</p>
+  <p class="legend">Coerenza dei contenuti: "Copia prompt per Copilot" copia una richiesta già pronta. In <a href="https://m365.cloud.microsoft/chat" target="_blank" rel="noopener">Microsoft 365 Copilot Chat</a> allega il .docx dell'articolo, incolla il prompt e invia: Copilot controlla abstract, obiettivi e conclusioni, numeri tra testo, tabelle e figure, acronimi, terminologia e pertinenza delle citazioni, e restituisce il Word con i commenti in inglese per gli autori (ognuno con la gravità all'inizio) e un report PDF sintetico in italiano per l'editor.</p>
   <p id="msg"></p>
   <div id="out"></div>
   <p class="legend">Le correzioni marcate <b>✓</b> diventano revisioni Word (autore "Revisore TeMA") da accettare o rifiutare. Le voci marcate <b style="color:var(--red)">!</b> vanno controllate a mano. Impaginazione, stili e formattazione non sono verificabili da qui.</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="impagina_TeMA.js?v=188"></script>
+<script src="impagina_TeMA.js?v=189"></script>
 <script>
 {
 const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -384,7 +384,7 @@ function metaArticolo(id){
 $('#impGo').addEventListener('click',async()=>{
   if(!origAutore){progress('Carica prima il .docx degli autori.');return}
   const btn=$('#impGo');btn.disabled=true;btn.textContent='Impaginazione…';
-  try{const r=await fetch(window.TeMAImpagina.TEMPLATE+'?v=188');if(!r.ok)throw new Error('template non trovato ('+r.status+')');
+  try{const r=await fetch(window.TeMAImpagina.TEMPLATE+'?v=189');if(!r.ok)throw new Error('template non trovato ('+r.status+')');
     const meta=metaArticolo($('#impArt').value);
     const out=await window.TeMAImpagina.impagina(origAutore,meta,await r.arrayBuffer());
     impNote=out.note.map(x=>Object.assign({},x,{sec:S.imp}));
@@ -411,9 +411,11 @@ function promptCoerenza(){
   const id=(fname.match(/\d{5}/)||[])[0]||'';
   const tit=state.titolo||'';
   const heads=(state.heads||[]).slice(0,40);
+  const base=id||(fname.replace(/\.docx$/i,'').replace(/[^\w-]+/g,'_').slice(0,40))||'articolo';
+  const nomeW=base+'_coerenza_commenti.docx',nomeP=base+'_coerenza_report.pdf';
   return [
 'Sei un redattore della rivista scientifica TeMA - Journal of Land Use, Mobility and Environment (temi: pianificazione urbana e territoriale, uso del suolo, mobilità, ambiente, clima, rischi). Ti allego il file Word di un articolo accettato'+(id?' (ID '+id+')':'')+(tit?': "'+tit+'"':'')+'.',
-'Leggi TUTTO il documento allegato (testo, tabelle, didascalie, note, bibliografia) e fai una VERIFICA DI COERENZA DEI CONTENUTI. Non correggere l\'inglese, lo stile o la formattazione e non riscrivere il contenuto scientifico: segnala solo incoerenze, mancanze e punti da chiarire.',
+'Leggi TUTTO il documento allegato (testo, tabelle, didascalie, note, bibliografia) e fai una VERIFICA DI COERENZA DEI CONTENUTI. Non correggere l\'inglese, lo stile o la formattazione e non riscrivere il contenuto scientifico: segnala solo incoerenze, mancanze e punti da chiarire, come commenti per gli autori.',
 '',
 'Controlla in quest\'ordine:',
 '1. Titolo, abstract e keywords: corrispondono a quanto fatto davvero nell\'articolo? L\'abstract riporta obiettivo, area di studio, metodo, risultati principali e conclusioni coerenti con il testo? Le keywords compaiono nei contenuti?',
@@ -426,11 +428,27 @@ function promptCoerenza(){
 '8. Struttura: la numerazione delle sezioni è consecutiva e i rimandi interni ("see Section 3.2", "as shown above") puntano alla parte giusta?'+(heads.length?' Sezioni trovate: '+heads.join(' | ')+'.':''),
 '9. Sezioni finali: Authors\' contributions, Funding, Data availability, Acknowledgements e Author\'s profile sono coerenti con gli autori e le affiliazioni della testata?',
 '',
-'Rispondi in italiano con:',
-'A) Giudizio sintetico (3-5 righe) e problemi bloccanti, se ci sono.',
-'B) Una tabella con queste colonne: N. | Sezione | Testo attuale (citato esattamente, breve, cercabile con Trova in Word) | Problema | Gravità (alta/media/bassa) | Commento per gli autori (in inglese, che inizi con "Please check:" o "Please clarify:" o "Please provide:")',
-'C) Elenco dei soli commenti in inglese, numerati, pronti da incollare come commenti Word.',
-'Regole: cita solo testo che esiste davvero nel documento; non inventare dati, numeri o fonti; se un controllo non è possibile (es. figura non leggibile) dillo; se non trovi problemi in un punto scrivi "nessuna incoerenza".'
+'Cosa devi restituire (DUE FILE da scaricare, creati con lo strumento di analisi/codice Python):',
+'',
+'FILE 1 - Word con i commenti: '+nomeW+'',
+'- Parti dal file allegato SENZA modificarne testo, stili, tabelle o immagini: aggiungi solo commenti Word (non revisioni).',
+'- Usa python-docx (versione 1.2 o successiva, metodo document.add_comment(runs, text=..., author="TeMA Editorial Office", initials="TeMA")). Ancora ogni commento ai run che contengono il testo citato; se il testo è diviso su più run usa tutti quei run; se non riesci a isolarlo ancora il commento all\'intero paragrafo. Cerca il testo anche nelle celle delle tabelle e nelle didascalie.',
+'- Ogni commento è IN INGLESE e inizia SEMPRE con la gravità tra parentesi quadre: [Severity: HIGH], [Severity: MEDIUM] oppure [Severity: LOW], seguita da "Please check:", "Please clarify:" o "Please provide:" e dalla richiesta precisa agli autori (es. "[Severity: HIGH] Please check: the abstract reports 42% of green areas, while Tab.2 reports 24%.").',
+'- Gravità: HIGH = incoerenza che cambia risultati o conclusioni o dati che non tornano; MEDIUM = parte mancante o poco chiara da sistemare; LOW = piccola incoerenza (acronimo, termine, rimando).',
+'- Un commento per ogni problema; nessun commento generico senza ancoraggio.',
+'- Prima di consegnare riapri il file salvato e verifica che i commenti ci siano e che il numero coincida con quelli del report.',
+'',
+'FILE 2 - Report PDF per l\'editor, in italiano, sintetico (massimo 2 pagine): '+nomeP+'',
+'- Intestazione: "TeMA - Verifica di coerenza dei contenuti", ID, titolo, data.',
+'- Giudizio complessivo in 3-5 righe e indicazione finale: "nessuna criticità", "revisioni minori" oppure "revisioni importanti prima della pubblicazione".',
+'- Conteggio dei commenti per gravità (alta / media / bassa).',
+'- Tabella: N. | Sezione | Problema (in italiano, una riga) | Gravità; prima le gravità alte.',
+'- Punti da controllare a mano (cose che non hai potuto verificare, es. contenuto delle figure).',
+'- Crea il PDF con reportlab (font con lettere accentate, testo che va a capo nelle celle).',
+'',
+'In chat scrivi solo: i due link per scaricare i file, il numero di commenti per gravità ed eventuali testi che non sei riuscito ad ancorare. Se non puoi creare file, dillo chiaramente e restituisci in chat la tabella N. | Sezione | Testo attuale | Gravità | Commento in inglese, più il report in italiano.',
+'',
+'Regole: cita e commenta solo testo che esiste davvero nel documento; non inventare dati, numeri o fonti; se un controllo non è possibile (es. figura non leggibile) segnalalo nel report; se in un punto non trovi problemi non aggiungere commenti.'
   ].join('\n')}
 $('#cohCop').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(promptCoerenza());progress('Prompt copiato: apri Microsoft 365 Copilot Chat, allega il .docx dell\'articolo, incolla il prompt e invia.')}catch{progress('Copia non riuscita: il browser non consente l\'accesso agli appunti.')}});
 function progress(t){$('#msg').textContent=t}
