@@ -66,16 +66,9 @@ button[disabled]{opacity:.4;cursor:default}
     <button id="copy" class="ghost" type="button">Copia il report</button>
     <button id="doi" class="ghost" type="button">Verifica DOI su Crossref</button>
     <button id="doiapply" type="button" hidden>Applica le correzioni proposte da Crossref</button>
-    <button id="copDoi" class="ghost" type="button">Copia bibliografia per Copilot</button>
   </div>
-  <section id="copres" class="grp">
-    <h2>Risultati di Copilot<em>facoltativo</em></h2>
-    <p class="legend">Dopo la verifica in Copilot, copia la sua tabella (anche in più volte, una parte alla volta) e incollala qui. Le voci "DA CORREGGERE" vengono applicate al .docx come revisioni Word, cambiando solo le parole diverse; le voci "NON TROVATA" finiscono tra le segnalazioni.</p>
-    <textarea id="coptxt" rows="6" placeholder="Incolla qui la tabella di Copilot" style="width:100%;font:15px/1.4 Archivo,system-ui,sans-serif;padding:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink)"></textarea>
-    <p><button id="copapply" type="button">Applica le correzioni di Copilot</button></p>
-  </section>
   <p id="pagnote" class="legend">Impaginazione: la pagina legge dove Word ha messo le interruzioni di pagina l'ultima volta che il file è stato salvato in Word (testata in prima pagina, titoli isolati, figure spinte alla pagina dopo). Per un controllo aggiornato, salva il file in Word con le revisioni in "Nessun markup" e ricaricalo.</p>
-  <p class="legend">DOI: nella sezione "DOI della bibliografia" ogni voce ha il link al suo DOI (per controllarlo con un clic) o alla ricerca su Crossref se manca. Per la verifica completa usa "Copia bibliografia per Copilot" (da incollare in <a href="https://m365.cloud.microsoft/chat" target="_blank" rel="noopener">Microsoft 365 Copilot Chat</a> con la ricerca web attiva; le bibliografie lunghe vengono divise in più parti).</p>
+  <p class="legend">DOI: "Verifica DOI su Crossref" controlla le voci che hanno un DOI (anno, autori, volume, numero, pagine, titolo) e propone le correzioni da applicare come revisioni Word. Nella sezione "DOI della bibliografia" ogni voce ha il link al suo DOI per controllarlo con un clic.</p>
   <p id="msg"></p>
   <div id="out"></div>
   <p class="legend">Le correzioni marcate <b>✓</b> diventano revisioni Word (autore "Revisore TeMA") da accettare o rifiutare. Le voci marcate <b style="color:var(--red)">!</b> vanno controllate a mano. Impaginazione, stili e formattazione non sono verificabili da qui.</p>
@@ -281,7 +274,7 @@ async function load(f){
   $('#msg').textContent='Analisi di '+f.name+'…';fname=f.name;
   try{zip=await JSZip.loadAsync(f);const s=await zip.file('word/document.xml').async('string');
     xml=new DOMParser().parseFromString(s,'application/xml');
-    origBuf=await f.arrayBuffer();copPart=0;const pageItems=pageCheck(new DOMParser().parseFromString(s,'application/xml'));$('#copDoi').textContent='Copia bibliografia per Copilot';const items=analyse().concat(pageItems,doiLinks());lastItems=items;render(items);
+    origBuf=await f.arrayBuffer();const pageItems=pageCheck(new DOMParser().parseFromString(s,'application/xml'));const items=analyse().concat(pageItems,doiLinks());lastItems=items;render(items);
     zip.file('word/document.xml',new XMLSerializer().serializeToString(xml));
     outBlob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
     $('#msg').textContent=f.name+': analisi completata.'}
@@ -359,13 +352,7 @@ async function applyDOI(){let n=0;for(const pr of state.prop||[]){const p=state.
   state.refs=state.refPs.map(p=>ptext(p).trim());state.prop=[];$('#doiapply').hidden=true;
   progress(n+' voci corrette come revisioni Word con i dati di Crossref. Ora puoi scaricare il .docx.')}
 
-/* ---------- risultati di Copilot ---------- */
-function parseCop(txt){const rows=[];let col={n:0,es:1,v:2,f:3};
-  txt.split(/\r?\n/).forEach(l=>{let c=l.includes('|')?l.split('|').map(x=>x.trim()):l.split('\t').map(x=>x.trim());if(l.includes('|')){if(c[0]==='')c.shift();if(c[c.length-1]==='')c.pop()}
-    const low=c.map(x=>x.toLowerCase());
-    if(low.some(x=>/^esito/.test(x))){col={n:low.findIndex(x=>/^n\.?$|^n\.|^num/.test(x)),es:low.findIndex(x=>/^esito/.test(x)),v:low.findIndex(x=>/corrett|correzion/.test(x)),f:low.findIndex(x=>/^fonte/.test(x))};if(col.n<0)col.n=0;return}
-    const n=parseInt((c[col.n]||'').replace(/[^\d]/g,''),10);if(!n||c.length<2)return;const es=(c[col.es]||'').toUpperCase();
-    rows.push({n,esito:/CORREG/.test(es)?'fix':/NON\s*TROV/.test(es)?'nf':/OK/.test(es)?'ok':'?',voce:col.v>=0?(c[col.v]||'').replace(/\*\*/g,'').replace(/^[-–]$/,'').trim():'',fonte:col.f>=0?(c[col.f]||'').trim():''})});return rows}
+/* ---------- correzioni parola per parola (usate da Crossref) ---------- */
 function tokens(t){const out=[];const re=/\S+\s*/g;let m;while((m=re.exec(t)))out.push({w:m[0],i:m.index});return out}
 function wordDiff(a,b){const A=tokens(a),B=tokens(b),n=A.length,m=B.length;const L=Array.from({length:n+1},()=>new Int16Array(m+1));
   for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i].w.trim()===B[j].w.trim()?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
@@ -380,24 +367,6 @@ function applyRefFix(p,oldT,newT){const full=ptext(p);const off=full.indexOf(old
     else{if(o.ai===0){start=0;len=A[0].w.length;rep=o.ins+A[0].w}else{const prev=A[o.ai-1];start=prev.i;len=prev.w.length;rep=prev.w+o.ins}}
     if(replaceAt(p,off+start,len,rep))n++}
   return n}
-$('#copapply').addEventListener('click',async()=>{if(!state.refPs){progress('Carica prima il .docx dell\'articolo.');return}
-  const rows=parseCop($('#coptxt').value);if(!rows.length){progress('Non trovo righe valide: incolla la tabella di Copilot (con il numero della voce nella prima colonna).');return}
-  const items=[];let applied=0;
-  rows.forEach(r=>{const k=r.n-1,old=state.refs[k],p=state.refPs[k];if(old===undefined){items.push({sec:S.doi,kind:'warn',text:'Copilot: voce n. '+r.n+' non esiste nella bibliografia'});return}
-    const lab=old.slice(0,80)+'…';
-    if(r.esito==='fix'&&r.voce&&!/\(\d{4}[a-z]?\)/.test(r.voce)){items.push({sec:S.doi,kind:'warn',text:'Copilot: '+r.voce.slice(0,300),from:lab,href:(r.fonte.match(/https:\/\/\S+/)||[])[0],link:'Fonte di Copilot'})}
-    else if(r.esito==='fix'&&r.voce&&r.voce!==old){const before=ptext(p);const c=applyRefFix(p,old,r.voce);if(c){applied++;items.push({sec:S.doi,kind:'fix',text:'Corretta da Copilot (verificare la fonte)',ctx:r.voce,href:(r.fonte.match(/https:\/\/\S+/)||[])[0],link:'Fonte di Copilot'})}else items.push({sec:S.doi,kind:'warn',text:'Copilot propone una correzione da fare a mano',ctx:r.voce,from:lab})}
-    else if(r.esito==='nf')items.push({sec:S.doi,kind:'warn',text:'Copilot non ha trovato la voce: verificare a mano',from:lab})});
-  zip.file('word/document.xml',new XMLSerializer().serializeToString(xml));
-  outBlob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
-  state.refs=state.refPs.map(p=>ptext(p).trim());
-  lastItems=lastItems.concat(items);render(lastItems);progress(applied+' voci corrette come revisioni Word ('+rows.filter(r=>r.esito==='ok').length+' OK, '+rows.filter(r=>r.esito==='nf').length+' non trovate). Ora puoi scaricare il .docx.');$('#coptxt').value=''});
-let copPart=0;
-const COP_HEAD='Sei un redattore della rivista TeMA. Usa la ricerca web (Crossref, doi.org, siti degli editori) per verificare le voci bibliografiche qui sotto.\nPer ogni voce controlla: autori (cognomi e iniziali, numero di autori), anno, titolo, rivista, volume, numero, pagine o numero di articolo, DOI.\nRispondi SOLO con una tabella con queste colonne: N. | Esito | Voce corretta | Fonte\n- N.: il numero della voce, uguale al mio.\n- Esito: OK, DA CORREGGERE oppure NON TROVATA.\n- Voce corretta: solo se DA CORREGGERE, la voce COMPLETA riscritta con i dati corretti, cambiando solo ciò che è sbagliato o manca e lasciando identico tutto il resto (stessa punteggiatura e formato: Cognome, N., Cognome, N. & Cognome, N. (Anno). Titolo. Rivista, volume (numero), pagine. https://doi.org/...). Altrimenti lascia vuoto.\n- Fonte: il link dove hai verificato i dati.\nRegole: non inventare mai DOI, pagine o nomi; se non trovi una fonte affidabile scrivi NON TROVATA. Se gli autori sono più di 6, riporta i primi 6 seguiti da \"et al.\".\n\n';
-function copChunks(){const refs=state.refs||[];const out=[];let cur=[],len=COP_HEAD.length;refs.forEach((r,i)=>{const line=(i+1)+'. '+r;if(len+line.length>9000&&cur.length){out.push(cur);cur=[];len=COP_HEAD.length}cur.push(line);len+=line.length+1});if(cur.length)out.push(cur);return out}
-$('#copDoi').addEventListener('click',async()=>{const ch=copChunks();if(!ch.length){progress('Carica prima il .docx dell\'articolo.');return}
-  if(copPart>=ch.length)copPart=0;const txt=COP_HEAD+(ch.length>1?'(Parte '+(copPart+1)+' di '+ch.length+')\n':'')+ch[copPart].join('\n');
-  try{await navigator.clipboard.writeText(txt);progress('Copiata la parte '+(copPart+1)+' di '+ch.length+': incollala in Microsoft 365 Copilot Chat con la ricerca web attiva'+(ch.length>1?'. Clicca di nuovo per la parte successiva.':'.'));copPart++;$('#copDoi').textContent=copPart<ch.length?'Copia parte '+(copPart+1)+' di '+ch.length+' per Copilot':'Copia bibliografia per Copilot'}catch{progress('Copia non riuscita.')}});
 $('#doi').addEventListener('click',verifyDOI);$('#doiapply').addEventListener('click',applyDOI);
 window.__tema={proposeFix,compare,refParts,state,load,analyseOnly:async(buf)=>{zip=await JSZip.loadAsync(buf);xml=new DOMParser().parseFromString(await zip.file('word/document.xml').async('string'),'application/xml');return analyse()}};
 }
