@@ -228,6 +228,8 @@
     const t = OUT.importNode(tbl, true);
     const righe = kids(t, 'tr', W);
     const soloImmagini = righe.length <= 2 && desc(t, 'drawing').length > 0;
+    // v.190: tabella di una sola riga usata per le formule (formula + numero) → niente bordi, tutto centrato
+    const formula = !soloImmagini && righe.length === 1;
     let tblPr = kid(t, 'tblPr', W); if (!tblPr) { tblPr = el('tblPr'); t.insertBefore(tblPr, t.firstChild); }
     ['tblStyle', 'tblW', 'jc', 'tblBorders', 'tblLayout', 'tblInd', 'shd', 'tblpPr', 'tblOverlap'].forEach(n => { const x = kid(tblPr, n, W); if (x) tblPr.removeChild(x); });
     const prima = tblPr.firstChild;
@@ -240,7 +242,7 @@
     if (grid) { const cols = kids(grid, 'gridCol', W); const tot = cols.reduce((s, c) => s + (+wv(c, 'w') || 0), 0) || 1; cols.forEach(c => c.setAttributeNS(W, 'w:w', Math.round((+wv(c, 'w') || 0) / tot * 8676))); }
     righe.forEach((tr, ri) => {
       let trPr = kid(tr, 'trPr', W);
-      if (!soloImmagini) {
+      if (!soloImmagini && !formula) {
         if (!trPr) { trPr = el('trPr'); tr.insertBefore(trPr, tr.firstChild); }
         [...trPr.childNodes].filter(c => c.localName === 'trHeight').forEach(c => trPr.removeChild(c));
         trPr.appendChild(el('trHeight', { val: '340', hRule: 'atLeast' }));
@@ -250,7 +252,10 @@
         let tcPr = kid(tc, 'tcPr', W); if (!tcPr) { tcPr = el('tcPr'); tc.insertBefore(tcPr, tc.firstChild); }
         ['tcBorders', 'shd', 'vAlign'].forEach(n => { const x = kid(tcPr, n, W); if (x) tcPr.removeChild(x); });
         const tcW = kid(tcPr, 'tcW', W); if (tcW && wv(tcW, 'type') === 'dxa' && grid) { /* lasciata: la griglia comanda */ }
-        if (!soloImmagini) {
+        if (formula) {
+          tcPr.appendChild(el('tcBorders', {}, ['top', 'left', 'bottom', 'right'].map(nessuno)));
+          tcPr.appendChild(el('vAlign', { val: 'center' }));
+        } else if (!soloImmagini) {
           const b = el('tcBorders', {}, ri === 0
             ? [nessuno('top'), nessuno('left'), bordi('bottom'), nessuno('right')]
             : ri === righe.length - 1 ? [bordi('top'), nessuno('left'), bordi('bottom'), nessuno('right')]
@@ -259,10 +264,10 @@
         }
         ordina(tcPr, ORDINE_TCPR);
         kids(tc, 'p', W).forEach(p => {
-          const nuovo = para(soloImmagini ? null : (ri === 0 ? 'Table1' : 'Table2'), contenuto(p, false).map(n => {
-            if (!soloImmagini && n.localName === 'r') { const rp = kid(n, 'rPr', W); if (rp && ri === 0) [...rp.childNodes].filter(x => x.localName === 'b' && wv(x, 'val') === '0').forEach(x => rp.removeChild(x)); }
+          const nuovo = para(soloImmagini || formula ? null : (ri === 0 ? 'Table1' : 'Table2'), contenuto(p, false).map(n => {
+            if (!soloImmagini && !formula && n.localName === 'r') { const rp = kid(n, 'rPr', W); if (rp && ri === 0) [...rp.childNodes].filter(x => x.localName === 'b' && wv(x, 'val') === '0').forEach(x => rp.removeChild(x)); }
             return n;
-          }), [el('jc', { val: soloImmagini ? 'center' : (ci === 0 ? 'left' : 'center') })]);   // v.186: intestazione centrata come le righe dei dati
+          }), (formula ? [el('spacing', { before: '120', after: '120' })] : []).concat([el('jc', { val: soloImmagini || formula ? 'center' : (ci === 0 ? 'left' : 'center') })]));   // v.186: intestazione centrata come le righe dei dati
           if (soloImmagini) desc(nuovo, 'drawing').forEach(d => sistemaDisegno(d));
           tc.replaceChild(nuovo, p);
         });
