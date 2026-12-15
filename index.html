@@ -89,6 +89,13 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 .tb-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;font-size:14px;line-height:1;white-space:nowrap;border-radius:8px}
 .tb-main{font-weight:600}
 .tb-ic{font-size:15px;line-height:1;opacity:.8}
+/* v.183: pulsanti in alto con la stessa barra del menu delle sezioni */
+.tb-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px;background:var(--sur);border:1px solid var(--brd);border-radius:var(--rl);box-shadow:var(--sh)}
+.tb-bar .tb-btn{height:auto;padding:7px 12px;border:1px solid transparent;border-radius:var(--r);background:none;font-size:17px;color:var(--tx);line-height:1.2}
+.tb-bar .tb-btn:hover{background:var(--sur2)}
+.tb-bar .tb-main{background:var(--tx);color:#fff;font-weight:600}
+.tb-bar .tb-main:hover{background:#000}
+.tb-azioni{display:none}
 .nat-picker{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:44px;padding:5px 8px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur);cursor:text}
 .nat-picker input{flex:1;min-width:160px;border:none !important;outline:none;padding:4px 2px !important;background:transparent;font-size:18px}
 .nat-chips{display:contents}
@@ -112,10 +119,16 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   .tb-user .tb-btn{width:auto;margin-left:auto}
   .tb-user{flex-wrap:wrap}
   .tb-vedi{max-width:none;flex:1 1 100%;order:3}
-  .tb-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;justify-content:stretch}
+  .tb-actions{display:grid;grid-template-columns:1fr;gap:8px;justify-content:stretch}
   .tb-status{grid-column:1/-1;justify-content:flex-start}
   .tb-btn{width:100%;height:44px;font-size:14px;white-space:normal;text-align:center;line-height:1.15;padding:0 8px}
   .tb-main{grid-column:1/-1;font-size:16px}
+  /* v.183: sul telefono "Nuovo articolo" + elenco a tendina con le altre azioni */
+  .tb-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0;background:none;border:0;box-shadow:none}
+  .tb-bar .tb-btn:not(.tb-main){display:none!important}
+  .tb-bar .tb-main{height:46px;font-size:16px;grid-column:auto}
+  .tb-azioni{display:block;width:100%;height:46px;font:inherit;font-size:16px;font-weight:600;padding:0 34px 0 12px;border:1px solid var(--brd2);border-radius:var(--rl);color:var(--tx);background:var(--sur) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%231a1917' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;-webkit-appearance:none;appearance:none}
+
   .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:1rem}
   .stat{padding:.6rem .5rem}
   .stat-lbl,.stat-sub{font-size:14px}
@@ -235,23 +248,26 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 <div class="topbar">
   <div class="tb-brand">
       <div class="brand-name">TeMA Journal</div>
-      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.182 &middot; 15/12/2026</span></div>
+      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.183 &middot; 15/12/2026</span></div>
   </div>
   <div class="tb-user" id="tbUser" style="display:none">
     <span class="tb-av" id="tbAv"></span>
     <span class="tb-uinfo"><b id="tbUserName"></b><small id="tbUserRole"></small></span>
     <select id="vediCome" class="tb-vedi" style="display:none" onchange="vediCome(this.value)" title="Vedi e lavora come un altro account"></select>
-    <button class="btn tb-btn" onclick="esci()" title="Chiude la sessione su questo browser"><span class="tb-ic">&#8618;</span>Esci</button>
+    <button class="btn tb-btn" onclick="esci()" title="Chiude la sessione su questo browser">Esci</button>
   </div>
   <div id="vediBanner" class="vedi-banner" style="display:none"></div>
   <div class="tb-actions">
     <div class="tb-status"><span class="save-dot" id="saveDot"></span><span class="save-lbl" id="saveLbl">Dati salvati</span></div>
+    <div class="tb-bar">
     <button class="btn btn-p tb-btn tb-main" id="btnNuovo">+ Nuovo articolo</button>
-    <button class="btn tb-btn" onclick="backupData()" title="Scarica backup JSON"><span class="tb-ic">&#8681;</span>Backup</button>
-    <button class="btn tb-btn" id="btnRicalcolaStep" onclick="ricalcolaStepTutti()" title="Ricalcola automaticamente lo step di tutti gli articoli in base ai dati presenti" style="display:none"><span class="tb-ic">&#8635;</span>Ricalcola step</button>
-    <button class="btn tb-btn" id="btnConvertiEsiti" onclick="convertiEsitiFinali()" title="Trasferisce accettazioni e rifiuti registrati nei cicli di revisione nella nuova sezione Decisione finale" style="display:none"><span class="tb-ic">&#8644;</span>Converti decisioni finali</button>
-    <button class="btn tb-btn" id="btnReportEditor" onclick="apriReportEditor()" title="Report degli avanzamenti della settimana da inviare al direttore e alla redazione" style="display:none"><span class="tb-ic">&#9993;</span>Report settimanale</button>
-    <button class="btn tb-btn" id="btnControlloDati" onclick="controlloDati()" title="Elenca gli articoli a cui mancano dati obbligatori" style="display:none"><span class="tb-ic">&#10003;</span>Controllo dati</button>
+    <button class="btn tb-btn" onclick="backupData()" title="Scarica backup JSON">Backup</button>
+    <button class="btn tb-btn" id="btnRicalcolaStep" onclick="ricalcolaStepTutti()" title="Ricalcola automaticamente lo step di tutti gli articoli in base ai dati presenti" style="display:none">Ricalcola step</button>
+    <button class="btn tb-btn" id="btnConvertiEsiti" onclick="convertiEsitiFinali()" title="Trasferisce accettazioni e rifiuti registrati nei cicli di revisione nella nuova sezione Decisione finale" style="display:none">Converti decisioni finali</button>
+    <button class="btn tb-btn" id="btnReportEditor" onclick="apriReportEditor()" title="Report degli avanzamenti della settimana da inviare al direttore e alla redazione" style="display:none">Report settimanale</button>
+    <button class="btn tb-btn" id="btnControlloDati" onclick="controlloDati()" title="Elenca gli articoli a cui mancano dati obbligatori" style="display:none">Controllo dati</button>
+    <select id="azioniSelect" class="tb-azioni" onchange="eseguiAzione(this)" aria-label="Altre azioni"></select>
+    </div>
   </div>
 </div>
 <input type="file" id="importFile" accept=".json" style="display:none">
@@ -4262,7 +4278,28 @@ function updateTuttiTabLabel(count) {
 }
 
 // Elenco a tendina per il telefono (v.181): stesse voci visibili della barra, con i conteggi
+// Altre azioni sul telefono (v.183): le stesse dei pulsanti visibili della barra in alto
+function syncAzioni() {
+  var sel = document.getElementById('azioniSelect'); if (!sel) return;
+  var html = '<option value="">Altre azioni…</option>', n = 0;
+  document.querySelectorAll('.tb-bar .tb-btn:not(.tb-main)').forEach(function (b, i) {
+    if (b.style.display === 'none') return;
+    b.setAttribute('data-az', i); n++;
+    html += '<option value="' + i + '">' + esc(b.textContent.trim()) + '</option>';
+  });
+  sel.innerHTML = html; sel.value = '';
+  var main = document.getElementById('btnNuovo'), mainOn = main && main.style.display !== 'none';
+  sel.style.display = n ? '' : 'none';
+  sel.style.gridColumn = mainOn ? '' : '1/-1';
+  if (main) main.style.gridColumn = n ? '' : '1/-1';
+  var bar = sel.parentNode; if (bar) bar.style.display = (n || mainOn) ? '' : 'none';   // editor: nessuna azione, niente barra vuota
+}
+function eseguiAzione(sel) {
+  var b = document.querySelector('.tb-bar .tb-btn[data-az="' + sel.value + '"]');
+  sel.value = ''; if (b) b.click();
+}
 function syncTabSelect() {
+  syncAzioni();
   var sel = document.getElementById('tabSelect'); if (!sel) return;
   var html = '', attiva = '', primoStrumento = true;
   document.querySelectorAll('.tabs .tab').forEach(function (b) {
@@ -4789,6 +4826,7 @@ function bootApp() {
     btn.addEventListener('click',function(){ switchTab(btn.dataset.tab); });
   });
   setTimeout(syncTabSelect, 0);   // v.181: elenco a tendina per il telefono
+  setTimeout(syncAzioni, 1500);   // v.183: dopo che i pulsanti della Redazione sono stati mostrati
   document.getElementById('btnNuovo').addEventListener('click',function(){ if (_sessione && _sessione.ruolo === 'editor') return; requirePwd(openNewArt); });
   document.getElementById('importFile').addEventListener('change',importData);
   document.getElementById('btnNuovoFasc').addEventListener('click',openNewIss);
