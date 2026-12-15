@@ -81,15 +81,17 @@ button[disabled]{opacity:.45;cursor:default}
     <button id="copy" class="ghost" type="button">Copia il report</button>
     <button id="doi" class="ghost" type="button">Verifica DOI su Crossref</button>
     <button id="doiapply" type="button" hidden>Applica le correzioni proposte da Crossref</button>
+    <button id="cohCop" class="ghost" type="button">Copia prompt per Copilot (coerenza dei contenuti)</button>
   </div>
   <p id="pagnote" class="legend">Impaginazione: la pagina legge dove Word ha messo le interruzioni di pagina l'ultima volta che il file è stato salvato in Word (testata in prima pagina, titoli isolati, figure spinte alla pagina dopo). Per un controllo aggiornato, salva il file in Word con le revisioni in "Nessun markup" e ricaricalo.</p>
   <p class="legend">DOI: "Verifica DOI su Crossref" controlla le voci che hanno un DOI (anno, autori, volume, numero, pagine, titolo) e propone le correzioni da applicare come revisioni Word. Nella sezione "DOI della bibliografia" ogni voce ha il link al suo DOI per controllarlo con un clic.</p>
+  <p class="legend">Coerenza dei contenuti: "Copia prompt per Copilot" copia una richiesta già pronta. In <a href="https://m365.cloud.microsoft/chat" target="_blank" rel="noopener">Microsoft 365 Copilot Chat</a> allega il .docx dell'articolo, incolla il prompt e invia: Copilot controlla abstract, obiettivi e conclusioni, numeri tra testo, tabelle e figure, acronimi, terminologia e pertinenza delle citazioni, e propone i commenti in inglese per gli autori.</p>
   <p id="msg"></p>
   <div id="out"></div>
   <p class="legend">Le correzioni marcate <b>✓</b> diventano revisioni Word (autore "Revisore TeMA") da accettare o rifiutare. Le voci marcate <b style="color:var(--red)">!</b> vanno controllate a mano. Impaginazione, stili e formattazione non sono verificabili da qui.</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="impagina_TeMA.js?v=187"></script>
+<script src="impagina_TeMA.js?v=188"></script>
 <script>
 {
 const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -307,6 +309,8 @@ function analyse(){
     const re=new RegExp(sur.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'[^;]{0,80}?'+y+(k.y.length>4?k.y.slice(-1):'(?![a-z])'),'u');
     if(!re.test(body2))add(S.bib,'warn','Voce mai citata nel testo? '+k.a+' ('+k.y+')')});
   state.refs=refs.map(r=>r.t);state.refPs=refs.map(r=>ps[r.i]);state.heads=ps.filter(p=>/^TITLE[12]$/.test(pstyle(p))).map(ptext).map(t=>t.replace(/\s+/g,' ').trim()).filter(Boolean);state.citeText=cite!=null?all[cite]:'';
+  {const pt=ps.find(p=>pstyle(p)==='Papertitle');state.titolo=(pt?ptext(pt):'').replace(/\s+/g,' ').trim();
+   const corpo=all.join(' ');state.nFig=new Set((corpo.match(/Fig\.\s?\d+/g)||[]).map(x=>x.replace(/\s/g,''))).size;state.nTab=new Set((corpo.match(/Tab\.\s?\d+/g)||[]).map(x=>x.replace(/\s/g,''))).size}
   return items}
 
 
@@ -380,7 +384,7 @@ function metaArticolo(id){
 $('#impGo').addEventListener('click',async()=>{
   if(!origAutore){progress('Carica prima il .docx degli autori.');return}
   const btn=$('#impGo');btn.disabled=true;btn.textContent='Impaginazione…';
-  try{const r=await fetch(window.TeMAImpagina.TEMPLATE+'?v=187');if(!r.ok)throw new Error('template non trovato ('+r.status+')');
+  try{const r=await fetch(window.TeMAImpagina.TEMPLATE+'?v=188');if(!r.ok)throw new Error('template non trovato ('+r.status+')');
     const meta=metaArticolo($('#impArt').value);
     const out=await window.TeMAImpagina.impagina(origAutore,meta,await r.arrayBuffer());
     impNote=out.note.map(x=>Object.assign({},x,{sec:S.imp}));
@@ -402,6 +406,33 @@ $('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writ
 $('#dl').addEventListener('click',()=>{if(!outBlob)return;const name=fname.replace(/\.docx$/i,'')+(/_TeMA\.docx$/i.test(fname)?'':'_revisione_TeMA')+'.docx';const a=document.createElement('a');a.href=URL.createObjectURL(outBlob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);$('#msg').textContent='Scaricato: '+name});
 /* ---------- funzioni dell'app installata ---------- */
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+/* ---------- coerenza dei contenuti: prompt per Copilot (v.188) ---------- */
+function promptCoerenza(){
+  const id=(fname.match(/\d{5}/)||[])[0]||'';
+  const tit=state.titolo||'';
+  const heads=(state.heads||[]).slice(0,40);
+  return [
+'Sei un redattore della rivista scientifica TeMA - Journal of Land Use, Mobility and Environment (temi: pianificazione urbana e territoriale, uso del suolo, mobilità, ambiente, clima, rischi). Ti allego il file Word di un articolo accettato'+(id?' (ID '+id+')':'')+(tit?': "'+tit+'"':'')+'.',
+'Leggi TUTTO il documento allegato (testo, tabelle, didascalie, note, bibliografia) e fai una VERIFICA DI COERENZA DEI CONTENUTI. Non correggere l\'inglese, lo stile o la formattazione e non riscrivere il contenuto scientifico: segnala solo incoerenze, mancanze e punti da chiarire.',
+'',
+'Controlla in quest\'ordine:',
+'1. Titolo, abstract e keywords: corrispondono a quanto fatto davvero nell\'articolo? L\'abstract riporta obiettivo, area di studio, metodo, risultati principali e conclusioni coerenti con il testo? Le keywords compaiono nei contenuti?',
+'2. Obiettivi e conclusioni: obiettivi, domande di ricerca o ipotesi dichiarati nell\'introduzione trovano risposta nei risultati e nelle conclusioni? Le conclusioni affermano cose non dimostrate nei risultati?',
+'3. Numeri e dati: valori, percentuali, unità di misura, periodi, superfici, numero di casi/intervistati/comuni riportati nell\'abstract e nel testo coincidono con quelli di tabelle e figure (e tra loro)? Totali e percentuali tornano?',
+'4. Area di studio e metodo: nomi di luoghi, date, fonti dei dati e parametri del metodo sono usati sempre allo stesso modo in tutto l\'articolo?',
+'5. Figure e tabelle'+(state.nFig||state.nTab?' (nel testo sono richiamate: '+(state.nFig||0)+(state.nFig===1?' figura':' figure')+', '+(state.nTab||0)+(state.nTab===1?' tabella':' tabelle')+')':'')+': ogni Fig./Tab. è richiamata nel testo, nell\'ordine giusto, e quanto scritto nel testo corrisponde a ciò che mostra (didascalia, variabili, legenda)? Ci sono figure o tabelle mai commentate?',
+'6. Acronimi e terminologia: ogni acronimo è definito alla prima occorrenza e poi usato sempre uguale? Lo stesso concetto è chiamato con termini diversi?',
+'7. Citazioni: le citazioni sostengono davvero l\'affermazione a cui sono collegate? Ci sono affermazioni importanti senza fonte, o riferimenti estranei al tema dell\'articolo e della rivista?',
+'8. Struttura: la numerazione delle sezioni è consecutiva e i rimandi interni ("see Section 3.2", "as shown above") puntano alla parte giusta?'+(heads.length?' Sezioni trovate: '+heads.join(' | ')+'.':''),
+'9. Sezioni finali: Authors\' contributions, Funding, Data availability, Acknowledgements e Author\'s profile sono coerenti con gli autori e le affiliazioni della testata?',
+'',
+'Rispondi in italiano con:',
+'A) Giudizio sintetico (3-5 righe) e problemi bloccanti, se ci sono.',
+'B) Una tabella con queste colonne: N. | Sezione | Testo attuale (citato esattamente, breve, cercabile con Trova in Word) | Problema | Gravità (alta/media/bassa) | Commento per gli autori (in inglese, che inizi con "Please check:" o "Please clarify:" o "Please provide:")',
+'C) Elenco dei soli commenti in inglese, numerati, pronti da incollare come commenti Word.',
+'Regole: cita solo testo che esiste davvero nel documento; non inventare dati, numeri o fonti; se un controllo non è possibile (es. figura non leggibile) dillo; se non trovi problemi in un punto scrivi "nessuna incoerenza".'
+  ].join('\n')}
+$('#cohCop').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(promptCoerenza());progress('Prompt copiato: apri Microsoft 365 Copilot Chat, allega il .docx dell\'articolo, incolla il prompt e invia.')}catch{progress('Copia non riuscita: il browser non consente l\'accesso agli appunti.')}});
 function progress(t){$('#msg').textContent=t}
 
 function doiLinks(){const out=[];(state.refs||[]).forEach(t=>{const r=refParts(t);const lab=t.slice(0,90)+(t.length>90?'…':'');
