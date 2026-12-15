@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisore TeMA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--grey:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#e3e3e3,#2a2a2a);--red:#e4002b;--soft:light-dark(#f5f5f5,#191919)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{border-top:6px solid var(--ink);padding:16px 20px 6px;max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end}
+h1{font-stretch:112%;font-weight:800;font-size:clamp(26px,4vw,36px);line-height:1.05;margin:0}
+h1 span{color:var(--red)}
+header p{margin:6px 0 0;color:var(--grey);max-width:62ch}
+main{max-width:1240px;margin:auto;padding:12px 20px 60px}
+#drop{border:2px dashed var(--ink);padding:36px 20px;text-align:center;cursor:pointer;display:grid;gap:8px;place-items:center;min-height:170px}
+#drop.over{background:var(--soft);border-color:var(--red)}
+#drop strong{font-size:22px;font-stretch:112%}
+#drop small{color:var(--grey)}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button:focus-visible,#drop:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button[disabled]{opacity:.4;cursor:default}
+#summary{display:none;margin:28px 0 8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-top:3px solid var(--ink)}
+#summary div{padding:14px 12px 10px 0;border-bottom:1px solid var(--line)}
+#summary b{display:block;font-size:44px;line-height:1;font-stretch:112%;font-weight:800}
+#summary b.r{color:var(--red)}
+#summary span{color:var(--grey);font-size:14px}
+#actions{display:none;gap:10px;flex-wrap:wrap;margin:14px 0 6px}
+#msg{color:var(--grey);font-size:14px;margin:6px 0}
+.grp{margin-top:30px}
+.grp h2{font-size:22px;font-stretch:112%;margin:0 0 4px;padding-top:8px;border-top:3px solid var(--ink);display:flex;justify-content:space-between;gap:12px}
+.grp h2 em{font-style:normal;color:var(--grey);font-weight:400;font-size:15px}
+.it{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.it i{font-style:normal;font-weight:800;color:var(--red);font-size:13px;padding-top:3px}
+.it i.ok{color:var(--ink)}
+.it p{margin:0}
+.it .q{font-size:14px;color:var(--grey);overflow-wrap:anywhere}
+.it code{background:var(--soft);padding:0 4px;font-size:14px;overflow-wrap:anywhere}
+.it del{color:var(--red)}
+.it ins{text-decoration:none;font-weight:700}
+.legend{font-size:14px;color:var(--grey);margin-top:6px}
+#install{display:none}
+@media (prefers-reduced-motion:no-preference){#drop{transition:background .15s}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Revisore <span>TeMA</span></h1>
+    <p>Trascina il .docx dell'articolo: la pagina controlla le regole redazionali TeMA, applica le correzioni meccaniche come revisioni Word e segnala il resto. Il file resta sul tuo computer: solo con "Verifica DOI su Crossref" i dati delle voci bibliografiche vengono cercati su Crossref.</p>
+  </div>
+</header>
+<main>
+  <div id="drop" tabindex="0" role="button" aria-label="Scegli o trascina il file Word">
+    <strong>Trascina qui il file .docx</strong>
+    <small>oppure clicca per sceglierlo</small>
+    <input id="file" type="file" accept=".docx" hidden>
+  </div>
+  <div id="summary"></div>
+  <div id="actions">
+    <button id="dl" type="button">Scarica il .docx con le revisioni</button>
+    <button id="copy" class="ghost" type="button">Copia il report</button>
+    <button id="doi" class="ghost" type="button">Verifica DOI su Crossref</button>
+    <button id="doiapply" type="button" hidden>Applica le correzioni proposte da Crossref</button>
+    <button id="copDoi" class="ghost" type="button">Copia bibliografia per Copilot</button>
+  </div>
+  <section id="copres" class="grp">
+    <h2>Risultati di Copilot<em>facoltativo</em></h2>
+    <p class="legend">Dopo la verifica in Copilot, copia la sua tabella (anche in più volte, una parte alla volta) e incollala qui. Le voci "DA CORREGGERE" vengono applicate al .docx come revisioni Word, cambiando solo le parole diverse; le voci "NON TROVATA" finiscono tra le segnalazioni.</p>
+    <textarea id="coptxt" rows="6" placeholder="Incolla qui la tabella di Copilot" style="width:100%;font:15px/1.4 Archivo,system-ui,sans-serif;padding:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink)"></textarea>
+    <p><button id="copapply" type="button">Applica le correzioni di Copilot</button></p>
+  </section>
+  <p id="pagnote" class="legend">Impaginazione: la pagina legge dove Word ha messo le interruzioni di pagina l'ultima volta che il file è stato salvato in Word (testata in prima pagina, titoli isolati, figure spinte alla pagina dopo). Per un controllo aggiornato, salva il file in Word con le revisioni in "Nessun markup" e ricaricalo.</p>
+  <p class="legend">DOI: nella sezione "DOI della bibliografia" ogni voce ha il link al suo DOI (per controllarlo con un clic) o alla ricerca su Crossref se manca. Per la verifica completa usa "Copia bibliografia per Copilot" (da incollare in <a href="https://m365.cloud.microsoft/chat" target="_blank" rel="noopener">Microsoft 365 Copilot Chat</a> con la ricerca web attiva; le bibliografie lunghe vengono divise in più parti).</p>
+  <p id="msg"></p>
+  <div id="out"></div>
+  <p class="legend">Le correzioni marcate <b>✓</b> diventano revisioni Word (autore "Revisore TeMA") da accettare o rifiutare. Le voci marcate <b style="color:var(--red)">!</b> vanno controllate a mano. Impaginazione, stili e formattazione non sono verificabili da qui.</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let zip=null,xml=null,fname='',report='',outBlob=null,origBuf=null,lastItems=[];const state={};
+const AUTH='Revisore TeMA';const DATE=new Date().toISOString().replace(/\.\d+Z$/,'Z');let ID=90000;
+
+/* ---------- lettura paragrafi ---------- */
+const isDel=n=>{for(let a=n.parentNode;a;a=a.parentNode){if(a.namespaceURI===W&&(a.localName==='del'||a.localName==='moveFrom'))return true}return false};
+const runText=r=>{let t='';for(const c of r.childNodes){if(c.namespaceURI!==W)continue;if(c.localName==='t')t+=c.textContent;else if(c.localName==='tab')t+='\t';else if(c.localName==='br')t+=' '}return t};
+const runs=p=>[...p.getElementsByTagNameNS(W,'r')].filter(r=>!isDel(r)&&r.parentNode.closest!==undefined);
+const ptext=p=>runs(p).map(runText).join('');
+const pstyle=p=>{const s=p.getElementsByTagNameNS(W,'pStyle')[0];return s&&s.parentNode.parentNode===p?s.getAttributeNS(W,'val'):''};
+const inTable=p=>{for(let a=p.parentNode;a;a=a.parentNode)if(a.localName==='tbl')return true;return false};
+
+/* ---------- revisioni ---------- */
+function mk(tag,attrs){const e=xml.createElementNS(W,'w:'+tag);for(const k in attrs)e.setAttributeNS(W,'w:'+k,attrs[k]);return e}
+function newRun(model,text,deleted){const r=mk('r');const rp=[...model.childNodes].find(c=>c.localName==='rPr');if(rp){const c=rp.cloneNode(true);[...c.childNodes].filter(x=>x.localName==='rPrChange').forEach(x=>c.removeChild(x));r.appendChild(c)}const t=mk(deleted?'delText':'t');t.setAttribute('xml:space','preserve');t.textContent=text;r.appendChild(t);return r}
+function plainRun(r){return [...r.childNodes].every(c=>c.namespaceURI!==W||['rPr','t','tab','lastRenderedPageBreak'].includes(c.localName))}
+function split(r,pos){const t=runText(r);if(pos<=0||pos>=t.length||!plainRun(r))return [r,null];const a=newRun(r,t.slice(0,pos)),b=newRun(r,t.slice(pos));r.parentNode.insertBefore(a,r);r.parentNode.insertBefore(b,r);r.parentNode.removeChild(r);return [a,b]}
+function replaceAt(p,start,len,repl){
+  let rs=runs(p),pos=0,inv=[];const end=start+len;
+  for(let r of rs){const t=runText(r);let a=pos,b=pos+t.length;pos=b;if(b<=start||a>=end||!t)continue;
+    if(a<start){const s=split(r,start-a);if(!s[1])return false;r=s[1];a=start}
+    if(b>end){const s=split(r,end-a);r=s[0]}
+    if(!plainRun(r))return false;inv.push(r)}
+  if(!inv.length)return false;
+  const model=inv[0];let last=null;
+  for(const r of inv){const d=mk('del',{id:ID++,author:AUTH,date:DATE});r.parentNode.insertBefore(d,r);d.appendChild(newRun(r,runText(r),true));last=d}
+  if(repl){const ins=mk('ins',{id:ID++,author:AUTH,date:DATE});ins.appendChild(newRun(model,repl,false));last.parentNode.insertBefore(ins,last.nextSibling)}
+  inv.forEach(r=>r.parentNode.removeChild(r));return true}
+/* applica una regex a un paragrafo come revisioni; restituisce le modifiche fatte */
+function fixP(p,re,fn){const done=[];let guard=0;
+  while(guard++<50){const t=ptext(p);re.lastIndex=0;let m,found=null;
+    while((m=re.exec(t))){const rep=typeof fn==='function'?fn(m):m[0].replace(new RegExp(re.source,re.flags.replace('g','')),fn);if(rep!==m[0]){found=[m,rep];break}if(!re.global)break}
+    if(!found)break;const [m2,rep]=found;const i0=m2.index,i1=i0+m2[0].length;
+    const ctx=(i0>30?'…':'')+t.slice(Math.max(0,i0-30),i0)+'⟦'+m2[0]+' → '+(rep||'∅')+'⟧'+t.slice(i1,i1+30)+(t.length>i1+30?'…':'');
+    if(!replaceAt(p,i0,m2[0].length,rep)){done.push({from:m2[0],to:rep,ctx,failed:true});break}
+    done.push({from:m2[0],to:rep,ctx})}
+  return done}
+
+/* ---------- regole ---------- */
+const S={head:'Testata e How to cite',txt:'Testo, figure e tabelle',tit:'Titoli',bib:'Bibliografia',doi:'DOI della bibliografia',pag:'Impaginazione'};
+function analyse(){
+  const body=xml.getElementsByTagNameNS(W,'body')[0];
+  const ps=[...body.getElementsByTagNameNS(W,'p')];
+  const items=[];const add=(sec,kind,text,from,to)=>items.push({sec,kind,text,from,to});
+  const fixed=(sec,label,list)=>list.forEach(d=>items.push({sec,kind:d.failed?'warn':'fix',text:d.failed?label+' (da fare a mano: testo con formattazione mista)':label,ctx:d.ctx}));
+  // individua zone
+  let refStart=-1,refEnd=ps.length,abs=[],kw=null,cite=null,headerEnd=-1;
+  ps.forEach((p,i)=>{const t=ptext(p).trim(),st=pstyle(p);
+    if(/^references$/i.test(t)&&refStart<0)refStart=i;
+    if(refStart>=0&&i>refStart&&/^(image sources|author.?s profile|authors.? profiles?)$/i.test(t)&&refEnd===ps.length)refEnd=i;
+    if(/^how to cite/i.test(t))cite=i+1;
+    if(st==='Abstract'&&t)abs.push({i,t});
+    if(/^keywords?$/i.test(t))kw=i+1});
+  if(cite!=null)headerEnd=cite+1;else for(let i=0;i<ps.length;i++){if(pstyle(ps[i])==='TITLE1'){headerEnd=i;break}}
+  const zone=i=>i>refStart&&refStart>=0&&i<refEnd?'bib':(headerEnd>=0&&i<headerEnd?'head':'txt');
+
+  // ---- correzioni automatiche ----
+  ps.forEach((p,i)=>{const z=zone(i),st=pstyle(p);
+    fixed(S.head,'Togliere segnaposto "(by Editor)"',fixP(p,/ ?\((by Editor(ial staff)?)\)/g,''));
+    fixed(S.head,'URL licenza senza index.php/',fixP(p,/serena\.sharepress\.it\/index\.php\/tema/g,'serena.sharepress.it/tema'));
+    fixed(S.txt,'Spazio doppio',fixP(p,/(\S)  +(?=\S)/g,'$1 '));
+    if(z!=='bib'){
+      fixed(S.txt,'Riferimento a figura: "Fig.X"',fixP(p,/\b(?:Figures?|Figs?\.|fig\.)\s*(\d+)/g,'Fig.$1'));
+      fixed(S.txt,'Riferimento a tabella: "Tab.X"',fixP(p,/\b(?:Tables?|Tab\.\s+|tab\.\s*)(\d+)/g,'Tab.$1'));
+      fixed(S.txt,'"et al." con il punto',fixP(p,/\bet al(?![.\w])/g,'et al.'));
+      fixed(S.txt,'Nessuna virgola prima di "et al."',fixP(p,/(\p{L}), et al\./gu,'$1 et al.'));
+      fixed(S.txt,'Nessuna virgola prima dell\'anno nelle citazioni narrative',fixP(p,/(et al\.|\p{L}), \((\d{4}[a-z]?)\)/gu,'$1 ($2)'));
+      fixed(S.txt,'Intervalli numerici con trattino semplice',fixP(p,/(\d)\s?[–—]\s?(\d)/g,'$1-$2'));
+      if(st==='Caption1'||/^(Fig|Tab)\.\d/.test(ptext(p))){
+        fixed(S.txt,'Didascalia senza due punti',fixP(p,/^((?:Fig|Tab)\.\d+)\s*[:.]\s*/g,'$1 '));
+        fixed(S.txt,'Didascalia senza punto finale',fixP(p,/(\p{L}|\))\.\s*$/gu,'$1'));
+      }
+    } else {
+      fixed(S.bib,'Nessuna virgola prima di "&"',fixP(p,/, &/g,' &'));
+      fixed(S.bib,'Dopo l\'anno il punto',fixP(p,/(\(\d{4}[a-z]?\)),/g,'$1.'));
+      fixed(S.bib,'Pagine con trattino semplice',fixP(p,/(\d)[–—](\d)/g,'$1-$2'));
+      fixed(S.bib,'Togliere "Doi:" prima dell\'URL',fixP(p,/(?:doi|DOI|Doi):\s*(?=https?:\/\/)/g,''));
+      fixed(S.bib,'DOI nel formato https://doi.org/',fixP(p,/https?:\/\/dx\.doi\.org\//g,'https://doi.org/'));
+      fixed(S.bib,'Spazio tra volume e numero',fixP(p,/(, \d+)\((\d+(?:[-–]\d+)?|sup\d*)\)(?=[,.\s]|$)/g,'$1 ($2)'));
+      fixed(S.bib,'Nome rivista "TeMA - Journal of…"',fixP(p,/TeMA(?:\s*[.\-–]\s*|\s+)Journal/g,'TeMA - Journal'));
+      fixed(S.bib,'Togliere "Article" prima del numero',fixP(p,/,\s*Article\s+(\w)/g,', $1'));
+    }
+  });
+  if(cite!=null&&ps[cite])fixed(S.head,'How to cite: nessuna virgola prima di "&"',fixP(ps[cite],/, &/g,' &'));
+
+  // ---- segnalazioni ----
+  const all=ps.map(ptext);
+  // testata
+  const head=all.slice(0,Math.max(headerEnd,0)).join('\n');
+  const doiH=(head.match(/10\.6093\/1970-9870\/(\d+)/)||[])[1];
+  if(!doiH)add(S.head,'warn','DOI dell\'articolo assente o incompleto nella testata');
+  if(cite!=null&&all[cite]){const c=all[cite];const d=(c.match(/1970-9870\/(\d+)/)||[])[1];
+    if(doiH&&d&&d!==doiH)add(S.head,'warn','How to cite: DOI diverso dalla testata ('+d+' invece di '+doiH+')');
+    if(!/https:\/\/doi\.org\/10\.6093\/1970-9870\//.test(c))add(S.head,'warn','How to cite: DOI non nel formato https://doi.org/10.6093/1970-9870/ID',c.slice(-80));
+    if(/xx/.test(c))add(S.head,'warn','How to cite: ci sono ancora segnaposto (xx)')}
+  else add(S.head,'warn','Sezione "How to cite item in APA format" non trovata');
+  const dl=all.find(t=>/Received/.test(t));
+  if(dl){(dl.match(/\b(\d{1,2})(st|nd|rd|th)\b/g)||[]).forEach(o=>{const n=+o.match(/\d+/)[0],s=o.replace(/\d+/,'');const ok=(n%10===1&&n!==11)?'st':(n%10===2&&n!==12)?'nd':(n%10===3&&n!==13)?'rd':'th';if(s!==ok)add(S.head,'warn','Suffisso ordinale errato nelle date: "'+o+'" → "'+n+ok+'"')});
+    if(/xx/.test(dl))add(S.head,'warn','Date ancora da completare (segnaposto xx)')}
+  ps.forEach((p,i)=>{if(i>=headerEnd&&headerEnd>=0)return;const t=all[i];
+    if(/e-?mail:\s*\S*[A-Z]/.test(t))add(S.head,'warn','E-mail con maiuscole: scriverla tutta in minuscolo',t.trim());
+    if(pstyle(p)==='Affiliation'&&/\b\d{3}\s?\d{2}\b|\b\d{5}\b/.test(t)&&!/ORCID|orcid/.test(t))add(S.head,'warn','Affiliazione con indirizzo o CAP: lasciare Department, Faculty, University, City, Country',t.trim())});
+  if(abs.length){const words=abs.filter(a=>!/^(abstract|keywords?)$/i.test(a.t)&&a.i!==kw&&(cite==null||a.i<cite-1)&&(kw==null||a.i<kw)).map(a=>a.t).join(' ').split(/\s+/).filter(Boolean).length;
+    if(words>200)add(S.head,'warn','Abstract di '+words+' parole: rischio che la testata non stia in prima pagina (oltre ~200 parole)')}
+  if(kw!=null&&all[kw]){const ks=all[kw].split(';').map(s=>s.trim()).filter(Boolean);
+    ks.filter(k=>/^[a-z]/.test(k)).forEach(k=>add(S.head,'warn','Keyword con iniziale minuscola: "'+k+'"'));
+    if(ks.length<2&&/,/.test(all[kw]))add(S.head,'warn','Keywords separate da virgole: usare il punto e virgola')}
+  // titoli
+  let n1=0,n2=0;
+  ps.forEach((p,i)=>{const st=pstyle(p),t=all[i];if(st!=='TITLE1'&&st!=='TITLE2')return;
+    if(!t.trim()){add(S.tit,'warn','Paragrafo vuoto in stile '+st+' (eliminarlo)');return}
+    const m1=t.match(/^(\d+)\.(\s*)(.*)$/),m2=t.match(/^(\d+)\.(\d+)\.?(\s*)(.*)$/);
+    if(st==='TITLE1'&&m1&&!m2){n1=n1?n1+1:+m1[1];n2=0;if(+m1[1]!==n1)add(S.tit,'warn','Numerazione non consecutiva: "'+t.trim()+'" (atteso '+n1+'.)');if(m1[2]!=='\t')add(S.tit,'warn','Tra numero e titolo serve una tabulazione: "'+t.trim()+'"')}
+    if(st==='TITLE2'&&m2){if(+m2[1]!==n1){n1=+m2[1];n2=0}n2++;if(+m2[2]!==n2)add(S.tit,'warn','Numerazione non consecutiva: "'+t.trim()+'" (atteso '+n1+'.'+n2+')');if(m2[3]!=='\t')add(S.tit,'warn','Tra numero e titolo serve una tabulazione: "'+t.trim()+'"')}
+    if(/[\t ]$/.test(t))add(S.tit,'warn','Spazio o tabulazione in fondo al titolo: "'+t.trim()+'"');
+    const words=t.replace(/^[\d.\t ]+/,'').split(/\s+/).slice(1);
+    const caps=words.filter(w=>/^[A-Z][a-z]{3,}/.test(w));
+    if(caps.length>=2)add(S.tit,'warn','Titolo non in sentence case? "'+t.trim()+'"');
+    const nx=ps[i+1];if(nx&&!all[i+1].trim()&&!nx.getElementsByTagNameNS(W,'drawing').length&&!inTable(nx))add(S.tit,'warn','Riga vuota dopo il titolo "'+t.trim().slice(0,50)+'": il titolo può restare isolato a fine pagina')});
+  // didascalie
+  ps.forEach((p,i)=>{const t=all[i].trim();if(!/^(Fig|Tab)\.\s?\d/.test(t)||(pstyle(p)!=='Caption1'&&!/^(Fig|Tab)\.\d+ /.test(t)))return;
+    if(/source|elaborat/i.test(t))add(S.txt,'warn','Fonte nella didascalia: spostarla in "Image sources"',t);
+    if(t.split(/\s+/).length>30)add(S.txt,'warn','Didascalia lunga ('+t.split(/\s+/).length+' parole): chiedere agli autori un titolo breve',t.slice(0,90)+'…')});
+  all.forEach((t,i)=>{if(zone(i)!=='bib'&&/\bCO2\b/.test(t)&&!/CO₂/.test(t))add(S.txt,'warn','"CO2": verificare che il 2 sia in pedice (CO₂)',t.slice(Math.max(0,t.indexOf('CO2')-40),t.indexOf('CO2')+20))});
+  // bibliografia
+  const refs=refStart>=0?ps.slice(refStart+1,refEnd).map((p,k)=>({i:refStart+1+k,t:ptext(p).trim()})).filter(r=>r.t.length>15):[];
+  if(refStart<0)add(S.bib,'warn','Sezione "References" non trovata');
+  const keyOf=r=>{const m=r.t.match(/^([^,(]+?)\.?(?:,[^(]*?)?\s?\((\d{4})([a-z]?)\)/);return m?{a:m[1].trim().replace(/\s+/g,' '),y:m[2]+m[3]}:null};
+  const keys=refs.map(keyOf);
+  refs.forEach((r,k)=>{const t=r.t;
+    if(!keys[k])add(S.bib,'warn','Voce senza "(Anno)." riconoscibile',t.slice(0,90));
+    if(/\(\d{4}[a-z]?\),/.test(t))add(S.bib,'warn','Dopo l\'anno serve il punto',t.slice(0,90));
+    const isArticle=/,\s*\d+\s*\(\d+\)|,\s*\d+,\s*\d+/.test(t)&&!/Retrieved|\(Eds?\.\)|In:/.test(t);
+    if(isArticle&&!/https:\/\/doi\.org\//.test(t))add(S.bib,'warn','Articolo senza DOI: cercarlo e aggiungerlo (https://doi.org/…)',t.slice(0,110));
+    const auth=(t.split(/\(\d{4}/)[0].match(/(?:[A-Z]\.\s?)+(?:,|\s&|$)/g)||[]).length;
+    if(auth>6&&!/et al\./.test(t.split(/\(\d{4}/)[0]))add(S.bib,'warn',auth+' autori: da 7 in poi indicare i primi 6 + "et al."',t.slice(0,90));
+    if(/^\t/.test(ptext(ps[r.i])))add(S.bib,'warn','Tabulazione all\'inizio della voce',t.slice(0,60));
+    if(/["“”]/.test(t.split(/\(\d{4}[a-z]?\)\./)[1]||''))add(S.bib,'warn','Virgolette nel titolo: toglierle',t.slice(0,90));
+    if(/https?:\/\/(?!doi\.org)/.test(t)&&!/Retrieved from:/.test(t)&&!/https:\/\/doi\.org/.test(t))add(S.bib,'warn','Fonte online: usare "Retrieved from: URL"',t.slice(0,90))});
+  for(let k=1;k<refs.length;k++){const a=refs[k-1].t.toLowerCase(),b=refs[k].t.toLowerCase();if(a.localeCompare(b,'en')>0&&keys[k]&&keys[k-1]&&keys[k-1].a.toLowerCase()!==keys[k].a.toLowerCase())add(S.bib,'warn','Ordine alfabetico: "'+refs[k].t.slice(0,40)+'…" dovrebbe precedere "'+refs[k-1].t.slice(0,40)+'…"')}
+  const seen={};refs.forEach(r=>{const k=r.t.replace(/\s+/g,' ').toLowerCase().slice(0,120);if(seen[k])add(S.bib,'warn','Voce duplicata',r.t.slice(0,90));seen[k]=1});
+  // citazioni nel testo vs voci
+  const body2=all.slice(headerEnd>0?headerEnd:0,refStart>0?refStart:all.length).join(' ');
+  const cites=new Set();const reC=/([A-ZÀ-Ý][\p{L}'’\-]+(?:\s(?:[A-ZÀ-Ý][\p{L}'’\-]+|de|da|di|van|von|der|la|le))*)(?:\s(?:et al\.|&|and)\s?(?:[A-ZÀ-Ý][\p{L}'’\-]+)?)?(?:,\s|\s\()(\d{4}[a-z]?)/gu;let m;
+  while((m=reC.exec(body2))){const a=m[1].split(/\s/).pop();if(/^(Fig|Tab|In|The|See|Since|From|Table|Figure|Section|Eq)$/.test(m[1]))continue;cites.add(a+'|'+m[2])}
+  const refK=new Set(keys.filter(Boolean).map(k=>k.a.split(/\s/).pop().replace(/,$/,'')+'|'+k.y));
+  const refSurn=keys.filter(Boolean).map(k=>k.a.toLowerCase());
+  const authPart=k=>refs[k].t.split(/\(\d{4}/)[0].toLowerCase();
+  [...cites].forEach(c=>{const [a,y]=c.split('|');const al=a.toLowerCase();
+    if(!keys.some((k,j)=>k&&k.y===y&&authPart(j).includes(al)))add(S.bib,'warn','Citazione nel testo senza voce in bibliografia (o con nome/anno diverso): '+a+', '+y)});
+  keys.forEach((k,j)=>{if(!k)return;const sur=k.a.split(/\s/)[0].replace(/[.,]$/,'');const y=k.y.replace(/[a-z]$/,'');
+    const re=new RegExp(sur.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'[^;]{0,80}?'+y+(k.y.length>4?k.y.slice(-1):'(?![a-z])'),'u');
+    if(!re.test(body2))add(S.bib,'warn','Voce mai citata nel testo? '+k.a+' ('+k.y+')')});
+  state.refs=refs.map(r=>r.t);state.refPs=refs.map(r=>ps[r.i]);state.heads=ps.filter(p=>/^TITLE[12]$/.test(pstyle(p))).map(ptext).map(t=>t.replace(/\s+/g,' ').trim()).filter(Boolean);state.citeText=cite!=null?all[cite]:'';
+  return items}
+
+
+/* ---------- impaginazione dalle interruzioni salvate da Word ---------- */
+function pageCheck(doc){const out=[];const ps=[...doc.getElementsByTagNameNS(W,'p')];let page=1,breaks=0;const recs=[];
+  for(const p of ps){let start=page,seenContent=false,drawAfterBreak=false,draw=false,cy=0;
+    for(const n of p.getElementsByTagNameNS('*','*')){if(isDel(n))continue;
+      if(n.namespaceURI===W&&n.localName==='lastRenderedPageBreak'){page++;breaks++;if(!seenContent)start=page;continue}
+      if(n.namespaceURI===W&&n.localName==='t'&&n.textContent.trim())seenContent=true;
+      if(n.localName==='drawing'||n.localName==='pict'){if(!seenContent&&start===page&&page>1&&start!==recs.at?.(-1)?.end)drawAfterBreak=true;draw=true;seenContent=true}
+      if(n.localName==='extent'&&n.getAttribute('cy'))cy=Math.max(cy,+n.getAttribute('cy'))}
+    const t=ptext(p).replace(/\s+/g,' ').trim();recs.push({p,t,st:pstyle(p),start,end:page,draw,cy,tbl:inTable(p)})}
+  if(!breaks){out.push({sec:S.pag,kind:'warn',text:'Il file non contiene le interruzioni di pagina di Word (è stato salvato da un altro programma): aprilo in Word, salvalo e ricaricalo per il controllo dell\'impaginazione.'});return out}
+  out.push({sec:S.pag,kind:'fix',text:'Documento di '+page+' pagine secondo l\'ultimo salvataggio in Word'});
+  const ci=recs.findIndex(r=>/^How to cite/i.test(r.t));
+  if(ci>=0){const c=recs[ci+1]&&recs[ci+1].t?recs[ci+1]:recs[ci];if(recs[ci].start>1||c.end>1)out.push({sec:S.pag,kind:'warn',text:'La testata non sta in prima pagina: "How to cite" arriva a pagina '+c.end+'. Togliere la riga vuota prima di Keywords o chiedere di accorciare l\'abstract.'});else out.push({sec:S.pag,kind:'fix',text:'Testata tutta in prima pagina'})}
+  const next=i=>{for(let j=i+1;j<recs.length;j++)if(recs[j].t||recs[j].draw)return recs[j];return null};
+  let warns=0;
+  recs.forEach((r,i)=>{if(!r.t&&!r.draw)return;
+    if(/^TITLE[12]$/.test(r.st)&&r.t){const n=next(i);if(n&&n.start>r.end){warns++;out.push({sec:S.pag,kind:'warn',text:'Pagina '+r.end+': titolo isolato in fondo alla pagina',from:r.t})}}
+    if(r.draw&&!r.tbl||r.draw&&r.tbl){let k=i-1;while(k>=0&&!recs[k].t&&!recs[k].draw)k--;const prev=recs[k];
+      if(prev&&r.start>prev.end&&!prev.draw){let cap='';for(let j=i+1;j<Math.min(i+4,recs.length);j++)if(/^(Fig|Tab)\.\s?\d/.test(recs[j].t)){cap=recs[j].t;break}
+        warns++;out.push({sec:S.pag,kind:'warn',text:'La figura'+(r.cy?' (alta '+(r.cy/360000).toFixed(1)+' cm)':'')+' è passata a pagina '+r.start+': probabile spazio vuoto in fondo a pagina '+(r.start-1)+'. Ridurla o spostarla dopo il paragrafo successivo.',from:cap||('Ultima riga a pagina '+prev.end+': '+prev.t.slice(-80))})}}});
+  if(!warns)out.push({sec:S.pag,kind:'fix',text:'Nessun titolo isolato né figura spinta alla pagina dopo'});
+  return out}
+
+/* ---------- interfaccia ---------- */
+function render(items){
+  const order=[S.head,S.tit,S.txt,S.bib,S.doi,S.pag];const fixes=items.filter(x=>x.kind==='fix'),warns=items.filter(x=>x.kind==='warn');
+  $('#summary').style.display='grid';
+  $('#summary').innerHTML=`<div><b>${fixes.length}</b><span>correzioni applicate come revisioni</span></div><div><b class="r">${warns.length}</b><span>segnalazioni da controllare</span></div>`+order.filter(s=>items.some(x=>x.sec===s)||s===S.head||s===S.tit||s===S.txt||s===S.bib).map(s=>`<div><b>${items.filter(x=>x.sec===s).length}</b><span>${esc(s)}</span></div>`).join('');
+  $('#out').innerHTML=order.map(s=>{const g=items.filter(x=>x.sec===s);if(!g.length)return '';
+    return `<section class="grp"><h2>${esc(s)}<em>${g.length}</em></h2>`+g.map(x=>`<div class="it"><i class="${x.kind!=='warn'?'ok':''}">${x.kind==='fix'?'✓':x.kind==='link'?'↗':'!'}</i><div><p>${esc(x.text)}</p>${x.ctx?`<p class="q">${esc(x.ctx)}</p>`:x.from?`<p class="q"><code>${esc(x.from)}</code></p>`:''}${x.href&&/^https:\/\//.test(x.href)?`<p class="q"><a href="${esc(x.href)}" target="_blank" rel="noopener">${esc(x.link||x.href)}</a></p>`:''}</div></div>`).join('')+'</section>'}).join('');
+  report='Revisione TeMA – '+fname+'\n\n'+order.map(s=>{const g=items.filter(x=>x.sec===s);if(!g.length)return '';return s.toUpperCase()+'\n'+g.map(x=>(x.kind==='fix'?'[corretto] ':'[da verificare] ')+x.text+(x.ctx?': '+x.ctx:x.from?': '+x.from:'')).join('\n')}).filter(Boolean).join('\n\n');
+  $('#actions').style.display='flex'}
+
+async function load(f){
+  if(!f||!/\.docx$/i.test(f.name)){$('#msg').textContent='Serve un file .docx.';return}
+  if(!window.JSZip){$('#msg').textContent='Libreria non caricata: controlla la connessione e ricarica la pagina.';return}
+  $('#msg').textContent='Analisi di '+f.name+'…';fname=f.name;
+  try{zip=await JSZip.loadAsync(f);const s=await zip.file('word/document.xml').async('string');
+    xml=new DOMParser().parseFromString(s,'application/xml');
+    origBuf=await f.arrayBuffer();copPart=0;const pageItems=pageCheck(new DOMParser().parseFromString(s,'application/xml'));$('#copDoi').textContent='Copia bibliografia per Copilot';const items=analyse().concat(pageItems,doiLinks());lastItems=items;render(items);
+    zip.file('word/document.xml',new XMLSerializer().serializeToString(xml));
+    outBlob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
+    $('#msg').textContent=f.name+': analisi completata.'}
+  catch(e){console.error(e);$('#msg').textContent='Non riesco a leggere il file ('+e.message+').'}}
+
+const inp=$('#file'),drop=$('#drop');
+drop.addEventListener('click',()=>inp.click());
+drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();inp.click()}});
+inp.addEventListener('change',()=>load(inp.files[0]));
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
+$('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(report);$('#msg').textContent='Report copiato.'}catch{$('#msg').textContent='Copia non riuscita.'}});
+$('#dl').addEventListener('click',()=>{if(!outBlob)return;const name=fname.replace(/\.docx$/i,'')+'_revisione_TeMA.docx';const a=document.createElement('a');a.href=URL.createObjectURL(outBlob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);$('#msg').textContent='Scaricato: '+name});
+/* ---------- funzioni dell'app installata ---------- */
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+function progress(t){$('#msg').textContent=t}
+
+function doiLinks(){const out=[];(state.refs||[]).forEach(t=>{const r=refParts(t);const lab=t.slice(0,90)+(t.length>90?'…':'');
+  if(r.doi)out.push({sec:S.doi,kind:'link',text:lab,href:'https://doi.org/'+r.doi,link:'Apri il DOI: https://doi.org/'+r.doi});
+  else if(/,\s*\d+\s*\(\d+\)|,\s*\d+,\s*\d+/.test(t)&&!/Retrieved/.test(t))out.push({sec:S.doi,kind:'warn',text:'DOI mancante: '+lab,href:'https://search.crossref.org/search/works?from_ui=yes&q='+encodeURIComponent((r.title||'')+' '+r.first),link:'Cerca su Crossref'})});
+  return out}
+async function getJSON(url){const r=await fetch(url,{headers:{Accept:'application/json'}});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
+function refParts(t){const dm=t.match(/doi\.org\/\s?(10\.\S+)(?:\s+(\S+))?/i);let doi=dm?dm[1]:null;if(doi&&/\/$/.test(doi)&&dm[2])doi+=dm[2];
+  const y=(t.match(/\((\d{4})[a-z]?\)/)||[])[1];const auth=t.split(/\(\d{4}/)[0];const first=norm(auth.split(',')[0]);
+  const nAuth=(auth.match(/(?:[A-Z]\.\s?)+(?:,|\s&|\s*$)/g)||[]).length;const etal=/et al\./.test(auth);
+  const after=t.split(/\(\d{4}[a-z]?\)\.\s*/)[1]||'';const title=after.split(/\.\s/)[0];
+  const vi=after.match(/,\s*(\d+)\s*(?:\(([^)]+)\))?,\s*([\w-]+)/);
+  return {doi:doi?doi.replace(/\s+/g,'').replace(/[.,;]+$/,''):null,y,first,nAuth,etal,title,vol:vi?vi[1]:null,iss:vi?vi[2]:null,pages:vi?vi[3]:null}}
+function compare(t,m){const r=refParts(t),out=[];const yr=(m.issued&&m.issued['date-parts']&&m.issued['date-parts'][0][0])||(m['published-print']||m['published-online']||{})['date-parts']?.[0]?.[0];
+  if(yr&&r.y&&+r.y!==yr)out.push('anno '+r.y+' → Crossref '+yr);
+  const fa=norm(m.author?.[0]?.family);if(fa&&r.first&&!r.first.includes(fa)&&!fa.includes(r.first))out.push('primo autore "'+r.first+'" → Crossref "'+m.author[0].family+'"');
+  const na=(m.author||[]).length;if(na&&!r.etal&&na<=6&&r.nAuth&&na!==r.nAuth)out.push(r.nAuth+' autori → Crossref '+na);
+  if(na>6&&!r.etal)out.push('Crossref '+na+' autori: indicare i primi 6 + "et al."');
+  if(m.volume&&r.vol&&m.volume!==r.vol)out.push('volume '+r.vol+' → '+m.volume);
+  if(m.issue&&r.iss&&norm(m.issue)!==norm(r.iss))out.push('numero ('+r.iss+') → ('+m.issue+')');
+  const pg=m.page||m['article-number'];if(pg&&r.pages&&norm(pg.replace(/[–—]/g,'-'))!==norm(r.pages)&&!norm(pg).startsWith(norm(r.pages)))out.push('pagine '+r.pages+' → '+pg.replace(/[–—]/g,'-'));
+  const tt=norm(m.title?.[0]);if(tt&&r.title){const a=new Set(norm(r.title).split(' ')),b=tt.split(' ');const sim=b.filter(w=>a.has(w)).length/Math.max(b.length,1);if(sim<.6)out.push('titolo diverso da Crossref: "'+m.title[0].slice(0,90)+'"')}
+  return out}
+function proposeFix(t,m){let n=t;const r=refParts(t);
+  const yr=(m.issued?.['date-parts']?.[0]?.[0])||(m['published-print']||m['published-online']||{})['date-parts']?.[0]?.[0];
+  if(yr&&r.y&&+r.y!==yr)n=n.replace('('+r.y,'('+yr);
+  const pg=(m.page||m['article-number']||'').replace(/[–—]/g,'-');
+  const re=/(\.\s[^.]*?,\s*)(\d+)(\s*(?:\(([^)]+)\))?)(,\s*)([\w-]+)(?=\.?\s|\.?$)/;const mm=n.match(re);
+  if(mm){const vol=m.volume||mm[2],iss=m.issue||mm[4],pages=pg||mm[6];n=n.replace(re,mm[1]+vol+(iss?' ('+iss+')':'')+mm[5]+pages)}
+  return n}
+async function verifyDOI(){if(!state.refs?.length){progress('Carica prima il .docx dell\'articolo.');return}
+  $('#doi').disabled=true;const items=[];let k=0;const refs=state.refs;state.prop=[];
+  const work=async(t,idx)=>{const r=refParts(t);const lab=t.slice(0,90)+(t.length>90?'…':'');
+    try{if(r.doi){const j=await getJSON('https://api.crossref.org/works/'+encodeURIComponent(r.doi).replace(/%2F/g,'/'));const m=j.message;const d=compare(t,m);
+        if(d.length){const nt=proposeFix(t,m);if(nt!==t)state.prop.push({idx,old:t,new:nt});items.push({sec:S.doi,kind:'warn',text:'Dati diversi da Crossref: '+d.join('; ')+(nt!==t?' (correzione proposta)':''),ctx:nt!==t?nt:undefined,from:nt===t?lab:undefined,href:'https://doi.org/'+r.doi,link:'Apri il DOI'})}
+        else items.push({sec:S.doi,kind:'fix',text:'DOI verificato su Crossref',ctx:lab})}
+      else if(/,\s*\d+\s*\(\d+\)|,\s*\d+,\s*\d+/.test(t)&&!/Retrieved/.test(t)){const q=encodeURIComponent((r.title||'')+' '+r.first);const j=await getJSON('https://api.crossref.org/works?rows=1&select=DOI,title,issued,author,score&query.bibliographic='+q);const m=j.message.items?.[0];
+        const ok=m&&m.score>50&&(m.issued?.['date-parts']?.[0]?.[0]+''===r.y)&&norm(m.author?.[0]?.family||'').length&&r.first.includes(norm(m.author[0].family));
+        if(ok){const nt=t.replace(/\s*$/,'').replace(/([^.])$/,'$1.')+' https://doi.org/'+m.DOI;state.prop.push({idx,old:t,new:nt});items.push({sec:S.doi,kind:'warn',text:'DOI mancante: trovato su Crossref (correzione proposta)',ctx:nt,href:'https://doi.org/'+m.DOI,link:'Controlla il DOI trovato'})}
+        else items.push({sec:S.doi,kind:'warn',text:'DOI mancante e non trovato su Crossref: verificare a mano',from:lab,href:'https://search.crossref.org/search/works?from_ui=yes&q='+q,link:'Cerca su Crossref'})}}
+    catch(e){items.push({sec:S.doi,kind:'warn',text:'Crossref non raggiungibile per questa voce ('+String(e.message).slice(0,60)+')',from:lab})}
+    progress('Crossref: '+(++k)+' di '+refs.length)};
+  const queue=refs.map((t,i)=>[t,i]);await Promise.all([0,1,2,3].map(async()=>{while(queue.length){const [t,i]=queue.shift();await work(t,i)}}));
+  lastItems=lastItems.filter(x=>x.sec!==S.doi).concat(items);render(lastItems);$('#doi').disabled=false;
+  $('#doiapply').hidden=!state.prop.length;$('#doiapply').textContent='Applica le '+state.prop.length+' correzioni proposte da Crossref';
+  progress('Verifica DOI completata: '+items.filter(x=>x.kind==='warn').length+' segnalazioni, '+state.prop.length+' correzioni proposte.')}
+async function applyDOI(){let n=0;for(const pr of state.prop||[]){const p=state.refPs[pr.idx];if(p&&applyRefFix(p,pr.old,pr.new))n++}
+  zip.file('word/document.xml',new XMLSerializer().serializeToString(xml));
+  outBlob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
+  state.refs=state.refPs.map(p=>ptext(p).trim());state.prop=[];$('#doiapply').hidden=true;
+  progress(n+' voci corrette come revisioni Word con i dati di Crossref. Ora puoi scaricare il .docx.')}
+
+/* ---------- risultati di Copilot ---------- */
+function parseCop(txt){const rows=[];let col={n:0,es:1,v:2,f:3};
+  txt.split(/\r?\n/).forEach(l=>{let c=l.includes('|')?l.split('|').map(x=>x.trim()):l.split('\t').map(x=>x.trim());if(l.includes('|')){if(c[0]==='')c.shift();if(c[c.length-1]==='')c.pop()}
+    const low=c.map(x=>x.toLowerCase());
+    if(low.some(x=>/^esito/.test(x))){col={n:low.findIndex(x=>/^n\.?$|^n\.|^num/.test(x)),es:low.findIndex(x=>/^esito/.test(x)),v:low.findIndex(x=>/corrett|correzion/.test(x)),f:low.findIndex(x=>/^fonte/.test(x))};if(col.n<0)col.n=0;return}
+    const n=parseInt((c[col.n]||'').replace(/[^\d]/g,''),10);if(!n||c.length<2)return;const es=(c[col.es]||'').toUpperCase();
+    rows.push({n,esito:/CORREG/.test(es)?'fix':/NON\s*TROV/.test(es)?'nf':/OK/.test(es)?'ok':'?',voce:col.v>=0?(c[col.v]||'').replace(/\*\*/g,'').replace(/^[-–]$/,'').trim():'',fonte:col.f>=0?(c[col.f]||'').trim():''})});return rows}
+function tokens(t){const out=[];const re=/\S+\s*/g;let m;while((m=re.exec(t)))out.push({w:m[0],i:m.index});return out}
+function wordDiff(a,b){const A=tokens(a),B=tokens(b),n=A.length,m=B.length;const L=Array.from({length:n+1},()=>new Int16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i].w.trim()===B[j].w.trim()?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const ops=[];let i=0,j=0,cur=null;const flush=()=>{if(cur){ops.push(cur);cur=null}};
+  while(i<n||j<m){if(i<n&&j<m&&A[i].w.trim()===B[j].w.trim()){flush();i++;j++}
+    else if(j<m&&(i>=n||L[i][j+1]>=L[i+1][j])){cur=cur||{ai:i,aj:i,ins:''};cur.ins+=B[j].w;j++}
+    else{cur=cur||{ai:i,aj:i,ins:''};cur.aj=i+1;i++}}
+  flush();return ops.map(o=>({A,o}))}
+function applyRefFix(p,oldT,newT){const full=ptext(p);const off=full.indexOf(oldT.trim());if(off<0)return 0;const diffs=wordDiff(oldT.trim(),newT.trim());let n=0;
+  for(const {A,o} of diffs.reverse()){let start,len,rep;
+    if(o.aj>o.ai){start=A[o.ai].i;const last=A[o.aj-1];len=last.i+last.w.length-start;const trail=last.w.match(/\s*$/)[0];rep=o.ins.replace(/\s*$/,'')+(o.ins?trail:'');if(!o.ins)rep=''}
+    else{if(o.ai===0){start=0;len=A[0].w.length;rep=o.ins+A[0].w}else{const prev=A[o.ai-1];start=prev.i;len=prev.w.length;rep=prev.w+o.ins}}
+    if(replaceAt(p,off+start,len,rep))n++}
+  return n}
+$('#copapply').addEventListener('click',async()=>{if(!state.refPs){progress('Carica prima il .docx dell\'articolo.');return}
+  const rows=parseCop($('#coptxt').value);if(!rows.length){progress('Non trovo righe valide: incolla la tabella di Copilot (con il numero della voce nella prima colonna).');return}
+  const items=[];let applied=0;
+  rows.forEach(r=>{const k=r.n-1,old=state.refs[k],p=state.refPs[k];if(old===undefined){items.push({sec:S.doi,kind:'warn',text:'Copilot: voce n. '+r.n+' non esiste nella bibliografia'});return}
+    const lab=old.slice(0,80)+'…';
+    if(r.esito==='fix'&&r.voce&&!/\(\d{4}[a-z]?\)/.test(r.voce)){items.push({sec:S.doi,kind:'warn',text:'Copilot: '+r.voce.slice(0,300),from:lab,href:(r.fonte.match(/https:\/\/\S+/)||[])[0],link:'Fonte di Copilot'})}
+    else if(r.esito==='fix'&&r.voce&&r.voce!==old){const before=ptext(p);const c=applyRefFix(p,old,r.voce);if(c){applied++;items.push({sec:S.doi,kind:'fix',text:'Corretta da Copilot (verificare la fonte)',ctx:r.voce,href:(r.fonte.match(/https:\/\/\S+/)||[])[0],link:'Fonte di Copilot'})}else items.push({sec:S.doi,kind:'warn',text:'Copilot propone una correzione da fare a mano',ctx:r.voce,from:lab})}
+    else if(r.esito==='nf')items.push({sec:S.doi,kind:'warn',text:'Copilot non ha trovato la voce: verificare a mano',from:lab})});
+  zip.file('word/document.xml',new XMLSerializer().serializeToString(xml));
+  outBlob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
+  state.refs=state.refPs.map(p=>ptext(p).trim());
+  lastItems=lastItems.concat(items);render(lastItems);progress(applied+' voci corrette come revisioni Word ('+rows.filter(r=>r.esito==='ok').length+' OK, '+rows.filter(r=>r.esito==='nf').length+' non trovate). Ora puoi scaricare il .docx.');$('#coptxt').value=''});
+let copPart=0;
+const COP_HEAD='Sei un redattore della rivista TeMA. Usa la ricerca web (Crossref, doi.org, siti degli editori) per verificare le voci bibliografiche qui sotto.\nPer ogni voce controlla: autori (cognomi e iniziali, numero di autori), anno, titolo, rivista, volume, numero, pagine o numero di articolo, DOI.\nRispondi SOLO con una tabella con queste colonne: N. | Esito | Voce corretta | Fonte\n- N.: il numero della voce, uguale al mio.\n- Esito: OK, DA CORREGGERE oppure NON TROVATA.\n- Voce corretta: solo se DA CORREGGERE, la voce COMPLETA riscritta con i dati corretti, cambiando solo ciò che è sbagliato o manca e lasciando identico tutto il resto (stessa punteggiatura e formato: Cognome, N., Cognome, N. & Cognome, N. (Anno). Titolo. Rivista, volume (numero), pagine. https://doi.org/...). Altrimenti lascia vuoto.\n- Fonte: il link dove hai verificato i dati.\nRegole: non inventare mai DOI, pagine o nomi; se non trovi una fonte affidabile scrivi NON TROVATA. Se gli autori sono più di 6, riporta i primi 6 seguiti da \"et al.\".\n\n';
+function copChunks(){const refs=state.refs||[];const out=[];let cur=[],len=COP_HEAD.length;refs.forEach((r,i)=>{const line=(i+1)+'. '+r;if(len+line.length>9000&&cur.length){out.push(cur);cur=[];len=COP_HEAD.length}cur.push(line);len+=line.length+1});if(cur.length)out.push(cur);return out}
+$('#copDoi').addEventListener('click',async()=>{const ch=copChunks();if(!ch.length){progress('Carica prima il .docx dell\'articolo.');return}
+  if(copPart>=ch.length)copPart=0;const txt=COP_HEAD+(ch.length>1?'(Parte '+(copPart+1)+' di '+ch.length+')\n':'')+ch[copPart].join('\n');
+  try{await navigator.clipboard.writeText(txt);progress('Copiata la parte '+(copPart+1)+' di '+ch.length+': incollala in Microsoft 365 Copilot Chat con la ricerca web attiva'+(ch.length>1?'. Clicca di nuovo per la parte successiva.':'.'));copPart++;$('#copDoi').textContent=copPart<ch.length?'Copia parte '+(copPart+1)+' di '+ch.length+' per Copilot':'Copia bibliografia per Copilot'}catch{progress('Copia non riuscita.')}});
+$('#doi').addEventListener('click',verifyDOI);$('#doiapply').addEventListener('click',applyDOI);
+window.__tema={proposeFix,compare,refParts,state,load,analyseOnly:async(buf)=>{zip=await JSZip.loadAsync(buf);xml=new DOMParser().parseFromString(await zip.file('word/document.xml').async('string'),'application/xml');return analyse()}};
+}
+</script>
+</body>
+</html>

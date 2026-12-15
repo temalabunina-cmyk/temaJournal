@@ -223,7 +223,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 <div class="topbar">
   <div class="tb-brand">
       <div class="brand-name">TeMA Journal</div>
-      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.171 &middot; 14/12/2026</span></div>
+      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.172 &middot; 15/12/2026</span></div>
   </div>
   <div class="tb-user" id="tbUser" style="display:none">
     <span class="tb-av" id="tbAv"></span>
@@ -256,6 +256,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   <button class="tab" data-tab="tutti">Tutti gli articoli</button>
   <button class="tab" data-tab="verbale">Verbale PDF</button>
   <button class="tab" data-tab="noteeditoriali" style="display:none">&#128221; Note editoriali</button>
+  <button class="tab" data-tab="revisore" style="display:none">&#9998; Revisione redazionale</button>
 </div>
 <div class="sec" id="sec-gatekeeper">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
@@ -318,6 +319,10 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
     <button class="btn" id="btnNuovoFasc">+ Nuovo fascicolo</button>
   </div>
   <div id="numeriEl"></div>
+</div>
+<div class="sec" id="sec-revisore">
+  <!-- v.172: Revisore TeMA (controlli redazionali sul .docx, revisioni Word, verifica DOI su Crossref, impaginazione) - solo RedazioneTeMA -->
+  <iframe id="revisoreFrame" title="Revisione redazionale" style="width:100%;height:calc(100vh - 170px);min-height:600px;border:0;background:#fff" ></iframe>
 </div>
 <div class="sec" id="sec-noteeditoriali">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:.6rem">
@@ -4309,6 +4314,7 @@ function switchTab(name) {
   if (name==='numeri')        renderNumeri();
   if (name==='verbale')       { rebuildIssFilters(); loadDriveText(); renderVerbale(); }
     if (name==='noteeditoriali') neCarica();
+  if (name==='revisore') { var _rf = document.getElementById('revisoreFrame'); if (_rf && !_rf.getAttribute('src') && currentUser === 'RedazioneTeMA') _rf.setAttribute('src', 'revisore_TeMA.html?v=172'); }
   if (name==='pubblicati')    { rebuildIssFilters(); renderPub(); }
   if (name==='revisori')      renderRevisori();
     if (name==='rifiutati') { renderRifRef(); renderRifGk(); renderRifTur(); }
@@ -4714,6 +4720,9 @@ function bootApp() {
   initFilters(); renderStats(); updateTabCounts(); 
   if (adminMode || currentUser === 'RedazioneTeMA' || currentUser === 'DirettoreTeMA') {
     var _rb = document.getElementById('btnReportEditor'); if (_rb) _rb.style.display = '';
+  }
+  if (currentUser === 'RedazioneTeMA') {                         // v.172: Revisione redazionale solo per la Redazione
+    var _rvB = document.querySelector('.tab[data-tab="revisore"]'); if (_rvB) _rvB.style.display = '';
   }
   {                                                            // v.167: Note editoriali visibili a tutti (modifica solo Redazione e Direttore)
     var _neB = document.querySelector('.tab[data-tab="noteeditoriali"]'); if (_neB) _neB.style.display = '';
