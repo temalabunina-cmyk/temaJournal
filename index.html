@@ -52,6 +52,8 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 .tab.active .tab-n{background:rgba(255,255,255,.18);border-color:transparent;color:#fff}
 .tab-sep{width:1px;align-self:stretch;margin:4px 4px;background:var(--brd)}
 .tab-red:not(.active){color:var(--purple-tx)}
+.sec-conta{font-size:15px;color:var(--tx3);margin-right:auto}
+.sec-conta:empty{display:none}
 .tab-select-wrap{display:none}
 .tab-select{width:100%;font:inherit;font-size:17px;font-weight:600;padding:11px 40px 11px 14px;border:1px solid var(--brd2);border-radius:var(--rl);background:var(--sur) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%231a1917' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--tx);box-shadow:var(--sh);-webkit-appearance:none;appearance:none}
 .sec{display:none}.sec.active{display:block}
@@ -233,7 +235,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 <div class="topbar">
   <div class="tb-brand">
       <div class="brand-name">TeMA Journal</div>
-      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.181 &middot; 15/12/2026</span></div>
+      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.182 &middot; 15/12/2026</span></div>
   </div>
   <div class="tb-user" id="tbUser" style="display:none">
     <span class="tb-av" id="tbAv"></span>
@@ -273,11 +275,8 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   <button class="tab tab-red" data-tab="revisore" style="display:none"><span class="tab-lbl">CopyEditing</span></button>
 </div>
 <div class="sec" id="sec-gatekeeper">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
-    <div style="font-size:16px;font-weight:700">GateKeeper evaluation</div>
-    <span id="gkCount" style="font-size:20px;color:var(--tx2);font-family:sans-serif"></span>
-  </div>
   <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:10px;gap:8px">
+    <span id="gkCount" class="sec-conta"></span>
     <button class="btn btn-p" onclick="printTurnitin()">&#128438; Stampa / Salva PDF Report GateKeeper</button>
   </div>
   <div class="toolbar"><input class="srch" type="text" id="srchGk" placeholder="Cerca..."></div>
@@ -303,9 +302,6 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 <div class="sec" id="sec-editori"><div id="teamEl"></div></div>
 
 <div class="sec" id="sec-revisori">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:10px">
-    <div style="font-size:16px;font-weight:700">Revisori</div>
-  </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
     <input id="srchRev" class="srch" type="text" placeholder="Cerca revisore..." oninput="renderRevisori()">
     <select id="fRevStato" onchange="renderRevisori()" style="font-size:20px;padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)">
@@ -328,8 +324,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 </div>
 
 <div class="sec" id="sec-numeri">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
-    <div style="font-size:16px;font-weight:700">Sommario</div>
+  <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:1rem">
     <button class="btn" id="btnNuovoFasc">+ Nuovo fascicolo</button>
   </div>
   <div id="numeriEl"></div>
@@ -340,7 +335,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 </div>
 <div class="sec" id="sec-noteeditoriali">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:.6rem">
-    <div style="font-size:16px;font-weight:700">Note editoriali <span id="neStato" style="font-size:14px;font-weight:600;margin-left:8px"></span></div>
+    <div><span id="neStato" style="font-size:14px;font-weight:600"></span></div>
     <div id="neAzioni" style="display:flex;gap:8px">
       <button class="btn" id="neAnnulla" type="button" onclick="neAnnulla()" disabled>Annulla modifiche</button>
       <button class="btn btn-p" id="neSalva" type="button" onclick="neSalva()" disabled>Salva</button>
@@ -383,18 +378,14 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   <div id="verbalePreview"></div>
 </div>
 <div class="sec" id="sec-pubblicati">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
-    <div style="font-size:16px;font-weight:700">Articoli pubblicati</div>
-    <span id="pubCount" style="font-size:20px;color:var(--tx2);font-family:sans-serif"></span>
-  </div>
   <div class="toolbar">
     <input class="srch" type="text" id="srchPub" placeholder="Cerca...">
     <select id="fIssPub"></select>
+    <span id="pubCount" class="sec-conta"></span>
   </div>
   <div id="pubEl"></div>
 </div>
 <div class="sec" id="sec-rifiutati">
-  <div style="font-size:16px;font-weight:700;margin-bottom:1rem">Rifiutati</div>
 
   <div style="border:1px solid var(--brd);border-radius:var(--r);margin-bottom:8px;overflow:hidden">
     <div onclick="toggleAccordion('acc-ref')" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;cursor:pointer;background:var(--sur2);user-select:none">
@@ -440,10 +431,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 </div>
 
 <div class="sec" id="sec-tutti">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
-    <div style="font-size:22px;font-weight:700">Tutti gli articoli</div>
-    <span id="tuttiCount" style="font-size:20px;color:var(--tx)"></span>
-  </div>
+  <span id="tuttiCount" style="display:none"></span>
   <div class="toolbar">
     <input class="srch" type="text" id="srchTutti" placeholder="Cerca titolo, autore, ID...">
     <select id="fEdTutti"></select>
@@ -2221,8 +2209,7 @@ function renderGk() {
     });
 
     // ✅ RENDER LISTA
-    document.getElementById('gkCount').textContent =
-        f.length + ' articol' + (f.length === 1 ? 'o' : 'i');
+    _contaSeFiltro('gkCount', 'gatekeeper', f.length);
 
     document.getElementById('gkEl').innerHTML =
         f.length
@@ -2274,7 +2261,7 @@ function renderPub() {
     // Both groups sorted by ID descending
     return parseInt(b.id) - parseInt(a.id);
   });
-  document.getElementById('pubCount').textContent = f.length+' articol'+(f.length===1?'o':'i');
+  _contaSeFiltro('pubCount', 'pubblicati', f.length);
   document.getElementById('pubEl').innerHTML = f.length ? f.map(function(a){ return artCard(a, true, false); }).join('') :
     '<div style="text-align:center;padding:3rem;color:var(--tx2)">Nessun articolo pubblicato.</div>';
 }
@@ -4288,6 +4275,13 @@ function syncTabSelect() {
   });
   sel.innerHTML = html; if (attiva) sel.value = attiva;
 }
+// v.182: il numero sotto il menu compare solo se diverso da quello della scheda (ricerca o filtri attivi)
+function _contaSeFiltro(id, tab, n) {
+  var el = document.getElementById(id); if (!el) return;
+  var b = document.querySelector('.tab[data-tab="' + tab + '"] .tab-n');
+  if (b && b.textContent === '') updateTabCounts();
+  el.textContent = (b && String(n) === b.textContent) ? '' : (n + (n === 1 ? ' articolo trovato' : ' articoli trovati'));
+}
 function _tabConta(btn, n) { var e = btn.querySelector('.tab-n'); if (e) e.textContent = String(n); }   // v.180
 function updateTabCounts() {
   // GK evaluation: no editor, not Rifiutato, not Pubblicato, not step 19
@@ -4345,7 +4339,7 @@ function switchTab(name) {
   if (name==='numeri')        renderNumeri();
   if (name==='verbale')       { rebuildIssFilters(); loadDriveText(); renderVerbale(); }
     if (name==='noteeditoriali') neCarica();
-  if (name==='revisore') { var _rf = document.getElementById('revisoreFrame'); if (_rf && !_rf.getAttribute('src') && currentUser === 'RedazioneTeMA') _rf.setAttribute('src', 'revisore_TeMA.html?v=179'); }
+  if (name==='revisore') { var _rf = document.getElementById('revisoreFrame'); if (_rf && !_rf.getAttribute('src') && currentUser === 'RedazioneTeMA') _rf.setAttribute('src', 'revisore_TeMA.html?v=182'); }
   if (name==='pubblicati')    { rebuildIssFilters(); renderPub(); }
   if (name==='revisori')      renderRevisori();
     if (name==='rifiutati') { renderRifRef(); renderRifGk(); renderRifTur(); }
