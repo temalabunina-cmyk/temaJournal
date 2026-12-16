@@ -72,8 +72,8 @@ button[disabled]{opacity:.45;cursor:default}
   </div>
   <div id="impBox" class="imp" hidden>
     <div class="imp-t">Impagina nel template TeMA</div>
-    <p class="legend" style="margin:0 0 8px">Crea un nuovo .docx sul template 2026 a partire dal file degli autori: testata compilata con i dati dell'articolo del gestionale, titoli numerati, stili TeMA, figure e tabelle sistemate. Poi esegue i controlli qui sotto sul file impaginato.</p>
-    <div class="imp-r"><label for="impArt">Articolo</label><select id="impArt"><option value="">— nessuno (testata da completare a mano) —</option></select><button id="impGo" type="button">Impagina</button></div>
+    <p class="legend" style="margin:0 0 8px">Crea un nuovo .docx sul template 2026 a partire dal file degli autori: testata compilata con i dati presenti nel file (titolo, autori, affiliazioni, e-mail, ORCID, date, abstract, keywords) e con l'ID per il DOI; quello che manca resta evidenziato in giallo, titoli numerati, stili TeMA, figure e tabelle sistemate. Poi esegue i controlli qui sotto sul file impaginato.</p>
+    <div class="imp-r"><label for="impId">ID articolo (per il DOI)</label><input id="impId" inputmode="numeric" maxlength="6" placeholder="es. 13999" style="width:9em;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--brd2);border-radius:var(--r);background:var(--sur);color:var(--tx)"><button id="impGo" type="button">Impagina</button></div>
   </div>
   <div id="summary"></div>
   <div id="actions">
@@ -86,15 +86,15 @@ button[disabled]{opacity:.45;cursor:default}
   </div>
   <p id="pagnote" class="legend">Impaginazione: la pagina legge dove Word ha messo le interruzioni di pagina l'ultima volta che il file è stato salvato in Word (testata in prima pagina, titoli isolati, figure spinte alla pagina dopo). Per un controllo aggiornato, salva il file in Word con le revisioni in "Nessun markup" e ricaricalo.</p>
   <p class="legend">DOI: "Verifica DOI su Crossref" controlla le voci che hanno un DOI (anno, autori, volume, numero, pagine, titolo) e propone le correzioni da applicare come revisioni Word. Nella sezione "DOI della bibliografia" ogni voce ha il link al suo DOI per controllarlo con un clic.</p>
-  <p class="legend">Impaginazione e references con Copilot: "Copia prompt per Copilot (impaginazione e references)" copia le istruzioni della redazione (regole del format, regole APA TeMA e script per le revisioni Word), in più parti se sono lunghe: in <a href="https://m365.cloud.microsoft/chat" target="_blank" rel="noopener">Microsoft 365 Copilot Chat</a> allega il .docx alla prima parte, poi incolla le parti una alla volta (clicca di nuovo il pulsante per la successiva). Se nel menu "Articolo" è scelto un articolo del gestionale, il prompt contiene anche ID, DOI, numero, date, autori e affiliazioni. Copilot restituisce il link per scaricare <i>ID</i>_revisione_TeMA.docx con tutte le modifiche come revisioni Word. <a href="#" id="impTxt">Oppure scarica il prompt come file .txt</a> da allegare insieme al .docx.</p>
+  <p class="legend">Impaginazione e references con Copilot: "Copia prompt per Copilot (impaginazione e references)" copia le istruzioni della redazione (regole del format, regole APA TeMA e script per le revisioni Word), in più parti se sono lunghe: in <a href="https://m365.cloud.microsoft/chat" target="_blank" rel="noopener">Microsoft 365 Copilot Chat</a> allega il .docx alla prima parte, poi incolla le parti una alla volta (clicca di nuovo il pulsante per la successiva). Il prompt contiene l'ID dell'articolo (per il DOI); tutti gli altri dati Copilot li prende dal file. Copilot restituisce il link per scaricare <i>ID</i>_revisione_TeMA.docx con tutte le modifiche come revisioni Word. <a href="#" id="impTxt">Oppure scarica il prompt come file .txt</a> da allegare insieme al .docx.</p>
   <p class="legend">Coerenza dei contenuti: "Copia prompt per Copilot" copia una richiesta già pronta. In <a href="https://m365.cloud.microsoft/chat" target="_blank" rel="noopener">Microsoft 365 Copilot Chat</a> allega il .docx dell'articolo, incolla il prompt e invia: Copilot controlla abstract, obiettivi e conclusioni, numeri tra testo, tabelle e figure, acronimi, terminologia e pertinenza delle citazioni, e restituisce il Word con i commenti in inglese per gli autori (ognuno con la gravità all'inizio) e un report PDF sintetico in italiano per l'editor.</p>
   <p id="msg"></p>
   <div id="out"></div>
   <p class="legend">Le correzioni marcate <b>✓</b> diventano revisioni Word (autore "Revisore TeMA") da accettare o rifiutare. Le voci marcate <b style="color:var(--red)">!</b> vanno controllate a mano. Impaginazione, stili e formattazione non sono verificabili da qui.</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="impagina_TeMA.js?v=191"></script>
-<script src="prompt_impaginazione_TeMA.js?v=191"></script>
+<script src="impagina_TeMA.js?v=192"></script>
+<script src="prompt_impaginazione_TeMA.js?v=192"></script>
 <script>
 {
 const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -357,38 +357,23 @@ async function load(f,daImpagina){
   $('#msg').textContent='Analisi di '+f.name+'…';fname=f.name;
   try{zip=await JSZip.loadAsync(f);const s=await zip.file('word/document.xml').async('string');
     xml=new DOMParser().parseFromString(s,'application/xml');
-    origBuf=await f.arrayBuffer();if(!daImpagina){origAutore=origBuf;impNote=[];preparaImpagina(f.name,xml)}const pageItems=pageCheck(new DOMParser().parseFromString(s,'application/xml'));const items=(daImpagina?impNote:[]).concat(analyse(),pageItems,doiLinks());lastItems=items;render(items);
+    origBuf=await f.arrayBuffer();if(!daImpagina){origAutore=origBuf;impNote=[];preparaImpagina(f.name)}const pageItems=pageCheck(new DOMParser().parseFromString(s,'application/xml'));const items=(daImpagina?impNote:[]).concat(analyse(),pageItems,doiLinks());lastItems=items;render(items);
     zip.file('word/document.xml',new XMLSerializer().serializeToString(xml));
     outBlob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE'});
     $('#msg').textContent=f.name+': analisi completata.'}
   catch(e){console.error(e);$('#msg').textContent='Non riesco a leggere il file ('+e.message+').'}}
 
 /* ---------- impaginazione nel template (v.184) ---------- */
-function datiGestionale(){try{const d=window.parent&&window.parent!==window&&window.parent.__temaDati&&window.parent.__temaDati();return d||{articles:[],issues:[]}}catch(e){return {articles:[],issues:[]}}}
-function preparaImpagina(nome,doc){
+function preparaImpagina(nome){
   $('#impBox').hidden=!window.TeMAImpagina;
-  const d=datiGestionale(),sel=$('#impArt');
-  const arts=(d.articles||[]).filter(a=>a&&a.id&&a.status!=='Rifiutato').sort((a,b)=>(+b.id)-(+a.id));
-  sel.innerHTML='<option value="">— nessuno (testata da completare a mano) —</option>'+arts.map(a=>'<option value="'+esc(a.id)+'">#'+esc(a.id)+' '+esc(String(a.title||'').slice(0,70))+'</option>').join('');
-  // scelta automatica: ID nel nome del file, altrimenti titolo simile alla prima riga del documento
-  const idf=(nome.match(/\b(\d{5})\b/)||[])[1];let scelto=arts.find(a=>String(a.id)===idf);
-  if(!scelto){const p0=[...doc.getElementsByTagNameNS(W,'p')].map(ptext).map(t=>t.trim()).find(t=>t.length>15)||'';const n0=norm(p0);
-    let best=0;arts.forEach(a=>{const w=norm(a.title).split(' ').filter(x=>x.length>3);if(!w.length)return;const sc=w.filter(x=>n0.includes(x)).length/w.length;if(sc>best){best=sc;scelto=sc>.6?a:scelto}})}
-  sel.value=scelto?String(scelto.id):''}
-function metaArticolo(id){
-  const d=datiGestionale(),a=(d.articles||[]).find(x=>String(x.id)===String(id));if(!a)return {};
-  const iss=(d.issues||[]).find(i=>i.key===a.issue);
-  const anno=iss&&(+iss.year||+(String(iss.key).match(/(\d{4})/)||[])[1])||null;
-  const numero=iss&&(iss.num||(String(iss.key).match(/^(\d+)\//)||[])[1]);
-  const acc=(a.esitoFinale==='Accettato'&&a.dataEsitoFinale)||a.dataAccettazione2||a.dataAccettazione||'';
-  return {id:String(a.id),titolo:a.title||'',autori:String(a.authors||'').split(/\s*(?:;|,|\s&\s|\sand\s)\s*/).map(x=>x.trim()).filter(x=>x.length>2),
-    affiliazioni:String(a.affiliation||'').split(/\s*;\s*|\n+/).map(x=>x.trim()).filter(Boolean),ricevuto:a.dataSottomissione||'',accettato:acc,
-    anno:anno||null,numero:numero?String(+numero||numero):'',abstract:a.abstract||''}}
+  // v.192: niente più dati dalle schede del gestionale; solo l'ID, preso dal nome del file (modificabile)
+  $('#impId').value=(nome.match(/(?<!\d)(\d{5})(?!\d)/)||[])[1]||''}
+const idArticolo=()=>(($('#impId')&&$('#impId').value)||'').replace(/\D/g,'')||(fname.match(/(?<!\d)(\d{5})(?!\d)/)||[])[1]||'';
 $('#impGo').addEventListener('click',async()=>{
   if(!origAutore){progress('Carica prima il .docx degli autori.');return}
   const btn=$('#impGo');btn.disabled=true;btn.textContent='Impaginazione…';
-  try{const r=await fetch(window.TeMAImpagina.TEMPLATE+'?v=191');if(!r.ok)throw new Error('template non trovato ('+r.status+')');
-    const meta=metaArticolo($('#impArt').value);
+  try{const r=await fetch(window.TeMAImpagina.TEMPLATE+'?v=192');if(!r.ok)throw new Error('template non trovato ('+r.status+')');
+    const meta={id:idArticolo()};
     const out=await window.TeMAImpagina.impagina(origAutore,meta,await r.arrayBuffer());
     impNote=out.note.map(x=>Object.assign({},x,{sec:S.imp}));
     const nome=(meta.id||fname.replace(/\.docx$/i,''))+'_TeMA.docx';
@@ -412,15 +397,8 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(
 /* ---------- impaginazione e references: prompt per Copilot (v.191) ---------- */
 function promptImpaginazione(){
   const P=window.TeMAPromptImp;if(!P)return null;
-  const selId=$('#impArt')&&$('#impArt').value;const m=selId?metaArticolo(selId):{};
-  const id=m.id||(fname.match(/\d{5}/)||[])[0]||'';const out=(id||'articolo')+'_revisione_TeMA.docx';
-  const dt=d=>{if(!d)return '';const x=new Date(d);return isNaN(x)?d:x.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})};
-  const dati=m.id?['DATI UFFICIALI DELL\'ARTICOLO (dal gestionale della redazione: prevalgono sul file e servono per testata e How to cite):',
-    '- ID submission: '+m.id+' -> DOI: https://doi.org/10.6093/1970-9870/'+m.id,
-    m.anno?'- Fascicolo: TeMA '+(m.anno-2007)+(m.numero?' ('+m.numero+')':'')+' '+m.anno+' (volume = anno - 2007); pagine ancora da assegnare (xxx-xxx)':'- Fascicolo: non ancora assegnato',
-    m.ricevuto?'- Received: '+dt(m.ricevuto):'',m.accettato?'- Accepted: '+dt(m.accettato):'','- Available online: da assegnare',
-    m.titolo?'- Titolo: '+m.titolo:'',m.autori&&m.autori.length?'- Autori (nell\'ordine): '+m.autori.join(', '):'',
-    m.affiliazioni&&m.affiliazioni.length?'- Affiliazioni: '+m.affiliazioni.join(' | '):''].filter(Boolean).join('\n'):'DATI DELL\'ARTICOLO: nessun articolo del gestionale collegato; usa i dati del file e segnala quelli mancanti (DOI, volume, date).';
+  const id=idArticolo();const out=(id||'articolo')+'_revisione_TeMA.docx';
+  const dati=id?'DATI DELL\'ARTICOLO: ID submission '+id+' -> DOI https://doi.org/10.6093/1970-9870/'+id+'. Tutti gli altri dati (titolo, autori, affiliazioni, date) prendili dal file; volume, numero, pagine e date mancanti lasciali come segnaposto e segnalali.':'DATI DELL\'ARTICOLO: usa i dati del file e segnala quelli mancanti (ID/DOI, volume, numero, date).';
   const compito=[
 'Sei il revisore redazionale della rivista TeMA - Journal of Land Use, Mobility and Environment. Ti allego il file Word di un articolo'+(id?' (ID '+id+')':'')+', nel template TeMA o ancora nel formato degli autori.',
 'COMPITO: esegui la prima fase dell\'impaginazione (correzioni redazionali di testata, How to cite, titoli, testo, figure e tabelle, sezioni finali) e la verifica completa della bibliografia, applicando le REGOLE TeMA riportate più avanti, e restituiscimi un NUOVO file Word in cui TUTTE le modifiche sono REVISIONI WORD (Revisioni / Track changes, autore "Revisore TeMA") che la redazione accetterà o rifiuterà, più commenti in inglese per gli autori dove serve.',
@@ -450,7 +428,7 @@ function promptImpaginazione(){
   return {testo:blocchi.join('\n\n'),out,parti:parti.map((t,k)=>parti.length===1?t:'[PARTE '+(k+1)+' DI '+parti.length+']\n'+t+(k<parti.length-1?'\n\n[FINE PARTE '+(k+1)+' DI '+parti.length+'. Non fare ancora nulla: rispondi solo "Ricevuto, attendo la parte '+(k+2)+'".]':'\n\n[ULTIMA PARTE. Ora hai tutte le istruzioni: esegui il COMPITO descritto nella parte 1 sul file Word allegato.]'))}}
 let impCopParte=0,impCopKey='';
 $('#impCop').addEventListener('click',async()=>{const pr=promptImpaginazione();if(!pr){progress('Testi del prompt non caricati: ricarica la pagina.');return}
-  const key=fname+'|'+($('#impArt').value||'');if(key!==impCopKey){impCopKey=key;impCopParte=0}
+  const key=fname+'|'+idArticolo();if(key!==impCopKey){impCopKey=key;impCopParte=0}
   const k=impCopParte%pr.parti.length,n=pr.parti.length;
   try{await navigator.clipboard.writeText(pr.parti[k]);impCopParte=k+1;
     progress(n===1?'Prompt copiato: in Microsoft 365 Copilot Chat allega il .docx, incolla e invia.':

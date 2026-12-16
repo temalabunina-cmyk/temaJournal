@@ -1,7 +1,7 @@
 /* =====================================================================
    Impaginazione nel template TeMA (v.184)
    Dal .docx degli autori crea un nuovo .docx sul template ufficiale
-   Format_TeMA_paper_2026.docx: testata compilata con i dati del gestionale,
+   Format_TeMA_paper_2026.docx: testata compilata con i dati del file degli autori (+ ID per il DOI),
    titoli TITLE1/TITLE2 numerati, PARAGRAPH, elenchi PARAGRAPHINDENT,
    figure al massimo 15,3 cm e centrate, didascalie Caption1 sotto figure
    e tabelle, tabelle Table1/Table2 con i bordi TeMA, bibliografia,
@@ -400,6 +400,68 @@
   const RE_DID = /^\s*(fig(?:ure)?s?\.?|tab(?:le)?s?\.?)\s*(\d+)\s*[.:\-–—|]?\s*/i;
 
   /* ---------- funzione principale ---------- */
+  /* ---------- dati della testata letti dal file degli autori (v.192) ---------- */
+  const MESI_EN = { january: 0, february: 1, march: 2, april: 3, may: 4, june: 5, july: 6, august: 7, september: 8, october: 9, november: 10, december: 11 };
+  function dataDaTesto(t) {
+    let m = t.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\s*,?\s+(\d{4})/) ; let g, me, y;
+    if (m && MESI_EN[m[2].toLowerCase()] != null) { g = +m[1]; me = MESI_EN[m[2].toLowerCase()]; y = +m[3]; }
+    else { m = t.match(/([A-Za-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?\s*,?\s+(\d{4})/); if (m && MESI_EN[m[1].toLowerCase()] != null) { g = +m[2]; me = MESI_EN[m[1].toLowerCase()]; y = +m[3]; } }
+    if (!y) { m = t.match(/(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})/); if (m) { g = +m[1]; me = +m[2] - 1; y = +m[3]; } }
+    if (!y || g < 1 || g > 31) return '';
+    return y + '-' + String(me + 1).padStart(2, '0') + '-' + String(g).padStart(2, '0');
+  }
+  function testoSenzaApici(p) {                     // testo del paragrafo senza i run in apice (lettere/numeri di affiliazione)
+    let s = '';
+    desc(p, 'r').forEach(r => {
+      if (r.parentNode && (r.parentNode.localName === 'del' || r.parentNode.localName === 'moveFrom')) return;
+      const rp = kid(r, 'rPr', W), va = rp && kid(rp, 'vertAlign', W);
+      if (va && wv(va, 'val') === 'superscript') { s += ' '; return; }
+      for (const c of r.childNodes) { if (c.localName === 't') s += c.textContent; else if (c.localName === 'tab') s += ' '; }
+    });
+    return s.replace(/\s+/g, ' ').trim();
+  }
+  const RE_AFF = /universit|department|dipartiment|institut|school|faculty|facolt|politecnic|college|cent(?:er|re)|laborator|academy|ministry|agency|council|research|foundation|hospital|\bCNR\b|\bInc\b|\bLtd\b/i;
+  function sembraNomi(t) {
+    if (/\d{3,}|@|https?:|universit|department|institut|abstract|keywords?/i.test(t) || t.length > 400) return false;
+    const pz = t.split(/\s*(?:,|;|&|\band\b|\be\b)\s*/).map(x => x.trim()).filter(Boolean);
+    return pz.length > 0 && pz.every(x => { const w = x.split(' '); return w.length >= 2 && w.length <= 5 && w.every(y => /^[A-ZÀ-ÝĀ-ſ][\p{L}'’.\-]*$/u.test(y) || /^(de|da|di|del|della|van|von|der|la|le|dos|du|el|al|bin)$/i.test(y)); });
+  }
+  function pulisciNome(n) { return n.replace(/[\d*†‡§¹²³⁴⁵⁶⁷⁸⁹⁰]+/g, '').replace(/\s+[a-z]$/, '').replace(/\s+/g, ' ').trim(); }
+  function datiDalFile(righe) {
+    const r = { autori: [], affiliazioni: [], email: [], orcid: [], ricevuto: '', accettato: '', usate: new Set() };
+    let ultima = -1;
+    righe.forEach(x => {
+      const grezzo = x.t, t = x.e ? testoSenzaApici(x.e) : grezzo, stile = (x.stile || '').toLowerCase();
+      if (/^received\b/i.test(t) || /\baccepted\b/i.test(t) && /\b(19|20)\d\d\b/.test(t)) {
+        const mr = t.match(/received[:\s]+([^,;]+?\d{4})/i), ma = t.match(/accepted[:\s]+([^,;]+?\d{4})/i);
+        if (mr) r.ricevuto = dataDaTesto(mr[1]) || r.ricevuto; if (ma) r.accettato = dataDaTesto(ma[1]) || r.accettato;
+        r.usate.add(grezzo); return;
+      }
+      if (/corresponding author/i.test(t) && !/@/.test(t)) { r.usate.add(grezzo); return; }
+      const mv = t.match(/^TeMA\s+(\d{1,2})\s*\((\d{4})\)/); if (mv) { r.numero = mv[1]; r.anno = +mv[2]; r.usate.add(grezzo); return; }
+      const md = t.match(/10\.609[23]\/1970-9870\/(\d{4,6})/); if (md) { r.id = md[1]; r.usate.add(grezzo); return; }
+      const em = t.match(/[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+/g), oc = t.match(/\d{4}-\d{4}-\d{4}-\d{3}[\dX]/g);
+      if ((em || oc) && t.replace(/e-?mail|orcid|https?:\/\/orcid\.org\/|[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+|\d{4}-\d{4}-\d{4}-\d{3}[\dX]|[:;,()\s*]/gi, '').length < 3) {
+        const k = Math.max(ultima, 0);
+        if (em) r.email[k] = r.email[k] || em[0].toLowerCase();
+        if (oc) r.orcid[k] = r.orcid[k] || oc[0];
+        r.usate.add(grezzo); return;
+      }
+      if (!r.autori.length && (/author ?name/.test(stile) || (!x.inTab && sembraNomi(pulisciNome(t))))) {
+        r.autori = t.split(/\s*(?:,|;|&|\band\b)\s*/).map(pulisciNome).filter(n => n.split(' ').length >= 2);
+        r.usate.add(grezzo); return;
+      }
+      if (/affiliation/.test(stile) || (!x.inTab && r.autori.length && RE_AFF.test(t))) {
+        let a = t.replace(/^\s*(?:[a-z]|\d+|[*†‡§])[\s.)]+(?=[A-Z])/, '').replace(/\s*(?:e-?mail|orcid)\b.*$/i, '').replace(/[,;\s]+$/, '').trim();
+        if (em) { const k = r.affiliazioni.length; r.email[k] = em[0].toLowerCase(); }
+        if (oc) { const k = r.affiliazioni.length; r.orcid[k] = oc[0]; }
+        if (a.length > 3) { r.affiliazioni.push(a); ultima = r.affiliazioni.length - 1; }
+        r.usate.add(grezzo); return;
+      }
+    });
+    return r;
+  }
+
   async function impagina(bufAutore, meta, templateBuf) {
     const note = [];
     const nota = (kind, text, ctx) => note.push({ sec: 'Impaginazione nel template', kind, text, ctx });
@@ -441,6 +503,7 @@
       desc(x.e, 'p').forEach(p => { const t = paraText(p).trim(); if (!t) return; const pPr = kid(p, 'pPr', W); const st = infoStile(stili, wv(pPr && kid(pPr, 'pStyle', W), 'val')); fronte.push({ tipo: 'p', e: p, t, liv: /paper ?title/.test(st.nome) ? -1 : 0, stile: st.nome, inTab: true }); });
     });
     let titoloDoc = '', abstract = [], keywords = '', avanzi = [], modo = '';
+    const infoFronte = [];
     fronte.forEach((x, i) => {
       const t = x.t;
       const mk = t.match(/^(?:keywords?|key words|index terms)\s*[:.\-–—]?\s*(.*)$/i);
@@ -451,10 +514,18 @@
       if (modo === 'abs') { if (/^how to cite/i.test(t)) { modo = 'fine'; return; } abstract.push(t); return; }
       if (modo === 'fine') return;
       if (!titoloDoc && (x.liv === -1 || (i === 0 && !x.inTab)) && !x.img) { titoloDoc = t; return; }
+      infoFronte.push(x);
       if (x.inTab) return;                      // righe della vecchia testata: sostituite dalla nuova
       avanzi.push(t);
     });
-    if (avanzi.length) nota('warn', 'Righe del frontespizio non usate (autori, affiliazioni, note): controllarle e, se servono, copiarle a mano', avanzi.join(' · ').slice(0, 400));
+    /* v.192: autori, affiliazioni, e-mail, ORCID e date presi dal file (non più dalle schede del gestionale) */
+    const daFile = datiDalFile(infoFronte);
+    meta = Object.assign({}, meta);
+    ['autori', 'affiliazioni', 'email', 'orcid'].forEach(k => { if (!(meta[k] || []).length && daFile[k].length) meta[k] = daFile[k]; });
+    ['ricevuto', 'accettato', 'numero', 'anno', 'id'].forEach(k => { if (!meta[k] && daFile[k]) meta[k] = daFile[k]; });
+    avanzi = avanzi.filter(t => !daFile.usate.has(t));
+    if (daFile.autori.length) nota('fix', 'Dal file: ' + daFile.autori.length + (daFile.autori.length === 1 ? ' autore' : ' autori') + (daFile.affiliazioni.length ? ', ' + daFile.affiliazioni.length + (daFile.affiliazioni.length === 1 ? ' affiliazione' : ' affiliazioni') : '') + (daFile.email.filter(Boolean).length ? ', e-mail' : '') + (daFile.orcid.filter(Boolean).length ? ', ORCID' : '') + ' — controllare lettere e corrispondente nella testata', daFile.autori.join(', '));
+    if (avanzi.length) nota('warn', 'Righe del frontespizio non usate (note, ringraziamenti…): controllarle e, se servono, copiarle a mano', avanzi.join(' · ').slice(0, 400));
 
     /* --- corpo --- */
     const blocchi = { main: [], decl: [], refs: [], img: [], prof: [] };
@@ -646,7 +717,7 @@
       if (cambiato) zT.file(f, ser(d));
     }
     if (chi && titolo) nota('fix', 'Intestazione delle pagine: "' + chi + ' - ' + titolo + '"' + (autori.length > 2 ? ' (più di due autori: primo autore + et al.)' : '') + ' — controllare che stia su una riga');
-    else nota('warn', 'Intestazione delle pagine: ' + (!chi ? 'autori' : 'titolo') + ' non disponibili, lasciato il segnaposto evidenziato (collegare l\'articolo del gestionale)');
+    else nota('warn', 'Intestazione delle pagine: ' + (!chi ? 'autori' : 'titolo') + ' non disponibili, lasciato il segnaposto evidenziato (da completare a mano)');
     if (vol) nota('fix', 'Piè di pagina: "TeMA - Journal of Land Use Mobility and Environment ' + vol + '"');
   }
 
@@ -670,7 +741,7 @@
     const data = (lab, iso) => { const d = dataParti(iso); return d ? [T(lab + d.g), T(ordinale(d.g), { sup: true }), T(' ' + d.m + ' ' + d.y)] : [T(lab), T('xx', { hl: true }), T('th', { sup: true, hl: true }), T(' Month YEAR', { hl: true })]; };
     c4.appendChild(P([].concat(data('Received ', meta.ricevuto), [T(', ')], data('Accepted ', meta.accettato), [T(', ')], data('Available online ', null)), [el('spacing', { after: '100' })]));
     if (!meta.ricevuto) nota('warn', 'Data di ricevimento non disponibile: da completare nella testata');
-    if (!meta.accettato) nota('warn', 'Data di accettazione non disponibile (esito finale non registrato): da completare nella testata');
+    if (!meta.accettato) nota('warn', 'Data di accettazione non trovata nel file: da completare nella testata');
     // 5. licenza: URL senza index.php
     desc(cella(5), 't').forEach(t => { t.textContent = t.textContent.replace('index.php/', ''); });
     // 6. titolo
@@ -693,9 +764,9 @@
       runsAut.push(run((lettAut[k] || 'a') + (k === 0 ? '*' : ''), { sup: true }));
     });
     c7.appendChild(para('Authorname', runsAut));
-    if (!autori.length) nota('warn', 'Autori non disponibili: collegare l\'articolo del gestionale');
+    if (!autori.length) nota('warn', 'Autori non trovati nel file: da completare nella testata');
     if (affs.length > 1 && affs.length !== autori.length) nota('warn', 'Numero di affiliazioni (' + affs.length + ') diverso dal numero di autori (' + autori.length + '): controllare le lettere nella testata');
-    nota('warn', 'Testata: autore corrispondente (*) messo sul primo autore; e-mail e ORCID da completare (evidenziati in giallo)');
+    nota('warn', 'Testata: autore corrispondente (*) messo sul primo autore; e-mail e ORCID mancanti evidenziati in giallo');
     // 9-10. affiliazioni: due per riga
     const modello = righe[9];
     const elencoAff = affs.length ? affs : ['School/Department, University, City, Country'];
@@ -708,8 +779,9 @@
         if (!a) { tc.appendChild(para('Affiliation', [])); return; }
         const L = lettere[k + ci];
         tc.appendChild(para('Affiliation', [run(L, { sup: true }), run(' ' + a.replace(/\s+/g, ' ').trim(), { hl: !affs.length })]));
-        tc.appendChild(para('Affiliation', [run('e-mail: '), run('xxxxx@xxxxxxxx', { hl: true })]));
-        tc.appendChild(para('Affiliation', [run('ORCID: https://orcid.org/'), run('xxxx-xxxx-xxxx-xxxx', { hl: true })]));
+        const em = (meta.email || [])[k + ci], oc = (meta.orcid || [])[k + ci];
+        tc.appendChild(para('Affiliation', [run('e-mail: '), run(em || 'xxxxx@xxxxxxxx', { hl: !em })]));
+        tc.appendChild(para('Affiliation', [run('ORCID: https://orcid.org/'), run(oc || 'xxxx-xxxx-xxxx-xxxx', { hl: !oc })]));
         if (k + ci === 0) tc.appendChild(para('Affiliation', [run('* Corresponding author')]));
       });
       nuoveRighe.push(tr);
