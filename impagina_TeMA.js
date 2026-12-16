@@ -1,5 +1,5 @@
 /* =====================================================================
-   Impaginazione nel template TeMA (v.184)
+   Impaginazione nel template TeMA (v.184; dalla v.193 si usa impaginaSulFile: modifiche in revisione sul file caricato)
    Dal .docx degli autori crea un nuovo .docx sul template ufficiale
    Format_TeMA_paper_2026.docx: testata compilata con i dati del file degli autori (+ ID per il DOI),
    titoli TITLE1/TITLE2 numerati, PARAGRAPH, elenchi PARAGRAPHINDENT,
@@ -817,5 +817,397 @@
     nota('fix', 'Testata compilata: ' + [id ? 'DOI' : '', meta.ricevuto ? 'data di ricevimento' : '', meta.accettato ? 'data di accettazione' : '', meta.numero ? 'numero del fascicolo' : '', autori.length ? 'autori' : '', affs.length ? 'affiliazioni' : '', abs ? 'abstract' : '', kw.length ? 'keywords' : '', 'How to cite'].filter(Boolean).join(', ') + '; pagine e data di pubblicazione evidenziate in giallo');
   }
 
-  window.TeMAImpagina = { impagina, TEMPLATE };
+  /* =====================================================================
+     v.193 — Impaginazione SUL FILE caricato (niente nuovo file):
+     ogni modifica è una revisione Word (testo: w:ins/w:del; stili e
+     formattazione: w:pPrChange / w:rPrChange / w:tblPrChange / w:tcPrChange).
+     ===================================================================== */
+  const AUT = 'Revisore TeMA';
+  const ORDINE_PPR = ['pStyle', 'keepNext', 'keepLines', 'pageBreakBefore', 'framePr', 'widowControl', 'numPr', 'suppressLineNumbers', 'pBdr', 'shd', 'tabs', 'suppressAutoHyphens', 'kinsoku', 'wordWrap', 'overflowPunct', 'topLinePunct', 'autoSpaceDE', 'autoSpaceDN', 'bidi', 'adjustRightInd', 'snapToGrid', 'spacing', 'ind', 'contextualSpacing', 'mirrorIndents', 'suppressOverlap', 'jc', 'textDirection', 'textAlignment', 'textboxTightWrap', 'outlineLvl', 'divId', 'cnfStyle', 'rPr', 'sectPr', 'pPrChange'];
+  const STILI_TEMA = ['TITLE1', 'TITLE2', 'PARAGRAPH', 'PARAGRAPHINDENT', 'Caption1', 'Table1', 'Table2', 'NOTES', 'HEADING', 'Abstract', 'Abstracttitle', 'Papertitle', 'Papersubtitle', 'Authorname', 'Affiliation', 'TABLE', 'REFERENCETITLE'];
+  function revisioni() {
+    let id = 70000 + Math.floor(Math.random() * 1000);
+    const data = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    const segno = tag => el(tag, { id: String(++id), author: AUT, date: data });
+    const testoRun = r => { let s = ''; for (const c of r.childNodes) { if (c.namespaceURI !== W) continue; if (c.localName === 't') s += c.textContent; else if (c.localName === 'tab') s += '\t'; } return s; };
+    const runsVisibili = p => desc(p, 'r').filter(r => !inDel(r) && !desc(r, 'fldChar').length && !desc(r, 'instrText').length && !(r.parentNode && r.parentNode.localName === 'rPr'));
+    // un run con più t/tab → un run per pezzo (stessa formattazione)
+    function normalizza(r) {
+      const pezzi = [...r.childNodes].filter(c => c.namespaceURI === W && (c.localName === 't' || c.localName === 'tab'));
+      if (pezzi.length <= 1) return [r];
+      const rPr = kid(r, 'rPr', W), out = [];
+      pezzi.forEach(pz => { const n = el('r'); if (rPr) n.appendChild(rPr.cloneNode(true)); n.appendChild(pz.cloneNode(true)); r.parentNode.insertBefore(n, r); out.push(n); });
+      // altri figli (es. footnoteReference, drawing) restano nel run originale, svuotato del testo
+      pezzi.forEach(pz => r.removeChild(pz));
+      if (![...r.childNodes].some(c => c.nodeType === 1 && c.localName !== 'rPr')) r.parentNode.removeChild(r);
+      return out;
+    }
+    function nuovoRun(modello, testo) {
+      const r = el('r'); const rp = modello && kid(modello, 'rPr', W);
+      if (rp) { const c = rp.cloneNode(true); kids(c, 'rPrChange', W).forEach(x => c.removeChild(x)); r.appendChild(c); }
+      String(testo).split('\t').forEach((pz, i) => { if (i) r.appendChild(el('tab')); if (pz) { const t = el('t'); t.setAttribute('xml:space', 'preserve'); t.textContent = pz; r.appendChild(t); } });
+      return r;
+    }
+    function cancellaRun(r) {
+      const d = segno('del'); r.parentNode.insertBefore(d, r); d.appendChild(r);
+      desc(r, 't').forEach(t => { const dt = el('delText'); dt.setAttribute('xml:space', 'preserve'); dt.textContent = t.textContent; t.parentNode.replaceChild(dt, t); });
+      return d;
+    }
+    // sostituisce il testo visibile del paragrafo con `nuovo`, cambiando solo la parte diversa
+    function cambiaTesto(p, nuovo) {
+      let runs = []; runsVisibili(p).forEach(r => { runs = runs.concat(normalizza(r)); });
+      runs = runs.filter(r => r.parentNode);
+      const testi = runs.map(testoRun), vecchio = testi.join('');
+      if (vecchio === nuovo) return false;
+      let a = 0; while (a < vecchio.length && a < nuovo.length && vecchio[a] === nuovo[a]) a++;
+      let b = 0; while (b < vecchio.length - a && b < nuovo.length - a && vecchio[vecchio.length - 1 - b] === nuovo[nuovo.length - 1 - b]) b++;
+      const fine = vecchio.length - b, ins = nuovo.slice(a, nuovo.length - b);
+      // spezza i run ai bordi [a, fine)
+      let pos = 0; const coinvolti = []; let prima = null;
+      runs.forEach((r, k) => {
+        const t = testi[k], s = pos, e = pos + t.length; pos = e;
+        if (!t) return;
+        if (e <= a) { prima = r; return; }
+        if (s >= fine) return;
+        let rr = r, ss = s;
+        if (ss < a) { const x = nuovoRun(rr, t.slice(0, a - ss)), y = nuovoRun(rr, t.slice(a - ss)); rr.parentNode.insertBefore(x, rr); rr.parentNode.insertBefore(y, rr); rr.parentNode.removeChild(rr); prima = x; rr = y; ss = a; }
+        const tt = testoRun(rr);
+        if (ss + tt.length > fine) { const x = nuovoRun(rr, tt.slice(0, fine - ss)), y = nuovoRun(rr, tt.slice(fine - ss)); rr.parentNode.insertBefore(x, rr); rr.parentNode.insertBefore(y, rr); rr.parentNode.removeChild(rr); rr = x; }
+        coinvolti.push(rr);
+      });
+      let dove = null;
+      coinvolti.forEach(r => { dove = cancellaRun(r); });
+      if (ins) {
+        const modello = coinvolti[0] || prima || runs[0] || null;
+        const w = segno('ins'); w.appendChild(nuovoRun(modello, ins));
+        if (dove) dove.parentNode.insertBefore(w, dove.nextSibling);
+        else if (prima) prima.parentNode.insertBefore(w, prima.nextSibling);
+        else { const pPr = kid(p, 'pPr', W); p.insertBefore(w, pPr ? pPr.nextSibling : p.firstChild); }
+      }
+      return true;
+    }
+    // modifica le proprietà del paragrafo registrando quelle vecchie (w:pPrChange)
+    function cambiaPPr(p, fn) {
+      let pPr = kid(p, 'pPr', W); if (!pPr) { pPr = el('pPr'); p.insertBefore(pPr, p.firstChild); }
+      const prima = ser(pPr);
+      const vecchio = pPr.cloneNode(true); ['rPr', 'sectPr', 'pPrChange'].forEach(n => kids(vecchio, n, W).forEach(x => vecchio.removeChild(x)));
+      fn(pPr);
+      ordina(pPr, ORDINE_PPR);
+      if (ser(pPr) === prima) return false;
+      if (!kid(pPr, 'pPrChange', W)) { const ch = segno('pPrChange'); ch.appendChild(vecchio); pPr.appendChild(ch); ordina(pPr, ORDINE_PPR); }
+      return true;
+    }
+    function cambiaRPr(r, fn) {
+      let rPr = kid(r, 'rPr', W); const c = !!rPr; if (!rPr) { rPr = el('rPr'); r.insertBefore(rPr, r.firstChild); }
+      const prima = ser(rPr);
+      const vecchio = rPr.cloneNode(true); kids(vecchio, 'rPrChange', W).forEach(x => vecchio.removeChild(x));
+      fn(rPr); ordina(rPr, ORDINE_RPR);
+      if (ser(rPr) === prima) { if (!c && !rPr.childNodes.length) r.removeChild(rPr); return false; }
+      if (!kid(rPr, 'rPrChange', W)) { const ch = segno('rPrChange'); ch.appendChild(vecchio); rPr.appendChild(ch); }
+      return true;
+    }
+    function cambiaProp(cont, nome, fn, ordine) {             // tblPr / trPr / tcPr
+      let pr = kid(cont, nome, W); if (!pr) { pr = el(nome); cont.insertBefore(pr, cont.firstChild); }
+      const prima = ser(pr);
+      const vecchio = pr.cloneNode(true); kids(vecchio, nome + 'Change', W).forEach(x => vecchio.removeChild(x));
+      fn(pr); ordina(pr, ordine.concat([nome + 'Change']));
+      if (ser(pr) === prima) return false;
+      if (!kid(pr, nome + 'Change', W)) { const ch = segno(nome + 'Change'); ch.appendChild(vecchio); pr.appendChild(ch); }
+      return true;
+    }
+    function cancellaParagrafo(p) {
+      runsVisibili(p).forEach(cancellaRun);
+      let pPr = kid(p, 'pPr', W); if (!pPr) { pPr = el('pPr'); p.insertBefore(pPr, p.firstChild); }
+      let rPr = kid(pPr, 'rPr', W); if (!rPr) { rPr = el('rPr'); pPr.appendChild(rPr); }
+      if (!kid(rPr, 'del', W)) rPr.insertBefore(segno('del'), rPr.firstChild);
+      ordina(pPr, ORDINE_PPR);
+    }
+    function nuovoParagrafo(stile, testo, extra, modello) {
+      const pPr = el('pPr', {}, [stile ? el('pStyle', { val: stile }) : null].concat(extra || []));
+      const rPr = el('rPr'); rPr.appendChild(segno('ins')); pPr.appendChild(rPr); ordina(pPr, ORDINE_PPR);
+      const p = el('p', {}, [pPr]);
+      if (testo) { const w = segno('ins'); w.appendChild(nuovoRun(modello || null, testo)); p.appendChild(w); }
+      return p;
+    }
+    return { cambiaTesto, cambiaPPr, cambiaRPr, cambiaProp, cancellaParagrafo, nuovoParagrafo, runsVisibili, cancellaRun, segno };
+  }
+
+  // stili TeMA mancanti nel file: copiati dal template (con gli stili da cui dipendono)
+  function aggiungiStili(stylesA, stylesT) {
+    const ids = new Set([...stylesA.getElementsByTagNameNS(W, 'style')].map(s => wv(s, 'styleId')));
+    const tT = {}; [...stylesT.getElementsByTagNameNS(W, 'style')].forEach(s => { tT[wv(s, 'styleId')] = s; });
+    const aggiunti = [];
+    const aggiungi = id => {
+      if (!id || ids.has(id) || !tT[id]) return;
+      ids.add(id); const s = tT[id];
+      ['basedOn', 'link', 'next'].forEach(n => aggiungi(wv(kid(s, n, W), 'val')));
+      stylesA.documentElement.appendChild(stylesA.importNode(s, true)); aggiunti.push(id);
+    };
+    STILI_TEMA.forEach(aggiungi);
+    return aggiunti;
+  }
+
+  const RPR_VIA = ['rFonts', 'sz', 'szCs', 'color', 'shd', 'kern', 'spacing', 'w', 'position', 'effect', 'bdr', 'caps', 'smallCaps', 'rStyle'];
+  async function impaginaSulFile(buf, meta, templateBuf) {
+    const note = [];
+    const nota = (kind, text, ctx) => note.push({ sec: 'Impaginazione nel template', kind, text, ctx });
+    const z = await JSZip.loadAsync(buf);
+    const doc = parse(await z.file('word/document.xml').async('string'));
+    OUT = doc;
+    const Rv = revisioni();
+    const conta = { stili: 0, testo: 0, fmt: 0, did: 0, spostate: 0, vuoti: 0, tab: 0, img: 0, ridotte: 0 };
+    // stili
+    if (templateBuf && z.file('word/styles.xml')) {
+      const zT = await JSZip.loadAsync(templateBuf);
+      const sA = parse(await z.file('word/styles.xml').async('string')), sT = parse(await zT.file('word/styles.xml').async('string'));
+      const agg = aggiungiStili(sA, sT);
+      if (agg.length) { z.file('word/styles.xml', ser(sA)); nota('warn', 'Il file non aveva gli stili TeMA: aggiunti dal template (' + agg.join(', ') + '). Meglio partire dal template Format_TeMA_paper_2026.docx'); }
+    }
+    const stili = stiliAutore(z.file('word/styles.xml') ? await z.file('word/styles.xml').async('string') : '');
+    const liste = tipoLista(z.file('word/numbering.xml') ? await z.file('word/numbering.xml').async('string') : '');
+    const idStile = p => { const pPr = kid(p, 'pPr', W); return wv(pPr && kid(pPr, 'pStyle', W), 'val'); };
+    const body = doc.getElementsByTagNameNS(W, 'body')[0];
+    // elementi di primo livello (anche dentro sdt)
+    const elem = [];
+    const apri = n => { for (const c of n.childNodes) { if (c.nodeType !== 1 || c.namespaceURI !== W) continue; if (c.localName === 'sdt') { const sc = kid(c, 'sdtContent', W); if (sc) apri(sc); continue; } if (c.localName === 'p' || c.localName === 'tbl') elem.push(c); } };
+    apri(body);
+    // testata: la tabella con il titolo (Papertitle) o con "How to cite"
+    let inizio = elem.findIndex(e => e.localName === 'tbl' && (desc(e, 'pStyle').some(s => wv(s, 'val') === 'Papertitle') || /how to cite/i.test(paraText(e))));
+    if (inizio >= 0) {
+      // DOI della testata e del How to cite con l'ID dell'articolo (in revisione)
+      if (meta.id) desc(elem[inizio], 'p').forEach(p => { const t = paraText(p); const nt = t.replace(/(10\.6093\/1970-9870\/)([^\s,;]*)/g, (m0, a, b) => a + meta.id + (/[.]$/.test(b) ? '.' : '')); if (nt !== t && Rv.cambiaTesto(p, nt)) nota('fix', 'DOI con l\'ID ' + meta.id + ' (in revisione)', nt.match(/10\.6093\/1970-9870\/\d+/)[0]); });
+      inizio++;
+    } else {
+      nota('warn', 'Testata TeMA non trovata: il file non sembra costruito sul template. La testata va inserita a mano (copiandola da Format_TeMA_paper_2026.docx); il resto è stato sistemato');
+      inizio = elem.findIndex(e => e.localName === 'p' && livelloTitolo(e, stili, paraText(e)) === 1 && !/^(abstract|keywords?)\b/i.test(paraText(e).trim()));
+      if (inizio < 0) inizio = 0;
+    }
+    const info = elem.slice(inizio).map(e => {
+      if (e.localName === 'tbl') return { e, tipo: 'tbl' };
+      const pPr = kid(e, 'pPr', W), numPr = pPr && kid(pPr, 'numPr', W);
+      const st = infoStile(stili, idStile(e)), testo = paraText(e);
+      return { e, tipo: 'p', t: testo.trim(), testo, liv: /^(TITLE1|TITLE2)$/.test(idStile(e)) ? (idStile(e) === 'TITLE1' ? 1 : 2) : livelloTitolo(e, stili, testo), img: hasDrawing(e), math: hasMath(e), numId: numPr ? wv(kid(numPr, 'numId', W), 'val') : (st.lista ? 'stile' : null), stile: idStile(e) };
+    });
+    const pulisciPPr = (pPr, stile, tieni) => {
+      [...pPr.childNodes].forEach(c => { if (c.nodeType === 1 && !['rPr', 'sectPr', 'pPrChange'].concat(tieni || []).includes(c.localName)) pPr.removeChild(c); });
+      if (stile) pPr.insertBefore(el('pStyle', { val: stile }), pPr.firstChild);
+    };
+    const imposta = (p, stile, extra, tieni) => {
+      const giusto = stile && idStile(p) === stile;            // stile già corretto: si toglie solo ciò che disturba
+      if (Rv.cambiaPPr(p, pPr => {
+        if (giusto) {
+          ['numPr', 'outlineLvl', 'pageBreakBefore'].forEach(n => kids(pPr, n, W).forEach(c => pPr.removeChild(c)));
+          (extra || []).forEach(x => { kids(pPr, x.localName, W).forEach(c => pPr.removeChild(c)); pPr.appendChild(x); });
+        } else { pulisciPPr(pPr, stile, tieni); (extra || []).forEach(x => pPr.appendChild(x)); }
+      })) conta.stili++;
+    };
+    const pulisciRuns = (p, piccolo) => {
+      Rv.runsVisibili(p).forEach(r => {
+        if (Rv.cambiaRPr(r, rPr => {
+          [...rPr.childNodes].forEach(c => {
+            if (c.nodeType !== 1 || !RPR_VIA.includes(c.localName)) return;
+            const ln = c.localName, v = wv(c, 'val');
+            if (ln === 'rStyle' && /footnote|nota|Rimando/i.test(v)) return;
+            if (ln === 'rFonts' && /tahoma/i.test(wv(c, 'ascii') || wv(c, 'hAnsi'))) return;      // Tahoma è il carattere TeMA
+            if ((ln === 'sz' || ln === 'szCs') && v === (piccolo ? '16' : '18')) return;
+            if (ln === 'color' && /^(auto|000000|0D0D0D)$/i.test(v)) return;
+            if (ln === 'shd' && /^(auto|FFFFFF)$/i.test(wv(c, 'fill'))) return;
+            rPr.removeChild(c);
+          });
+          if (piccolo) { if (!kid(rPr, 'rFonts', W)) rPr.appendChild(TAHOMA()); if (!kid(rPr, 'sz', W)) rPr.appendChild(el('sz', { val: '16' })); if (!kid(rPr, 'szCs', W)) rPr.appendChild(el('szCs', { val: '16' })); }
+        })) conta.fmt++;
+      });
+    };
+    const testo = (p, t) => { if (Rv.cambiaTesto(p, t)) conta.testo++; };
+    let dove = 'main', n1 = 0, n2 = 0, gruppo = [], numLista = {}, fonti = [], titoloImg = null, ultimoImgSrc = null;
+    const chiudiLista = () => { gruppo.forEach((x, k) => { const t = x.e ? paraText(x.e) : ''; const fin = k === gruppo.length - 1 ? '.' : ';'; const nt = t.replace(/[\s;:,.]*$/, '') + fin; if (t.trim() && nt !== t) testo(x.e, nt); }); gruppo = []; };
+    const succ = i => { for (let j = i + 1; j < info.length; j++) { const y = info[j]; if (y.tipo === 'tbl' || y.img || y.t) return { y, j }; } return null; };
+    const prec = i => { for (let j = i - 1; j >= 0; j--) { const y = info[j]; if (y.tipo === 'tbl' || y.img || y.t) return { y, j }; } return null; };
+    const spostate = new Set();
+    info.forEach((x, i) => {
+      if (spostate.has(x.e)) return;
+      if (x.tipo === 'tbl') { chiudiLista(); tabellaSulFile(x.e, Rv, conta); return; }
+      // interruzioni di pagina manuali: via
+      desc(x.e, 'br').filter(b => wv(b, 'type') === 'page' && !inDel(b)).forEach(b => { const r = b.parentNode; if (r.localName === 'r' && !paraText(r).trim()) { Rv.cancellaRun(r); conta.testo++; } });
+      if (!x.t && !x.img && !x.math) {                         // paragrafi vuoti
+        const a = prec(i), b = succ(i);
+        const vuotoDopoTitolo = a && a.y.tipo === 'p' && a.y.liv > 0 && a.j === i - 1;
+        const traTesto = a && b && a.y.tipo === 'p' && b.y.tipo === 'p' && !a.y.liv && !b.y.liv && !a.y.img && !b.y.img && !RE_DID.test(b.y.t) && !RE_DID.test(a.y.t) && (a.y.stile || '') === (b.y.stile || '');
+        const dopoDid = a && a.y.tipo === 'p' && RE_DID.test(a.y.t) && a.j === i - 1;
+        if (dopoDid) { imposta(x.e, 'Caption1'); return; }
+        if ((vuotoDopoTitolo || traTesto) && !desc(x.e, 'sectPr').length) { Rv.cancellaParagrafo(x.e); conta.vuoti++; }
+        return;
+      }
+      const eDid = RE_DID.test(x.t) && x.t.length < 600 && !x.img && !/^TITLE/.test(x.stile || '');
+      if (!eDid && (x.liv > 0 || x.liv === -1)) {               // titoli
+        chiudiLista();
+        const sp = speciale(x.t);
+        if (sp && sp.k !== 'app') {
+          dove = sp.k === 'refs' ? 'refs' : sp.k === 'img' ? 'img' : sp.k === 'prof' ? 'prof' : 'decl';
+          if (dove === 'img') titoloImg = x.e;
+          imposta(x.e, 'TITLE1'); pulisciRuns(x.e); testo(x.e, sp.nome); return;
+        }
+        if (dove !== 'main') dove = 'main';
+        const pulito = sentenceCase(x.t.replace(/^\s*(\d+(\.\d+)*\.?|[IVX]+\.)\s*/, '').replace(/[\s:]+$/, ''));
+        const liv = x.liv === -1 ? 1 : x.liv;
+        let nuovo;
+        if (sp && sp.k === 'app') nuovo = pulito;
+        else if (liv === 1) { n1++; n2 = 0; nuovo = n1 + '.\t' + pulito; }
+        else if (liv === 2) { n2++; nuovo = (n1 || 1) + '.' + n2 + '\t' + pulito; }
+        else nuovo = pulito;
+        imposta(x.e, liv === 1 || (sp && sp.k === 'app') ? 'TITLE1' : 'TITLE2'); pulisciRuns(x.e);
+        Rv.runsVisibili(x.e).forEach(r => Rv.cambiaRPr(r, rPr => kids(rPr, 'b', W).concat(kids(rPr, 'bCs', W)).forEach(b => rPr.removeChild(b))));
+        testo(x.e, nuovo); return;
+      }
+      if (eDid) {                                              // didascalie
+        chiudiLista();
+        const m = x.t.match(RE_DID), tipo = /^t/i.test(m[1]) ? 'Tab' : 'Fig';
+        let resto = x.t.slice(m[0].length).trim();
+        const ms = resto.match(/[.;,]?\s*\(?(?:source|sources|fonte|data source)s?\s*[:.]\s*([^)]*)\)?\.?\s*$/i) || resto.match(/[.;,]\s*(authors?['’]? (?:own )?elaborations?(?: based on [^.]*)?|elaborated by the authors?[^.]*|own elaboration[^.]*)\.?\s*$/i);
+        if (ms) { fonti.push({ tipo, num: +m[2], testo: ms[1].trim().replace(/\.$/, '') }); resto = resto.slice(0, resto.length - ms[0].length).trim(); }
+        resto = resto.replace(/\.\s*$/, '');
+        const nuovoT = tipo + '.' + m[2] + ' ' + resto;
+        conta.did++;
+        const b = succ(i);
+        const sopra = b && ((tipo === 'Tab' && b.y.tipo === 'tbl') || (tipo === 'Fig' && b.y.img)) && !(prec(i) && ((tipo === 'Tab' && prec(i).y.tipo === 'tbl') || (tipo === 'Fig' && prec(i).y.img)) && prec(i).j === i - 1);
+        if (sopra) {                                           // didascalia sopra → sotto (cancellata e reinserita)
+          const target = b.y.e;
+          const np = Rv.nuovoParagrafo('Caption1', nuovoT, [el('jc', { val: 'both' })], null);
+          const vuoto = Rv.nuovoParagrafo('Caption1', '', []);
+          target.parentNode.insertBefore(np, target.nextSibling); np.parentNode.insertBefore(vuoto, np.nextSibling);
+          Rv.cancellaParagrafo(x.e); conta.spostate++;
+          return;
+        }
+        imposta(x.e, 'Caption1', [el('jc', { val: 'both' })]); pulisciRuns(x.e); testo(x.e, nuovoT);
+        // a capo in stile Caption1 dopo la didascalia
+        const nx = x.e.nextSibling && x.e.nextSibling.nodeType === 1 ? x.e.nextSibling : null;
+        const nxVuoto = nx && nx.localName === 'p' && !paraText(nx).trim() && !hasDrawing(nx);
+        if (nxVuoto) imposta(nx, 'Caption1'); else x.e.parentNode.insertBefore(Rv.nuovoParagrafo('Caption1', '', []), x.e.nextSibling);
+        return;
+      }
+      if (dove === 'refs' || dove === 'img' || dove === 'prof') {
+        if (dove === 'img') ultimoImgSrc = x.e;
+        if (Rv.cambiaPPr(x.e, pPr => { ['pStyle', 'numPr', 'outlineLvl', 'pageBreakBefore', 'ind', 'tabs'].forEach(n => kids(pPr, n, W).forEach(c => pPr.removeChild(c))); const sp = kid(pPr, 'spacing', W); if (!sp || wv(sp, 'after') !== '160' || wv(sp, 'afterLines')) { if (sp) pPr.removeChild(sp); pPr.appendChild(el('spacing', { after: '160', line: '240', lineRule: 'auto' })); } const jc = kid(pPr, 'jc', W); if (!jc || wv(jc, 'val') !== 'both') { if (jc) pPr.removeChild(jc); pPr.appendChild(el('jc', { val: 'both' })); } })) conta.stili++;
+        pulisciRuns(x.e, true);
+        const mnum = dove === 'refs' && x.t.match(/^\s*(\[\d+\]|\d+\.)\s*/); if (mnum) testo(x.e, x.testo.replace(/^\s*(\[\d+\]|\d+\.)\s*/, ''));
+        if (/^\t/.test(x.testo)) testo(x.e, x.testo.replace(/^\t+/, ''));
+        return;
+      }
+      if (x.img) {                                             // figure
+        chiudiLista();
+        imposta(x.e, 'PARAGRAPH', [el('keepNext'), el('spacing', { before: '120', after: '120' }), el('ind', { left: '0', right: '0', firstLine: '0' }), el('jc', { val: 'center' })]);
+        desc(x.e, 'drawing').forEach(d => { const r = sistemaDisegno(d); conta.img++; if (r && r.ridotta) conta.ridotte++; });
+        return;
+      }
+      const manuale = x.t.match(/^\s*([•▪◦●\-–*])\s+/);
+      if (x.numId || (manuale && x.t.length < 1200)) {         // elenchi
+        imposta(x.e, 'PARAGRAPHINDENT'); pulisciRuns(x.e);
+        let t = paraText(x.e);
+        if (manuale && !x.numId) t = t.replace(/^\s*[•▪◦●\-–*]\s+/, '');
+        const fmt = x.numId && liste[x.numId];
+        if (fmt && fmt !== 'bullet' && fmt !== 'none') { numLista[x.numId] = (numLista[x.numId] || 0) + 1; t = '(' + numLista[x.numId] + ') ' + t; }
+        if (t !== paraText(x.e)) testo(x.e, t);
+        gruppo.push(x); return;
+      }
+      chiudiLista();
+      const stOk = /^(PARAGRAPH|PARAGRAPHINDENT|NOTES|TestoArticolo)$/.test(x.stile);
+      imposta(x.e, stOk ? x.stile : 'PARAGRAPH', x.math && !x.t.replace(/\s/g, '') ? [el('jc', { val: 'center' })] : [], stOk ? ['spacing', 'ind', 'jc', 'keepNext', 'keepLines'] : []);
+      pulisciRuns(x.e);
+    });
+    chiudiLista();
+    // fonti tolte dalle didascalie → Image sources (se la sezione c'è), altrimenti nota
+    if (fonti.length) {
+      const righe = fonti.filter(f => f.tipo === 'Fig').sort((a, b) => a.num - b.num).map(f => 'Fig.' + f.num + ': ' + f.testo.charAt(0).toUpperCase() + f.testo.slice(1) + ';');
+      if (titoloImg && righe.length) {
+        let dopo = ultimoImgSrc || titoloImg;
+        righe.forEach(t => { const np = Rv.nuovoParagrafo(null, t, [el('spacing', { after: '160', line: '240', lineRule: 'auto' }), el('jc', { val: 'both' })], null); const rr = desc(np, 'r')[0]; if (rr) { const rp = el('rPr', {}, [TAHOMA(), el('sz', { val: '16' }), el('szCs', { val: '16' })]); rr.insertBefore(rp, rr.firstChild); } dopo.parentNode.insertBefore(np, dopo.nextSibling); dopo = np; });
+        nota('fix', 'Fonti tolte dalle didascalie e aggiunte in "Image sources" (in revisione): ' + righe.join(' '));
+      } else nota('warn', 'Fonti tolte dalle didascalie: aggiungerle in "Image sources"', fonti.map(f => f.tipo + '.' + f.num + ': ' + f.testo).join(' · '));
+    }
+    if (!titoloImg) nota('warn', 'Sezione "Image sources" assente: aggiungerla se le figure hanno fonti');
+    if (!info.some(x => x.tipo === 'p' && /^author'?s? profile/i.test(x.t))) nota('warn', 'Sezione "Author\'s profile" assente');
+    // intestazione delle pagine e piè di pagina (in revisione)
+    await intestazioniSulFile(z, meta, nota, info, Rv);
+    OUT = doc;
+    z.file('word/document.xml', ser(doc));
+    // revisioni visibili all'apertura
+    if (z.file('word/settings.xml')) { const s = parse(await z.file('word/settings.xml').async('string')); }
+    nota('fix', 'Impaginazione sul file in revisione: ' + [conta.stili + ' cambi di stile/paragrafo', conta.fmt + ' formattazioni dirette tolte', conta.testo + ' correzioni di testo', conta.did + ' didascalie' + (conta.spostate ? ' (' + conta.spostate + ' spostate sotto)' : ''), conta.vuoti + ' paragrafi vuoti tolti', conta.tab + ' tabelle'].join(', '));
+    if (conta.img) nota(conta.ridotte ? 'warn' : 'fix', conta.img + (conta.img === 1 ? ' figura centrata' : ' figure centrate') + (conta.ridotte ? '; ' + conta.ridotte + ' ridotte a 15,3 cm e figure flottanti messe in linea: queste modifiche delle immagini NON sono revisioni (Word non le registra)' : ''));
+    nota('warn', 'Controllare in Word con "Tutti i markup" e accettare/rifiutare; l\'impaginazione finale (pagine, buchi bianchi) si valuta in "Nessun markup"');
+    const blob = await z.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
+    return { blob, note };
+  }
+  const JC_STILE = { Table1: 'left', Table2: 'center' };
+  function tabellaSulFile(t, Rv, conta) {
+    const righe = kids(t, 'tr', W);
+    const soloImmagini = righe.length <= 2 && desc(t, 'drawing').length > 0;
+    if (soloImmagini) return;
+    const formula = righe.length === 1;
+    conta.tab++;
+    Rv.cambiaProp(t, 'tblPr', tblPr => {
+      ['tblStyle', 'tblW', 'jc', 'tblBorders', 'tblLayout', 'tblInd', 'shd', 'tblpPr', 'tblOverlap'].forEach(n => kids(tblPr, n, W).forEach(x => tblPr.removeChild(x)));
+      [el('tblW', { w: '5000', type: 'pct' }), el('jc', { val: 'center' }), el('tblBorders', {}, ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b => el(b, { val: 'none', sz: '0', space: '0', color: 'auto' }))), el('tblLayout', { type: 'fixed' })].forEach(x => tblPr.appendChild(x));
+    }, ORDINE_TBLPR);
+    righe.forEach((tr, ri) => {
+      const trPr0 = kid(tr, 'trPr', W), h0 = trPr0 && kid(trPr0, 'trHeight', W);
+      if (!formula && !(h0 && +wv(h0, 'val') >= 280 && +wv(h0, 'val') <= 420 && wv(h0, 'hRule') !== 'exact')) Rv.cambiaProp(tr, 'trPr', trPr => { kids(trPr, 'trHeight', W).forEach(x => trPr.removeChild(x)); trPr.appendChild(el('trHeight', { val: '340', hRule: 'atLeast' })); }, ORDINE_TRPR);
+      kids(tr, 'tc', W).forEach((tc, ci) => {
+        const voluti = formula ? { top: 0, left: 0, bottom: 0, right: 0 } : ri === 0 ? { top: 0, left: 0, bottom: 1, right: 0 } : ri === righe.length - 1 ? { top: 1, left: 0, bottom: 1, right: 0 } : { top: 1, left: 0, bottom: 0, right: 0 };
+        const tcPr0 = kid(tc, 'tcPr', W), tb0 = tcPr0 && kid(tcPr0, 'tcBorders', W), va0 = tcPr0 && kid(tcPr0, 'vAlign', W), sh0 = tcPr0 && kid(tcPr0, 'shd', W);
+        const lato = n => { const b = tb0 && kid(tb0, n, W); if (!b) return null; return /^(nil|none)$/.test(wv(b, 'val')) ? 0 : 1; };
+        const ok = tb0 && Object.keys(voluti).every(n => { const v = lato(n); return v === null ? voluti[n] === 0 : v === voluti[n]; }) && va0 && wv(va0, 'val') === 'center' && (!sh0 || /^(auto|FFFFFF)$/i.test(wv(sh0, 'fill')));
+        if (!ok) Rv.cambiaProp(tc, 'tcPr', tcPr => {
+          ['tcBorders', 'shd', 'vAlign'].forEach(n => kids(tcPr, n, W).forEach(x => tcPr.removeChild(x)));
+          const b = formula ? ['top', 'left', 'bottom', 'right'].map(nessuno)
+            : ri === 0 ? [nessuno('top'), nessuno('left'), bordi('bottom'), nessuno('right')]
+              : ri === righe.length - 1 ? [bordi('top'), nessuno('left'), bordi('bottom'), nessuno('right')]
+                : [bordi('top'), nessuno('left'), nessuno('bottom'), nessuno('right')];
+          tcPr.appendChild(el('tcBorders', {}, b)); tcPr.appendChild(el('vAlign', { val: 'center' }));
+        }, ORDINE_TCPR);
+        kids(tc, 'p', W).forEach(p => {
+          const voluto = formula ? null : (ri === 0 ? 'Table1' : 'Table2'), jcV = formula || ci > 0 ? 'center' : 'left';
+          const pPr0 = kid(p, 'pPr', W), st0 = wv(pPr0 && kid(pPr0, 'pStyle', W), 'val');
+          if (voluto && st0 === voluto) {                  // stile già giusto: solo l'allineamento, se serve
+            const jc0 = pPr0 && kid(pPr0, 'jc', W), eff = jc0 ? wv(jc0, 'val') : JC_STILE[voluto];
+            if (eff !== jcV) Rv.cambiaPPr(p, pPr => { kids(pPr, 'jc', W).forEach(c => pPr.removeChild(c)); if (JC_STILE[voluto] !== jcV) pPr.appendChild(el('jc', { val: jcV })); });
+          } else Rv.cambiaPPr(p, pPr => {
+            [...pPr.childNodes].forEach(c => { if (c.nodeType === 1 && !['rPr', 'sectPr', 'pPrChange'].includes(c.localName)) pPr.removeChild(c); });
+            if (voluto) pPr.insertBefore(el('pStyle', { val: voluto }), pPr.firstChild);
+            if (formula) pPr.appendChild(el('spacing', { before: '120', after: '120' }));
+            if (!voluto || JC_STILE[voluto] !== jcV) pPr.appendChild(el('jc', { val: jcV }));
+          });
+          if (!formula) Rv.runsVisibili(p).forEach(r => Rv.cambiaRPr(r, rPr => [...rPr.childNodes].forEach(c => { if (c.nodeType !== 1 || !RPR_VIA.includes(c.localName)) return; const v = wv(c, 'val'); if (c.localName === 'rFonts' && /tahoma/i.test(wv(c, 'ascii'))) return; if ((c.localName === 'sz' || c.localName === 'szCs') && v === '16') return; if (c.localName === 'color' && /^(auto|000000|0D0D0D)$/i.test(v)) return; if (c.localName === 'shd' && /^(auto|FFFFFF)$/i.test(wv(c, 'fill'))) return; if (c.localName === 'rStyle' && /footnote|nota|Rimando/i.test(v)) return; rPr.removeChild(c); })));
+        });
+      });
+    });
+  }
+  async function intestazioniSulFile(z, meta, nota, info, Rv) {
+    const sigla = a => { const p = a.trim().replace(/\s+/g, ' ').split(' '); const c = p.pop(); return c + (p.length ? ' ' + p.map(x => x.split('-').map(y => y.charAt(0).toUpperCase() + '.').join('-')).join('') : ''); };
+    // autori e titolo dalla testata del file
+    const docXml = parse(await z.file('word/document.xml').async('string'));
+    const pTit = desc(docXml, 'p').find(p => wv(kid(kid(p, 'pPr', W) || p, 'pStyle', W), 'val') === 'Papertitle');
+    const pAut = desc(docXml, 'p').find(p => wv(kid(kid(p, 'pPr', W) || p, 'pStyle', W), 'val') === 'Authorname');
+    let titolo = (meta.titolo || (pTit ? paraText(pTit) : '')).replace(/\s+/g, ' ').trim();
+    let autori = meta.autori && meta.autori.length ? meta.autori : (pAut ? testoSenzaApici(pAut).split(/\s*(?:,|;|&|\band\b)\s*/).map(pulisciNome).filter(n => n.split(' ').length >= 2) : []);
+    if (/\(style|x{4}/i.test(titolo)) titolo = '';
+    autori = autori.filter(a => !/^name surname$|surname/i.test(a.trim()));
+    const nomi = autori.map(sigla);
+    const chi = nomi.length > 2 ? nomi[0] + ' et al.' : nomi.join(', ');
+    if (titolo.length > 75 && titolo.includes(':')) titolo = titolo.split(':')[0].trim();
+    for (const f of Object.keys(z.files).filter(n => /^word\/header\d+\.xml$/.test(n))) {
+      const d = parse(await z.file(f).async('string')); OUT = d; let cambiato = false;
+      for (const p of desc(d, 'p')) {
+        const t = paraText(p).trim();
+        if (!(wv(kid(kid(p, 'pPr', W) || p, 'pStyle', W), 'val') === 'HEADING' || /Paper Title|\(style:/.test(t))) continue;
+        if (!t && !chi) continue;
+        if (chi && titolo) { const nuovo = chi + ' - ' + titolo; if (Rv.cambiaTesto(p, nuovo)) cambiato = true; }
+      }
+      if (cambiato) z.file(f, ser(d));
+    }
+    if (chi && titolo) nota('fix', 'Intestazione delle pagine (in revisione): "' + chi + ' - ' + titolo + '"');
+    else nota('warn', 'Intestazione delle pagine: autori o titolo non trovati nella testata del file');
+  }
+
+  window.TeMAImpagina = { impagina, impaginaSulFile, TEMPLATE };
 })();
