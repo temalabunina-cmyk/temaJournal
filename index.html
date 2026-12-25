@@ -314,7 +314,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.214 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.215 &middot; 25/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -772,6 +772,35 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   </div>
   <div id="repMsg" style="font-size:14px;margin-bottom:8px"></div>
   <iframe id="repFrame" style="display:none;width:100%;height:60vh;border:1px solid var(--brd);border-radius:8px;background:#fff"></iframe>
+</div>
+</div>
+
+<div class="modal-bg" id="ojsModal">
+<div class="modal" style="max-width:760px">
+  <h3 style="margin:0 0 .4rem;font-size:var(--fs)" id="ojsMTitolo">Modifica prima dell'importazione</h3>
+  <p style="font-size:15px;color:var(--tx2);margin:0 0 10px">Le modifiche restano nel pannello "Nuovi da OJS" (non vanno ancora al GateKeeper). OJS non viene modificato.</p>
+  <div class="fr"><label>Titolo</label><input id="omTitolo"></div>
+  <div class="fr"><label>Autori (separati da virgola)</label><input id="omAutori"></div>
+  <div class="fr"><label>Affiliazioni (separate da ;)</label><input id="omAffil"></div>
+  <div class="g2">
+    <div class="fr"><label>Nazionalità (separate da ;)</label><input id="omNaz" list="natList"></div>
+    <div class="fr"><label>Data di sottomissione</label><input type="date" id="omData"></div>
+  </div>
+  <div class="fr"><label>Sezione</label><select id="omSez"><option>Focus</option><option>LUME</option><option>SI</option><option>RNs</option><option>—</option></select></div>
+  <div class="fr"><label>Abstract</label><textarea id="omAbs" rows="6" style="font-family:inherit"></textarea></div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px">
+    <div class="fr"><label>References</label><input type="number" min="0" id="omRefs"></div>
+    <div class="fr"><label>Cit. TeMA</label><input type="number" min="0" id="omTema"></div>
+    <div class="fr"><label>TeMA 24-27</label><input type="number" min="0" id="omTema2"></div>
+    <div class="fr"><label>JCR</label><input type="number" min="0" id="omJcr"></div>
+    <div class="fr"><label>JCR 26-27</label><input type="number" min="0" id="omJcr2"></div>
+  </div>
+  <div class="fr"><label>Da verificare (nota visibile solo nel pannello; vuota = nessun avviso)</label><input id="omVer"></div>
+  <div id="omErr" style="color:var(--red);font-size:14px;margin:6px 0;display:none"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+    <button class="btn" type="button" onclick="document.getElementById('ojsModal').classList.remove('open')">Annulla</button>
+    <button class="btn btn-p" type="button" id="omSalva" onclick="ojsSalvaVoce()">Salva nel pannello</button>
+  </div>
 </div>
 </div>
 
@@ -3801,12 +3830,48 @@ function ojsRender() {
         '<div style="color:var(--tx2);margin-top:2px">' + esc((x.autori || []).map(function (a) { return ((a.nome || '') + ' ' + (a.cognome || '')).trim(); }).join(', ')) + '</div>' +
         '<div style="color:var(--tx3);font-size:14px">' + esc(x.affiliazioni != null ? x.affiliazioni : Array.from(new Set((x.autori || []).map(function (a) { return a.affiliazione; }).filter(Boolean))).join('; ')) + '</div>' +
         (x.keywords && x.keywords.length ? '<div style="color:var(--tx3);font-size:14px;margin-top:2px">Keywords: ' + esc(x.keywords.join('; ')) + '</div>' : '') +
+        (x.modificatoIl ? '<div style="color:var(--tx3);font-size:13px;margin-top:2px">Modificato da ' + esc(x.modificatoDa || '') + ' il ' + esc(new Date(x.modificatoIl).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + '</div>' : '') +
         (x.daVerificare ? '<div style="font-size:14px;margin-top:4px;padding:4px 8px;border-radius:6px;background:#fff7e0;color:#8a5a00">Da verificare: ' + esc(x.daVerificare) + '</div>' : '') +
         '<div style="color:var(--tx3);font-size:14px;margin-top:2px">References in OJS: ' + refs + (x.urlOJS ? ' · <a href="' + esc(x.urlOJS) + '" target="_blank" rel="noopener">apri in OJS</a>' : '') + '</div>' +
       '</div>' +
-      '<button class="btn btn-p" style="flex:none;font-size:14px" onclick="ojsImporta(\'' + esc(x.id) + '\')">Importa nel gestionale</button>' +
+      '<div style="flex:none;display:flex;flex-direction:column;gap:6px"><button class="btn btn-p" style="font-size:14px" onclick="ojsImporta(\'' + esc(x.id) + '\')">Importa nel gestionale</button>' +
+      '<button class="btn" style="font-size:14px" onclick="ojsModifica(\'' + esc(x.id) + '\')">Modifica</button></div>' +
     '</div></div>';
   }).join('');
+}
+function _ojsVoce(id) { return (_ojsNuovi || []).filter(function (y) { return String(y.id) === String(id); })[0]; }
+function ojsModifica(id) {
+  var x = _ojsVoce(id); if (!x) return;
+  var set = function (k, v) { document.getElementById(k).value = v == null ? '' : v; }, m = x.metriche || {};
+  document.getElementById('ojsMTitolo').textContent = 'Modifica #' + x.id + ' prima dell\'importazione';
+  document.getElementById('ojsModal').dataset.id = x.id;
+  set('omTitolo', x.titolo + (x.sottotitolo ? ': ' + x.sottotitolo : ''));
+  set('omAutori', (x.autori || []).map(function (a) { return ((a.nome || '') + ' ' + (a.cognome || '')).trim(); }).join(', '));
+  set('omAffil', x.affiliazioni != null ? x.affiliazioni : Array.from(new Set((x.autori || []).map(function (a) { return a.affiliazione; }).filter(Boolean))).join('; '));
+  set('omNaz', _ojsPaesi(x).join('; ')); set('omData', x.dataSottomissione || ''); set('omSez', x.sezione || 'LUME');
+  set('omAbs', x.abstract || '');
+  var refs = x.references ? raAnalizza(raVoci(x.references)) : null;
+  set('omRefs', refs ? refs.tot : m.refs); set('omTema', refs ? refs.tema.length : m.tema); set('omTema2', refs ? refs.tema2226.length : m.tema2427);
+  set('omJcr', refs ? refs.jcr.length : m.jcr); set('omJcr2', refs ? refs.jcr2y.length : m.jcr2627);
+  set('omVer', x.daVerificare || '');
+  document.getElementById('omErr').style.display = 'none';
+  document.getElementById('ojsModal').classList.add('open');
+}
+function ojsSalvaVoce() {
+  var id = document.getElementById('ojsModal').dataset.id, g = function (k) { return document.getElementById(k).value.trim(); };
+  var err = document.getElementById('omErr'), btn = document.getElementById('omSalva');
+  if (!g('omTitolo')) { err.textContent = 'Il titolo è obbligatorio.'; err.style.display = 'block'; return; }
+  var voce = { id: id, titolo: g('omTitolo'), autori: g('omAutori'), affiliazioni: g('omAffil'), nazioni: g('omNaz'), dataSottomissione: g('omData'),
+    sezione: g('omSez'), abstract: g('omAbs'), daVerificare: g('omVer'),
+    metriche: { refs: g('omRefs'), tema: g('omTema'), tema2427: g('omTema2'), jcr: g('omJcr'), jcr2627: g('omJcr2') } };
+  btn.disabled = true; btn.textContent = 'Salvataggio…';
+  _api('dati.ojsSalva', { voce: voce }).then(function (r) {
+    btn.disabled = false; btn.textContent = 'Salva nel pannello';
+    if (!r || !r.ok) { err.textContent = (r && /azione|sconosciut|non valida/i.test(r.errore || '')) ? 'Per salvare va aggiornato Dati.gs (e fatta una Nuova versione del deployment).' : 'Non salvato: ' + ((r && r.errore) || 'errore'); err.style.display = 'block'; return; }
+    var i = (_ojsNuovi || []).findIndex(function (y) { return String(y.id) === String(id); });
+    if (i >= 0 && r.voce) { var v = r.voce; if (!v.urlOJS) v.urlOJS = _ojsNuovi[i].urlOJS; _ojsNuovi[i] = v; }   /* la voce salvata sostituisce quella in memoria (metriche dal modulo) */
+    document.getElementById('ojsModal').classList.remove('open'); ojsRender();
+  }).catch(function (e) { btn.disabled = false; btn.textContent = 'Salva nel pannello'; err.textContent = 'Non salvato: ' + e.message; err.style.display = 'block'; });
 }
 function ojsImporta(id) {
   var x = (_ojsNuovi || []).filter(function (y) { return String(y.id) === String(id); })[0]; if (!x) return;
