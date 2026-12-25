@@ -322,7 +322,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.221 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.222 &middot; 25/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -3904,7 +3904,8 @@ function _ojsCatturaHash() {
 }
 _ojsCatturaHash();
 window.addEventListener('hashchange', function () { if (_ojsCatturaHash() && typeof articles !== 'undefined' && articles && articles.length) ojsImportaDaHash(); });
-function _ojsBox(html) { var b = document.getElementById('ojsSyncBox'); if (!b) return; b.innerHTML = html || ''; b.style.display = html ? 'block' : 'none'; }
+var _ojsImportato = null;   /* v.222: modifiche importate da OJS in attesa dell'ok dell'Editor al Salva */
+function _ojsBox(html) { if (!html) _ojsImportato = null; var b = document.getElementById('ojsSyncBox'); if (!b) return; b.innerHTML = html || ''; b.style.display = html ? 'block' : 'none'; }
 function _ojsNomeChiave(n) { return String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 1; }).sort().join(' '); }
 function _ojsStessoNome(a, b) {
   var x = _ojsNomeChiave(a), y = _ojsNomeChiave(b); if (!x || !y) return false; if (x === y) return true;
@@ -4026,7 +4027,9 @@ function ojsApplica(x, a) {
   _ojsBox('<b>Dati letti da OJS</b> alle ' + esc(new Date(x.letto || Date.now()).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })) + ' — niente è salvato finché non premi <b>Salva</b>.' +
     (fatti.length ? li(fatti) : '<div style="margin-top:4px">Nessuna differenza: il gestionale è già allineato con OJS.</div>') +
     (diversi.length ? '<div style="margin-top:6px;color:#8a5a00">Diversi da OJS (non modificati): ' + esc(diversi.join(', ')) + '.</div>' : '') +
-    (soloQui.length ? '<div style="margin-top:6px;color:#8a5a00">Revisori presenti solo nel gestionale (non trovati in OJS): ' + esc(soloQui.join(', ')) + '.</div>' : ''));
+    (soloQui.length ? '<div style="margin-top:6px;color:#8a5a00">Revisori presenti solo nel gestionale (non trovati in OJS): ' + esc(soloQui.join(', ')) + '.</div>' : '') +
+    (fatti.length ? '<div style="margin-top:6px">Quando premi <b>Salva</b> ti chiederò di confermare queste modifiche.</div>' : ''));
+  _ojsImportato = fatti.length ? { id: a.id, fatti: fatti.slice() } : null;
 }
 function _ojsVoce(id) { return (_ojsNuovi || []).filter(function (y) { return String(y.id) === String(id); })[0]; }
 function ojsModifica(id) {
@@ -4519,6 +4522,15 @@ function saveArt() {
     document.getElementById('fStep').value = _origStep || '';
     return;
   }
+  // v.222: dati importati da OJS → elenco delle modifiche e ok dell'Editor prima di salvare
+  if (_ojsImportato && editingArtId && String(_ojsImportato.id) === String(editingArtId)) {
+    var _fl = _ojsImportato.fatti, _mx = 25;
+    var _msg = 'Stai salvando dati importati da OJS per l\'articolo #' + editingArtId + '.\n\nModifiche importate (' + _fl.length + '):\n' +
+      _fl.slice(0, _mx).map(function (t) { return '• ' + t; }).join('\n') + (_fl.length > _mx ? '\n… e altre ' + (_fl.length - _mx) + ' (le trovi nel riquadro in cima alla scheda)' : '') +
+      '\n\nCome Editor confermi queste modifiche e vuoi salvare?\n(Annulla: la scheda resta aperta e non salvo nulla)';
+    if (!confirm(_msg)) return;
+    _ojsImportato = null;
+  }
   // Se l'utente ha cambiato lo step manualmente, proteggilo da autoStep
   if (_newStep !== '' && _newStep !== _origStep) data._stepManuale = true;
   data = autoStep(data);
@@ -5006,6 +5018,7 @@ function initFilters() {
   var edSel=document.getElementById('fEd');
   edSel.innerHTML='<option value="">Tutti gli editor</option>';
   EDITORS.forEach(function(e){ var o=document.createElement('option');o.value=e;o.textContent=e;edSel.appendChild(o); });
+  if (EDITORS.indexOf(currentUser) >= 0) edSel.value = currentUser;   /* v.222: l'Editor collegato vede subito i suoi articoli in lavorazione */
   var stSel=document.getElementById('fSt');
   STEP_ORDINE.forEach(function(k){
     if (!STEPS[k]) return;
