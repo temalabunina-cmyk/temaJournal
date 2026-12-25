@@ -300,7 +300,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.194 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.195 &middot; 25/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -903,8 +903,8 @@ function applyScopusMetricsToUI() {
 
   if (title1) title1.textContent = citeScoreLabel;
   if (title2) title2.textContent = citeScoreTrackerLabel;
-  if (val1) val1.value = citeScoreValue;
-  if (val2) val2.value = citeScoreTrackerValue;
+  if (val1) val1.textContent = citeScoreValue;
+  if (val2) val2.textContent = citeScoreTrackerValue;
   if (sub1) sub1.textContent = citeScoreSubLabel;
   if (sub2) sub2.textContent = citeScoreTrackerSubLabel;
 }
@@ -1850,17 +1850,16 @@ function renderStats() {
     '<div class="stat"><div class="stat-lbl">Cit. TeMA 22-26</div><div class="stat-val" style="color:var(--purple)">'+t2226+'</div><div class="stat-sub">'+esc(issLabel)+' &middot; media '+avg+'</div></div>' +
     '<div class="stat" style="grid-column:span 2;position:relative">' +
       (_sessione && _sessione.ruolo === 'admin' ? '<button type="button" class="cs-mod" title="Modifica titoli e valori dei CiteScore" onclick="citeScoreApri()">&#9998;</button>' : '') +
-      '<div style="display:flex;gap:0;border-radius:var(--r);overflow:hidden">' +
-        '<div style="flex:1;padding:.75rem .5rem;border-right:1px solid var(--brd)">' +
-          '<div class="stat-lbl" id="citeScoreLabel" style="margin-bottom:4px;cursor:pointer" onclick="openScopus()">'+esc(citeScoreLabel)+'</div>' +
-          '<input class="stat-edit" id="citeScoreValue" value="'+citeScoreValue+'" readonly style="pointer-events:none">' +
+      '<div style="display:flex;gap:0">' +
+        '<div style="flex:1;padding-right:16px;border-right:1px solid var(--brd)">' +
+          '<div class="stat-lbl" id="citeScoreLabel" style="cursor:pointer" onclick="openScopus()">'+esc(citeScoreLabel)+'</div>' +
+          '<div class="stat-val" id="citeScoreValue" style="color:var(--blue)">'+esc(citeScoreValue)+'</div>' +
           '<div class="stat-sub" id="citeScoreSub">'+esc(citeScoreSubLabel)+'</div></div>' +
-        '<div style="flex:1;padding:.75rem .5rem">' +
-          '<div class="stat-lbl" id="citeScoreTrackerLabel" style="margin-bottom:4px;cursor:pointer" onclick="openScopus()">'+esc(citeScoreTrackerLabel)+'</div>' +
-          '<input class="stat-edit" id="citeScoreTrackerValue" value="'+citeScoreTrackerValue+'" readonly style="color:var(--teal);pointer-events:none">' +
-          '<div class="stat-sub" id="citeScoreTrackerSub">'+esc(citeScoreTrackerSubLabel)+'</div>' +
-      
-    '</div>' +   '</div></div>';
+        '<div style="flex:1;padding-left:16px;padding-right:30px">' +
+          '<div class="stat-lbl" id="citeScoreTrackerLabel" style="cursor:pointer" onclick="openScopus()">'+esc(citeScoreTrackerLabel)+'</div>' +
+          '<div class="stat-val" id="citeScoreTrackerValue" style="color:var(--teal)">'+esc(citeScoreTrackerValue)+'</div>' +
+          '<div class="stat-sub" id="citeScoreTrackerSub">'+esc(citeScoreTrackerSubLabel)+'</div></div>' +
+      '</div></div>';
 
   setTimeout(function() {
   }, 0);
