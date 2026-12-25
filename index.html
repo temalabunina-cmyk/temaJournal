@@ -314,7 +314,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.215 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.216 &middot; 25/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -3832,7 +3832,7 @@ function ojsRender() {
         (x.keywords && x.keywords.length ? '<div style="color:var(--tx3);font-size:14px;margin-top:2px">Keywords: ' + esc(x.keywords.join('; ')) + '</div>' : '') +
         (x.modificatoIl ? '<div style="color:var(--tx3);font-size:13px;margin-top:2px">Modificato da ' + esc(x.modificatoDa || '') + ' il ' + esc(new Date(x.modificatoIl).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })) + '</div>' : '') +
         (x.daVerificare ? '<div style="font-size:14px;margin-top:4px;padding:4px 8px;border-radius:6px;background:#fff7e0;color:#8a5a00">Da verificare: ' + esc(x.daVerificare) + '</div>' : '') +
-        '<div style="color:var(--tx3);font-size:14px;margin-top:2px">References in OJS: ' + refs + (x.urlOJS ? ' · <a href="' + esc(x.urlOJS) + '" target="_blank" rel="noopener">apri in OJS</a>' : '') + '</div>' +
+        '<div style="color:var(--tx3);font-size:14px;margin-top:2px">References in OJS: ' + refs + '</div>' +
       '</div>' +
       '<div style="flex:none;display:flex;flex-direction:column;gap:6px"><button class="btn btn-p" style="font-size:14px" onclick="ojsImporta(\'' + esc(x.id) + '\')">Importa nel gestionale</button>' +
       '<button class="btn" style="font-size:14px" onclick="ojsModifica(\'' + esc(x.id) + '\')">Modifica</button></div>' +
