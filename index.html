@@ -322,7 +322,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.217 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.218 &middot; 25/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -361,6 +361,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
     <button class="btn tb-btn" id="btnRicalcolaStep" onclick="ricalcolaStepTutti()" title="Ricalcola automaticamente lo step di tutti gli articoli in base ai dati presenti" style="display:none">Ricalcola step</button>
     <button class="btn tb-btn" id="btnConvertiEsiti" onclick="convertiEsitiFinali()" title="Trasferisce accettazioni e rifiuti registrati nei cicli di revisione nella nuova sezione Decisione finale" style="display:none">Converti decisioni finali</button>
     <button class="btn tb-btn" id="btnReportEditor" onclick="apriReportEditor()" title="Report degli avanzamenti della settimana da inviare al direttore e alla redazione" style="display:none">Report settimanale</button>
+    <button class="btn tb-btn" id="btnPreferitoOJS" onclick="apriPreferitoOJS()" title="Preferito del browser per importare i dati da OJS nel gestionale" style="display:none">Importa da OJS</button>
     <button class="btn tb-btn" id="btnControlloDati" onclick="controlloDati()" title="Elenca gli articoli a cui mancano dati obbligatori" style="display:none">Controllo dati</button>
     <select id="azioniSelect" class="tb-azioni" onchange="eseguiAzione(this)" aria-label="Altre azioni"></select>
     </div>
@@ -553,6 +554,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <div class="modal-bg" id="artModal">
 <div class="modal">
   <h3 id="artModalTitle">Nuovo articolo</h3>
+  <div id="ojsSyncBox" style="display:none;margin:0 0 12px;padding:10px 12px;border:1px solid #9cc3ea;background:#eef6fd;border-radius:8px;font-size:15px"></div>
   <div class="fsl first" style="display:flex;align-items:center;justify-content:space-between">Identificazione</div>
   <div class="g2">
     <div class="fr"><label>ID Manoscritto *</label><div style="display:flex;align-items:center;gap:6px"><input id="fId" style="flex:1" disabled><button type="button" class="btn" id="btnUnlockId" style="font-size:var(--fs);padding:2px 8px;flex-shrink:0">&#128274;</button></div></div>
@@ -808,6 +810,24 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
     <button class="btn" type="button" onclick="document.getElementById('ojsModal').classList.remove('open')">Annulla</button>
     <button class="btn btn-p" type="button" id="omSalva" onclick="ojsSalvaVoce()">Salva nel pannello</button>
+  </div>
+</div>
+</div>
+
+<div class="modal-bg" id="bmModal">
+<div class="modal" style="max-width:640px">
+  <h3 style="margin:0 0 .5rem;font-size:var(--fs)">Importa da OJS (in prova)</h3>
+  <ol style="font-size:15px;line-height:1.55;margin:0 0 12px;padding-left:20px">
+    <li>Mostra la barra dei preferiti del browser (Chrome/Edge: <b>Ctrl+Maiusc+B</b>, Mac <b>Cmd+Maiusc+B</b>; Safari: Vista &rarr; Mostra barra dei preferiti).</li>
+    <li>Trascina con il mouse il pulsante blu qui sotto nella barra dei preferiti (una volta sola).</li>
+    <li>In OJS apri un tuo articolo e clicca il preferito <b>&laquo;TeMA &larr; OJS&raquo;</b>: si apre il gestionale con la scheda dell'articolo aggiornata (revisori, stato delle revisioni, giudizi e dati mancanti). Controlla e premi <b>Salva</b>.</li>
+  </ol>
+  <div style="text-align:center;margin:14px 0"><a id="bmLink" class="btn btn-p" style="font-size:16px;padding:10px 18px;cursor:grab" onclick="alert('Non cliccarlo qui: trascinalo nella barra dei preferiti, poi usalo dalle pagine di OJS.');return false" draggable="true">TeMA &larr; OJS</a></div>
+  <p style="font-size:14px;color:var(--tx2);margin:0 0 8px">Se il trascinamento non funziona: crea un nuovo preferito qualsiasi, poi modificalo incollando nel campo indirizzo (URL) il codice copiato con il pulsante qui sotto.</p>
+  <p style="font-size:14px;color:var(--tx2);margin:0 0 8px">Il preferito legge OJS soltanto, con il tuo accesso: non modifica nulla in OJS e nel gestionale non salva niente da solo.</p>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+    <button class="btn" type="button" onclick="copiaPreferitoOJS(this)">Copia il codice</button>
+    <button class="btn btn-p" type="button" onclick="document.getElementById('bmModal').classList.remove('open')">Chiudi</button>
   </div>
 </div>
 </div>
@@ -1083,6 +1103,7 @@ function loadData() {
         bannedRevisori = gsData.bannedRevisori && Array.isArray(gsData.bannedRevisori) ? gsData.bannedRevisori : [];
         _gsVersion = gsData._version || gsData._ts || Date.now();
         _setBaseline(gsData.articles, gsData.issues || [], bannedRevisori);
+        setTimeout(ojsImportaDaHash, 700);   /* v.218: importazione dal preferito OJS */
         // v.163: la scritta della riunione compare solo se il server la gestisce (Dati.gs aggiornato)
         _riunioneOn = Object.prototype.hasOwnProperty.call(gsData, 'riunione');
         _riunione = gsData.riunione || null;
@@ -3847,6 +3868,96 @@ function ojsRender() {
     '</div></div>';
   }).join('');
 }
+
+/* ===== v.218: preferito "TeMA ← OJS" (in prova solo per gli account in OJS_PREFERITO_UTENTI) =====
+   Il preferito gira dentro OJS con la sessione dell'editor, legge (solo GET) articolo e revisori e apre il gestionale
+   con i dati nell'indirizzo (#ojsimporta=...). Qui si aggiorna la scheda dell'articolo; si salva solo con "Salva". */
+var OJS_PREFERITO_UTENTI = ['Gerardo Carpentieri'];
+var OJS_PREFERITO_CODICE = "!async function(){var t=location.pathname.match(/^\\/[^\\/]+/);t=t?t[0]:\"/tema\";var e=location.href.match(/(?:workflow\\/(?:index|access)|submission|submissionId=)\\/?(\\d{4,6})/),i=e?e[1]:prompt(\"Importa da OJS nel gestionale TeMA\\nID dell'articolo:\");if(i&&/^\\d{4,6}$/.test(i.trim())){i=i.trim();var n=function(t){return t?\"string\"==typeof t?t:t.en_US||t.en||t.it_IT||t[Object.keys(t)[0]]||\"\":\"\"},a=async function(e){var i=await fetch(t+e,{credentials:\"include\"});if(!i.ok)throw new Error(e+\" \\u2192 \"+i.status);return i.json()};try{var r=await a(\"/api/v1/submissions/\"+i),o=r.publications||[];o=o[o.length-1]||{};var s=await a(\"/api/v1/submissions/\"+i+\"/publications/\"+o.id),c={};(r.reviewAssignments||[]).forEach(function(t){c[t.id]=t});var d=[];for(var u of r.reviewRounds||[])try{var l=await a(\"/$$$call$$$/grid/users/reviewer/reviewer-grid/fetch-grid?submissionId=\"+i+\"&stageId=\"+u.stageId+\"&reviewRoundId=\"+u.id),m=document.createElement(\"div\");m.innerHTML=l.content||\"\",m.querySelectorAll(\"tr\").forEach(function(t){var e=(t.id||\"\").match(/(\\d+)$/),i=t.querySelectorAll(\"td\");if(e&&!(i.length<2)){var n=c[e[1]]||{},a=function(t){return(t.innerText||t.textContent||\"\").replace(/\\s+/g,\" \").trim()};d.push({nome:a(i[0]).replace(/^Settings\\s*/i,\"\"),stato:a(i[1]),statusId:n.statusId,round:n.round||u.round,scadenza:n.due||\"\"})}})}catch(t){}var f={v:1,letto:(new Date).toISOString(),id:String(r.id),dataSottomissione:String(r.dateSubmitted||\"\").slice(0,10),titolo:n(s.fullTitle)||n(s.title),sezioneId:s.sectionId,autori:(s.authors||[]).map(function(t){return{nome:n(t.givenName).trim(),cognome:n(t.familyName).trim(),affiliazione:n(t.affiliation).trim(),paese:t.country||\"\"}}),abstract:n(s.abstract).replace(/<[^>]+>/g,\" \").replace(/&nbsp;/g,\" \").replace(/\\s+/g,\" \").trim(),references:String(s.citationsRaw||\"\"),revisori:d,fase:r.stageId},g=(new TextEncoder).encode(JSON.stringify(f)),p=\"\";g.forEach(function(t){p+=String.fromCharCode(t)}),window.open(\"https://temalabunina-cmyk.github.io/temaJournal/#ojsimporta=\"+encodeURIComponent(btoa(p)),\"temaGestionale\")}catch(t){alert(\"Importazione non riuscita: \"+t.message)}}}();";
+function apriPreferitoOJS() {
+  var a = document.getElementById('bmLink'); if (a) a.href = 'javascript:' + encodeURIComponent(OJS_PREFERITO_CODICE);
+  document.getElementById('bmModal').classList.add('open');
+}
+function copiaPreferitoOJS(btn) {
+  var t = 'javascript:' + encodeURIComponent(OJS_PREFERITO_CODICE);
+  var ok = function () { btn.textContent = 'Copiato'; setTimeout(function () { btn.textContent = 'Copia il codice'; }, 2000); };
+  if (navigator.clipboard) navigator.clipboard.writeText(t).then(ok, function () { prompt('Copia il codice:', t); }); else prompt('Copia il codice:', t);
+}
+function _ojsCatturaHash() {
+  var m = location.hash.match(/^#ojsimporta=(.+)$/); if (!m) return false;
+  try { sessionStorage.setItem('tema_ojsImporta', decodeURIComponent(m[1])); } catch (e) {}
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+  return true;
+}
+_ojsCatturaHash();
+window.addEventListener('hashchange', function () { if (_ojsCatturaHash() && typeof articles !== 'undefined' && articles && articles.length) ojsImportaDaHash(); });
+function _ojsBox(html) { var b = document.getElementById('ojsSyncBox'); if (!b) return; b.innerHTML = html || ''; b.style.display = html ? 'block' : 'none'; }
+function _ojsNomeChiave(n) { return String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 1; }).sort().join(' '); }
+function _ojsStessoNome(a, b) {
+  var x = _ojsNomeChiave(a), y = _ojsNomeChiave(b); if (!x || !y) return false; if (x === y) return true;
+  var X = x.split(' '), Y = y.split(' '), corto = X.length <= Y.length ? X : Y, lungo = corto === X ? Y : X;
+  return corto.length >= 2 && corto.every(function (w) { return lungo.indexOf(w) >= 0; });
+}
+var _OJS_GIUDIZI = { 'accept submission': 'Accept submission', 'revisions required': 'Revisions required', 'resubmit for review': 'Resubmit for Review', 'resubmit elsewhere': 'Resubmit Elsewhere', 'decline submission': 'Decline submission' };
+function _ojsRevStato(r) {
+  var t = String(r.stato || '').toLowerCase(), id = r.statusId;
+  if (id === 10 || /cancel/.test(t)) return null;
+  if (id === 1 || /declined/.test(t)) return 'rifiutato';
+  if (id === 7 || id === 8 || id === 9 || /submitted|thanked|complete/.test(t)) return 'completato';
+  if (id === 5 || id === 6 || /accepted/.test(t)) return 'accettato';
+  return 'in attesa';
+}
+function _ojsData(d) { var m = String(d || '').match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? m[3] + '-' + m[2] + '-' + m[1] : (/^\d{4}-\d{2}-\d{2}$/.test(d || '') ? d : ''); }
+function ojsImportaDaHash() {
+  var b64 = null; try { b64 = sessionStorage.getItem('tema_ojsImporta'); sessionStorage.removeItem('tema_ojsImporta'); } catch (e) {}
+  if (!b64) return;
+  var x; try { var bin = atob(b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); x = JSON.parse(new TextDecoder().decode(u8)); } catch (e) { ssShow('\u26a0\ufe0f', 'Importa da OJS', 'Dati da OJS non leggibili: riprova dal preferito.', true, '#d97706'); return; }
+  if (OJS_PREFERITO_UTENTI.indexOf(currentUser) < 0) { ssShow('\u2139\ufe0f', 'Importa da OJS', 'Questa funzione per ora è in prova solo per l\'account Gerardo Carpentieri.', true, '#d97706'); return; }
+  var a = (articles || []).filter(function (y) { return String(y.id) === String(x.id); })[0];
+  if (!a) { ssShow('\u2139\ufe0f', 'Importa da OJS', 'L\'articolo #' + x.id + ' non è ancora nel gestionale: lo inserisce la Redazione.', true, '#d97706'); return; }
+  if ((a.editor || '') !== currentUser) { ssShow('\u2139\ufe0f', 'Importa da OJS', 'L\'articolo #' + x.id + ' non è assegnato a te nel gestionale (editor: ' + (a.editor || 'nessuno') + ').', true, '#d97706'); return; }
+  openEditArt(a.id);
+  ojsApplica(x, a);
+}
+function ojsApplica(x, a) {
+  var fatti = [], diversi = [], soloQui = [];
+  var val = function (k) { var e = document.getElementById(k); return e ? String(e.value || '').trim() : ''; };
+  var set = function (k, v, etichetta) { var e = document.getElementById(k); if (!e || !v) return; if (!String(e.value || '').trim()) { e.value = v; fatti.push(etichetta + ' compilato'); } else if (String(e.value).trim() !== String(v).trim()) diversi.push(etichetta); };
+  set('fTitle', x.titolo, 'Titolo');
+  set('fAuthors', (x.autori || []).map(function (y) { return (y.nome + ' ' + y.cognome).trim(); }).join(', '), 'Autori');
+  set('fAffil', Array.from(new Set((x.autori || []).map(function (y) { return y.affiliazione; }).filter(Boolean))).join('; '), 'Affiliazioni');
+  set('fAbstract', x.abstract, 'Abstract');
+  if (!val('fNat')) { var paesi = _ojsPaesi({ autori: x.autori || [] }); if (paesi.length) { natSet(paesi.join('; ')); var fi = document.getElementById('fIntlArt'); if (fi && !fi.value) fi.value = paesi.every(function (n) { return n === 'Italia'; }) ? 'no' : 'si'; fatti.push('Nazionalità compilata'); } }
+  if (x.references && raVoci(x.references).length && !(parseInt(val('fRefs'), 10) > 0)) { document.getElementById('raTesto').value = raVoci(x.references).join('\n\n'); raCompila(); document.getElementById('raPanel').style.display = 'block'; fatti.push('Metriche delle references calcolate'); }
+  /* revisori: aggiorna stato, giudizio e scadenza; aggiunge quelli mancanti; non cancella nulla */
+  var mappa = buildRevMap();
+  [1, 2].forEach(function (giro) {
+    var lista = giro === 1 ? currentRevisori : currentRevisori2, visti = [];
+    (x.revisori || []).filter(function (r) { return (giro === 1 ? (r.round || 1) <= 1 : (r.round || 1) >= 2); }).forEach(function (r) {
+      var st = _ojsRevStato(r); if (!st) return;
+      var m = String(r.stato || '').match(/Recommendation:\s*(.+)$/i), giud = m ? (_OJS_GIUDIZI[m[1].trim().toLowerCase()] || '') : '';
+      var scad = _ojsData(r.scadenza), loc = lista.filter(function (q) { return _ojsStessoNome(q.nome, r.nome); })[0], tag = (giro === 2 ? ' (2° ciclo)' : '');
+      if (!loc) {
+        lista.push({ nome: r.nome, affiliazione: mappa[r.nome] || '', dataConsegna: scad, accettazione: st, dataProroga: '', giudizio: giud });
+        fatti.push('Revisore aggiunto: ' + r.nome + tag + ' — ' + st + (giud ? ', ' + giud : ''));
+        visti.push(lista[lista.length - 1]); return;
+      }
+      visti.push(loc);
+      var c = [];
+      if ((loc.accettazione || 'in attesa') !== st) { c.push('stato ' + (loc.accettazione || 'in attesa') + ' → ' + st); loc.accettazione = st; }
+      if (giud && loc.giudizio !== giud) { c.push('giudizio → ' + giud); loc.giudizio = giud; }
+      if (scad && st !== 'rifiutato' && loc.dataConsegna !== scad) { c.push('consegna → ' + scad.split('-').reverse().join('/')); loc.dataConsegna = scad; }
+      if (c.length) fatti.push(loc.nome + tag + ': ' + c.join(', '));
+    });
+    lista.forEach(function (q) { if (visti.indexOf(q) < 0 && (q.nome || '').trim()) soloQui.push(q.nome + (giro === 2 ? ' (2° ciclo)' : '')); });
+  });
+  renderRevList(); renderRevList2();
+  var li = function (arr) { return '<ul style="margin:4px 0 0;padding-left:18px">' + arr.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>'; };
+  _ojsBox('<b>Dati letti da OJS</b> alle ' + esc(new Date(x.letto || Date.now()).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })) + ' — niente è salvato finché non premi <b>Salva</b>.' +
+    (fatti.length ? li(fatti) : '<div style="margin-top:4px">Nessuna differenza: il gestionale è già allineato con OJS.</div>') +
+    (diversi.length ? '<div style="margin-top:6px;color:#8a5a00">Diversi da OJS ma non toccati: ' + esc(diversi.join(', ')) + '.</div>' : '') +
+    (soloQui.length ? '<div style="margin-top:6px;color:#8a5a00">Revisori presenti solo nel gestionale (non trovati in OJS): ' + esc(soloQui.join(', ')) + '.</div>' : ''));
+}
 function _ojsVoce(id) { return (_ojsNuovi || []).filter(function (y) { return String(y.id) === String(id); })[0]; }
 function ojsModifica(id) {
   var x = _ojsVoce(id); if (!x) return;
@@ -3903,6 +4014,7 @@ function ojsImporta(id) {
   document.getElementById('artModalTitle').textContent = 'Nuovo articolo da OJS #' + x.id + ' — controlla e salva';
 }
 function openNewArt() {
+  _ojsBox('');
   editingArtId = null;
   document.getElementById('artModalTitle').textContent = 'Nuovo articolo';
   ['fId','fTitle','fAuthors','fAffil','fNat','fAbstract'].forEach(function(id){ document.getElementById(id).value=''; }); natSet('');
@@ -3975,6 +4087,7 @@ function openNewArt() {
   document.getElementById('btnUnlockDataSott').disabled = true;
 }
 function openEditArt(id) {
+  _ojsBox('');
   var a = articles.find(function(x){ return x.id===id; });
   if (!a) return;
   editingArtId = id;
@@ -5138,6 +5251,7 @@ function bootApp() {
     if (userLbl) userLbl.textContent = currentUser;
     switchTab('lista');
   }
+  if (OJS_PREFERITO_UTENTI.indexOf(currentUser) >= 0) { var _bp = document.getElementById('btnPreferitoOJS'); if (_bp) _bp.style.display = ''; }   /* v.218 */
   loadData();
   document.getElementById('vDate').value=new Date().toISOString().slice(0,10);
 
