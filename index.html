@@ -3717,7 +3717,7 @@ function raCompila() {
   var lista = function (arr, f) { return arr.length ? '<ul style="margin:4px 0 8px 18px;padding:0">' + arr.map(function (x) { return '<li style="margin-bottom:3px">' + f(x) + '</li>'; }).join('') + '</ul>' : '<div style="color:var(--tx3);margin:4px 0 8px">nessuna</div>'; };
   document.getElementById('raStato').textContent = 'Campi compilati: ricordati di salvare l\'articolo.';
   document.getElementById('raEsito').innerHTML =
-    '<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px"><b>References: ' + a.tot + '</b><span>TeMA: ' + a.tema.length + '</span><span>TeMA ' + RA_TEMA_DA + '–' + RA_TEMA_A + ': ' + a.tema2226.length + '</span><span>JCR: ' + a.jcr.length + '</span><span>JCR ' + (a.Y - 1) + '–' + a.Y + ': ' + a.jcr2y.length + '</span></div>' +
+    '<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px"><b>References: ' + a.tot + '</b><span>TeMA: ' + a.tema.length + '</span><span>TeMA ' + RA_TEMA_DA + '–' + RA_TEMA_A + ': ' + a.tema2226.length + '</span><span>JCR: ' + a.jcr.length + '</span><span>JCR ' + RA_JCR_DA + '–' + RA_JCR_A + ': ' + a.jcr2y.length + '</span></div>' +
     '<details><summary style="cursor:pointer">Voci TeMA (' + a.tema.length + ')</summary>' + lista(a.tema, esc) + '</details>' +
     '<details><summary style="cursor:pointer">Voci su riviste JCR (' + a.jcr.length + ')</summary>' + lista(a.jcr, function (x) { return '<b>' + esc(x.j) + '</b> · ' + esc(x.r); }) + '</details>' +
     '<div style="color:var(--tx3);margin-top:6px">Periodi: TeMA ' + RA_TEMA_DA + '–' + RA_TEMA_A + ', JCR ' + RA_JCR_DA + '–' + RA_JCR_A + '. L\'elenco delle riviste JCR è quello del Reference Analyzer: le riviste non in elenco non vengono contate.</div>';
