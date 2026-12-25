@@ -1261,18 +1261,29 @@
   }
   /* v.202: testata senza bordi; righe ad altezza fissa → "almeno", così il testo non viene tagliato */
   function testataLayout(tbl, Rv, nota) {
+    // v.203b: i bordi si tolgono solo dai campi verdi di Abstract, Keywords e How to cite; il resto della tabella resta com'è
     let bordi = 0, righe = 0;
-    if (Rv.cambiaProp(tbl, 'tblPr', tblPr => { kids(tblPr, 'tblBorders', W).forEach(x => tblPr.removeChild(x)); tblPr.appendChild(el('tblBorders', {}, ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b => el(b, { val: 'none', sz: '0', space: '0', color: 'auto' })))); }, ORDINE_TBLPR)) bordi++;
+    const stile = p => wv(kid(kid(p, 'pPr', W) || p, 'pStyle', W), 'val');
     kids(tbl, 'tr', W).forEach(tr => {
       const h = kid(kid(tr, 'trPr', W) || tr, 'trHeight', W);
       if (h && wv(h, 'hRule') === 'exact') { Rv.cambiaProp(tr, 'trPr', trPr => { const hh = kid(trPr, 'trHeight', W); hh.setAttributeNS(W, 'w:hRule', 'atLeast'); }, ORDINE_TRPR); righe++; }
+      const ps = desc(tr, 'p');
+      const verde = ps.some(p => /^Abstract(title)?$/.test(stile(p))) || /\b(abstract|keywords?|how to cite)\b/i.test(ps.map(paraText).join(' '));
+      if (!verde) return;
+      // il bordo in comune con la riga sopra (non verde) è anche il bordo superiore del campo verde: si toglie solo quel lato
+      const su = tr.previousSibling && tr.previousSibling.nodeType === 1 && tr.previousSibling.localName === 'tr' ? tr.previousSibling : null;
+      if (su && !su.__verde) kids(su, 'tc', W).forEach(tc => {
+        const tb = kid(kid(tc, 'tcPr', W) || tc, 'tcBorders', W), bb = tb && kid(tb, 'bottom', W);
+        if (!(bb && /^(nil|none)$/.test(wv(bb, 'val'))) && Rv.cambiaProp(tc, 'tcPr', tcPr => { let t2 = kid(tcPr, 'tcBorders', W); if (!t2) { t2 = el('tcBorders'); tcPr.appendChild(t2); } kids(t2, 'bottom', W).forEach(x => t2.removeChild(x)); t2.appendChild(nessuno('bottom')); ordina(t2, ['top', 'start', 'left', 'bottom', 'end', 'right', 'insideH', 'insideV', 'tl2br', 'tr2bl']); }, ORDINE_TCPR)) bordi++;
+      });
+      tr.__verde = true;
       kids(tr, 'tc', W).forEach(tc => {
         const tb = kid(kid(tc, 'tcPr', W) || tc, 'tcBorders', W);
-        const conBordo = tb && [...tb.childNodes].some(b => b.nodeType === 1 && !/^(nil|none)$/.test(wv(b, 'val')));
-        if (conBordo && Rv.cambiaProp(tc, 'tcPr', tcPr => { kids(tcPr, 'tcBorders', W).forEach(x => tcPr.removeChild(x)); tcPr.appendChild(el('tcBorders', {}, ['top', 'left', 'bottom', 'right'].map(nessuno))); }, ORDINE_TCPR)) bordi++;
+        const giaSenza = tb && ['top', 'left', 'bottom', 'right'].every(n => { const b = kid(tb, n, W); return b && /^(nil|none)$/.test(wv(b, 'val')); });
+        if (!giaSenza && Rv.cambiaProp(tc, 'tcPr', tcPr => { kids(tcPr, 'tcBorders', W).forEach(x => tcPr.removeChild(x)); tcPr.appendChild(el('tcBorders', {}, ['top', 'left', 'bottom', 'right'].map(nessuno))); }, ORDINE_TCPR)) bordi++;
       });
     });
-    if (bordi || righe) nota('fix', 'Testata: ' + [bordi ? 'bordi tolti' : '', righe ? righe + ' righe ad altezza fissa rese "almeno" (si allungano con il testo, nulla viene tagliato)' : ''].filter(Boolean).join('; ') + ' (in revisione)');
+    if (bordi || righe) nota('fix', 'Testata: ' + [bordi ? 'bordi tolti dai campi verdi di Abstract, Keywords e How to cite' : '', righe ? righe + ' righe ad altezza fissa rese "almeno" (si allungano con il testo, nulla viene tagliato)' : ''].filter(Boolean).join('; ') + ' (in revisione)');
   }
   /* v.202: commenti Word (autore Revisore TeMA) */
   async function aggiungiCommenti(z, doc, lista) {
