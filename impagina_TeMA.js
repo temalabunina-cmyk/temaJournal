@@ -598,7 +598,7 @@
         const fmt = x.numId && liste[x.numId];
         if (fmt && fmt !== 'bullet' && fmt !== 'none') { numLista[x.numId] = (numLista[x.numId] || 0) + 1; nodi.unshift(run('(' + numLista[x.numId] + ') ')); }
         gruppoLista.push(nodi);
-        emetti(para('PARAGRAPHINDENT', nodi, [el('ind', { left: '283', hanging: '283' })])); return;
+        emetti(para('PARAGRAPHINDENT', nodi, [el('ind', { left: '567', hanging: '283' })])); return;
       }
       chiudiLista();
       emetti(para('PARAGRAPH', contenuto(x.e, false), x.math && !x.t.replace(/\s/g, '') ? [el('jc', { val: 'center' })] : []));
@@ -1037,7 +1037,7 @@
       });
     };
     const testo = (p, t) => { if (Rv.cambiaTesto(p, t)) conta.testo++; };
-    let dove = 'main', n1 = 0, n2 = 0, gruppo = [], numLista = {}, fonti = [], titoloImg = null, ultimoImgSrc = null; const vociRef = [], corpoP = [];
+    let dove = 'main', n1 = 0, n2 = 0, gruppo = [], numLista = {}, fonti = [], titoloImg = null, ultimoImgSrc = null; const vociRef = [], corpoP = [], tabelleT = [];
     const chiudiLista = () => { if (gruppo.length) delete numLista.manuale; gruppo.forEach((x, k) => { const t = x.e ? paraText(x.e) : ''; const fin = k === gruppo.length - 1 ? '.' : ';'; const nt = t.replace(/[\s;:,.]*$/, '') + fin; if (t.trim() && nt !== t) testo(x.e, nt); }); gruppo = []; };
     const succ = i => { for (let j = i + 1; j < info.length; j++) { const y = info[j]; if (y.tipo === 'tbl' || y.img || y.t) return { y, j }; } return null; };
     const prec = i => { for (let j = i - 1; j >= 0; j--) { const y = info[j]; if (y.tipo === 'tbl' || y.img || y.t) return { y, j }; } return null; };
@@ -1045,7 +1045,7 @@
     info.forEach((x, i) => {
       if (spostate.has(x.e)) return;
       if (x.tipo === 'p' && (dove === 'main' || dove === 'decl')) corpoP.push(x.e);
-      if (x.tipo === 'tbl') { chiudiLista(); tabellaSulFile(x.e, Rv, conta); return; }
+      if (x.tipo === 'tbl') { chiudiLista(); tabellaSulFile(x.e, Rv, conta); tabelleT.push(x.e); return; }
       // interruzioni di pagina manuali: via
       desc(x.e, 'br').filter(b => wv(b, 'type') === 'page' && !inDel(b)).forEach(b => { const r = b.parentNode; if (r.localName === 'r' && !paraText(r).trim()) { Rv.cancellaRun(r); conta.testo++; } });
       if (!x.t && !x.img && !x.math) {                         // paragrafi vuoti
@@ -1125,7 +1125,7 @@
         const fmt = x.numId && liste[x.numId];
         const numerato = !!manualeNum || (fmt && fmt !== 'bullet' && fmt !== 'none');
         // v.200: rientro sinistro 0,5 cm; v.201: elenchi numerati "1." "2." con le stesse misure, senza il punto dello stile
-        imposta(x.e, 'PARAGRAPHINDENT', (numerato ? [el('numPr', {}, [el('ilvl', { val: '0' }), el('numId', { val: '0' })])] : []).concat([el('ind', { left: '283', hanging: '283' })])); pulisciRuns(x.e);
+        imposta(x.e, 'PARAGRAPHINDENT', (numerato ? [el('numPr', {}, [el('ilvl', { val: '0' }), el('numId', { val: '0' })])] : []).concat([el('ind', { left: '567', hanging: '283' })])); pulisciRuns(x.e);
         let t = paraText(x.e);
         if (manuale && !x.numId && !manualeNum) t = t.replace(/^\s*[•▪◦●\-–*]\s+/, '');
         if (numerato) {
@@ -1143,6 +1143,22 @@
     });
     chiudiLista();
     ordinaBibliografia(vociRef, Rv, nota);
+    // v.206: "Table 4" → "Tab.4", "Figure 4" → "Fig.4"; numeri in formato anglosassone (testo e tabelle)
+    { let nRif = 0, nNum = 0;
+      const daSistemare = corpoP.concat(tabelleT.flatMap(t => desc(t, 'p')));
+      daSistemare.forEach(p => {
+        if (!p.parentNode) return;
+        const st = wv(kid(kid(p, 'pPr', W) || p, 'pStyle', W), 'val');
+        const t = Rv.testoVisibile(p).testo; if (!t.trim()) return;
+        let nt = /^Caption1$|^TITLE/.test(st) ? t : rifTabFig(t);
+        if (nt !== t) nRif++;
+        const n2 = /^TITLE/.test(st) ? nt : numeriAnglo(nt);
+        if (n2 !== nt) nNum++;
+        if (n2 !== t) Rv.cambiaTesto(p, n2);
+      });
+      if (nRif) nota('fix', 'Richiami "Table/Figure N" → "Tab.N/Fig.N" in ' + nRif + (nRif === 1 ? ' paragrafo' : ' paragrafi') + ' (in revisione)');
+      if (nNum) nota('fix', 'Numeri in formato anglosassone (virgola delle migliaia, punto decimale) in ' + nNum + (nNum === 1 ? ' paragrafo' : ' paragrafi') + ' (in revisione): controllare i casi dubbi come anni o codici');
+    }
     controllaCitazioni(corpoP, vociRef, Rv, nota);
     if (testata) testataSentenceCase(testata, Rv, nota);
     // fonti tolte dalle didascalie → Image sources (se la sezione c'è), altrimenti nota
@@ -1360,6 +1376,24 @@
     if (senzaVoce || maiCitate) nota('warn', 'Evidenziate in giallo (in revisione): ' + [senzaVoce ? senzaVoce + (senzaVoce === 1 ? ' citazione senza voce in bibliografia' : ' citazioni senza voce in bibliografia') : '', maiCitate ? maiCitate + (maiCitate === 1 ? ' voce di bibliografia mai citata nel testo' : ' voci di bibliografia mai citate nel testo') : ''].filter(Boolean).join(' e ') + '. Controllare anche a mano: nomi scritti diversamente o anni sbagliati risultano come mancanti');
     else nota('fix', 'Citazioni e bibliografia: tutte le citazioni hanno una voce e tutte le voci sono citate');
   }
+
+  /* v.206: richiami a tabelle e figure */
+  function rifTabFig(t) {
+    return t
+      .replace(/\b(Tables|Figures|Figs\.?)\s*(\d+)\s*(and|&|,)\s*(\d+)/g, (m, w, a, c, b) => { const T = /^T/.test(w) ? 'Tab.' : 'Fig.'; return T + a + (c === ',' ? ', ' : ' ' + c + ' ') + T + b; })
+      .replace(/\b(Tables?|Figures?|Figs?\.?|Tab\.)\s*(\d+)(\s*[-–]\s*(\d+))?/gi, (m, w, a, r, b) => { if (/^tab\.$/i.test(w) && !/\s/.test(m.slice(w.length, w.length + 1)) && w === 'Tab.') return m; const T = /^t/i.test(w) ? 'Tab.' : 'Fig.'; return T + a + (b ? '-' + b : ''); });
+  }
+  /* v.206: numerazione anglosassone: 1.234,5 → 1,234.5; 3,5 → 3.5; 15000 → 15,000 (numeri di 4 cifre tra 1000 e 2099 lasciati: possono essere anni) */
+  function numeriAnglo(t) {
+    const migliaia = d => d.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return t.replace(/(?<![\w.,\/\-:@#])(\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+,\d{1,2}|\d{4,}(?:\.\d+)?)(?![\w\/@]|[.,]\d)/g, (m) => {
+      if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(m)) { const [int, dec] = m.split(','); return int.replace(/\./g, ',') + (dec ? '.' + dec : ''); }
+      if (/^\d+,\d{1,2}$/.test(m)) return m.replace(',', '.');
+      const [int, dec] = m.split('.');
+      if (int.length === 4 && +int >= 1000 && +int <= 2099 && !dec) return m;   // probabile anno (anche citazioni storiche): resta
+      return migliaia(int) + (dec ? '.' + dec : '');
+    });
+  }
   function tabellaSulFile(t, Rv, conta) {
     const righe = kids(t, 'tr', W);
     const soloImmagini = righe.length <= 2 && desc(t, 'drawing').length > 0;
@@ -1440,6 +1474,24 @@
     }
     if (chi && titolo) nota('fix', 'Intestazione delle pagine (in revisione): "' + chi + ' - ' + titolo + '"');
     else nota('warn', 'Intestazione delle pagine: autori o titolo non trovati nella testata del file');
+    // v.206: piè di pagina "TeMA - Journal of Land Use Mobility and Environment N (anno)" come nella testata
+    const rigaNum = _ps.map(p => paraText(p).trim()).find(t => /^TeMA\s+\S+\s*\(\d{4}\)/.test(t));
+    const mNum = rigaNum && rigaNum.match(/^TeMA\s+(\S+)\s*\((\d{4})\)/);
+    if (mNum) {
+      const piede = 'TeMA - Journal of Land Use Mobility and Environment ' + mNum[1] + ' (' + mNum[2] + ')';
+      let fatti = 0;
+      for (const f of Object.keys(z.files).filter(n => /^word\/footer\d+\.xml$/.test(n))) {
+        const d = parse(await z.file(f).async('string')); OUT = d; let cambiato = false;
+        for (const p of desc(d, 'p')) {
+          const t = Rv.testoVisibile(p).testo, i = t.search(/TeMA\s*[-–]?\s*Journal of Land Use/i);
+          if (i < 0) continue;
+          const nuovo = t.slice(0, i) + piede;
+          if (nuovo !== t && Rv.cambiaTesto(p, nuovo)) { cambiato = true; fatti++; }
+        }
+        if (cambiato) z.file(f, ser(d));
+      }
+      if (fatti) nota('fix', 'Piè di pagina (in revisione): "' + piede + '"' + (/x/i.test(mNum[1]) ? ' — numero ancora da completare nella testata' : ''));
+    } else nota('warn', 'Piè di pagina: riga "TeMA N (anno)" non trovata nella testata, piè di pagina non aggiornato');
     return { lungo: !!(chi && titolo && lungo), testo: titolo };
   }
 
