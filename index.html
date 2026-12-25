@@ -313,7 +313,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.209 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.210 &middot; 25/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -2592,6 +2592,12 @@ function toggleBanRevisore(nome) {
   renderRevisori();
 }
 
+// v.210: rifiutati ordinati per data di rifiuto (dal più recente); a parità o senza data, per ID
+function _dataRif(a) {
+  var e = esitoFinaleDi(a), d = (e.esito === 'Rifiutato' && e.data) || a.dataRifiuto || a.dataEsitoFinale || a.lastModified || '';
+  var t = d ? new Date(d).getTime() : NaN; return isNaN(t) ? 0 : t;
+}
+function _ordRif(a, b) { return (_dataRif(b) - _dataRif(a)) || (parseInt(b.id) - parseInt(a.id)); }
 function renderRifRef() {
   var q = (document.getElementById('srchRifRef').value||'').toLowerCase();
   var f = articles.filter(function(a) {
@@ -2601,7 +2607,7 @@ function renderRifRef() {
     if (q       && (a.id+' '+a.title+' '+a.authors).toLowerCase().indexOf(q) < 0) return false;
     return true;
   });
-  f.sort(function(a,b){ return parseInt(b.id) - parseInt(a.id); });
+  f.sort(_ordRif);
   document.getElementById('rifRefCount').textContent = f.length+' articol'+(f.length===1?'o':'i');
   document.getElementById('rifRefEl').innerHTML = f.length ? f.map(function(a){ return artCard(a,true); }).join('') :
     '<div style="text-align:center;padding:3rem;color:var(--tx2)">Nessun articolo.</div>';
@@ -2614,7 +2620,7 @@ function renderRifGk() {
     if (q && (a.id+' '+a.title+' '+a.authors).toLowerCase().indexOf(q) < 0) return false;
     return true;
   });
-  f.sort(function(a,b){ return parseInt(b.id) - parseInt(a.id); });
+  f.sort(_ordRif);
   document.getElementById('rifGkCount').textContent = f.length+' articol'+(f.length===1?'o':'i');
   document.getElementById('rifGkEl').innerHTML = f.length ? f.map(function(a){ return artCard(a,true); }).join('') :
     '<div style="text-align:center;padding:3rem;color:var(--tx2)">Nessun articolo.</div>';
@@ -4336,7 +4342,7 @@ function renderRifTur() {
     if (q && (a.id+' '+a.title+' '+a.authors).toLowerCase().indexOf(q) < 0) return false;
     return true;
   });
-  f.sort(function(a,b){ return parseInt(b.id) - parseInt(a.id); });
+  f.sort(_ordRif);
   document.getElementById('rifTurCount').textContent = f.length+' articol'+(f.length===1?'o':'i');
   document.getElementById('rifTurEl').innerHTML = f.length ? f.map(function(a){ return artCard(a,true); }).join('') :
     '<div style="text-align:center;padding:3rem;color:var(--tx2)">Nessun articolo.</div>';
