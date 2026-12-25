@@ -597,7 +597,7 @@
         const fmt = x.numId && liste[x.numId];
         if (fmt && fmt !== 'bullet' && fmt !== 'none') { numLista[x.numId] = (numLista[x.numId] || 0) + 1; nodi.unshift(run('(' + numLista[x.numId] + ') ')); }
         gruppoLista.push(nodi);
-        emetti(para('PARAGRAPHINDENT', nodi)); return;
+        emetti(para('PARAGRAPHINDENT', nodi, [el('ind', { left: '283', hanging: '283' })])); return;
       }
       chiudiLista();
       emetti(para('PARAGRAPH', contenuto(x.e, false), x.math && !x.t.replace(/\s/g, '') ? [el('jc', { val: 'center' })] : []));
@@ -1101,7 +1101,7 @@
       }
       const manuale = x.t.match(/^\s*([•▪◦●\-–*])\s+/);
       if (x.numId || (manuale && x.t.length < 1200)) {         // elenchi
-        imposta(x.e, 'PARAGRAPHINDENT'); pulisciRuns(x.e);
+        imposta(x.e, 'PARAGRAPHINDENT', [el('ind', { left: '283', hanging: '283' })]); pulisciRuns(x.e);   // v.200: rientro sinistro 0,5 cm
         let t = paraText(x.e);
         if (manuale && !x.numId) t = t.replace(/^\s*[•▪◦●\-–*]\s+/, '');
         const fmt = x.numId && liste[x.numId];

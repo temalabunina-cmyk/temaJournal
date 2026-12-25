@@ -313,7 +313,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.199 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.200 &middot; 25/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -4447,7 +4447,7 @@ function switchTab(name) {
   if (name==='numeri')        renderNumeri();
   if (name==='verbale')       { rebuildIssFilters(); loadDriveText(); renderVerbale(); }
     if (name==='noteeditoriali') neCarica();
-  if (name==='revisore') { var _rf = document.getElementById('revisoreFrame'); if (_rf && !_rf.getAttribute('src') && currentUser === 'RedazioneTeMA') _rf.setAttribute('src', 'revisore_TeMA.html?v=199'); }
+  if (name==='revisore') { var _rf = document.getElementById('revisoreFrame'); if (_rf && !_rf.getAttribute('src') && currentUser === 'RedazioneTeMA') _rf.setAttribute('src', 'revisore_TeMA.html?v=200'); }
   if (name==='pubblicati')    { rebuildIssFilters(); renderPub(); }
   if (name==='revisori')      renderRevisori();
     if (name==='rifiutati') { renderRifRef(); renderRifGk(); renderRifTur(); }
