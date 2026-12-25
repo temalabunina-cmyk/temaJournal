@@ -1104,6 +1104,12 @@
         if (nxVuoto) imposta(nx, 'Caption1'); else x.e.parentNode.insertBefore(Rv.nuovoParagrafo('Caption1', '', []), x.e.nextSibling);
         return;
       }
+      if (dove === 'prof' && x.t.length <= 80 && !/[.;:]$/.test(x.t) && /^\p{Lu}[\p{L}'’.\-]*(\s+(\p{Lu}[\p{L}'’.\-]*|de|da|di|del|della|van|von|der|la|le|dos))+$/u.test(x.t)) {
+        // v.207: nome e cognome nell'Author's profile: Tahoma 9 grassetto, interlinea 1,15, solo 8 pt dopo
+        if (Rv.cambiaPPr(x.e, pPr => { ['pStyle', 'numPr', 'outlineLvl', 'pageBreakBefore', 'ind', 'tabs', 'spacing', 'jc'].forEach(n => kids(pPr, n, W).forEach(c => pPr.removeChild(c))); pPr.appendChild(el('spacing', { before: '0', after: '160', line: '276', lineRule: 'auto' })); })) conta.stili++;
+        Rv.runsVisibili(x.e).forEach(r => { if (Rv.cambiaRPr(r, rPr => { ['rFonts', 'sz', 'szCs', 'b', 'bCs', 'color', 'shd', 'highlight', 'caps', 'smallCaps', 'rStyle'].forEach(n => kids(rPr, n, W).forEach(c => rPr.removeChild(c))); rPr.appendChild(TAHOMA()); rPr.appendChild(el('b')); rPr.appendChild(el('sz', { val: '18' })); rPr.appendChild(el('szCs', { val: '18' })); })) conta.fmt++; });
+        return;
+      }
       if (dove === 'refs' || dove === 'img' || dove === 'prof') {
         if (dove === 'img') ultimoImgSrc = x.e;
         if (Rv.cambiaPPr(x.e, pPr => { ['pStyle', 'numPr', 'outlineLvl', 'pageBreakBefore', 'ind', 'tabs'].forEach(n => kids(pPr, n, W).forEach(c => pPr.removeChild(c))); const sp = kid(pPr, 'spacing', W); if (!sp || wv(sp, 'after') !== '160' || wv(sp, 'afterLines')) { if (sp) pPr.removeChild(sp); pPr.appendChild(el('spacing', { after: '160', line: '240', lineRule: 'auto' })); } const jc = kid(pPr, 'jc', W); if (!jc || wv(jc, 'val') !== 'both') { if (jc) pPr.removeChild(jc); pPr.appendChild(el('jc', { val: 'both' })); } })) conta.stili++;
