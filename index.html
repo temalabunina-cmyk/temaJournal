@@ -300,6 +300,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   .card-head{flex-direction:column-reverse;align-items:stretch;gap:6px}
   .card-head>.btn,.card-head>button{align-self:flex-end}
 }
+#artModal.art-ro #revList, #artModal.art-ro #revList2, #artModal.art-ro .rev-card{pointer-events:none}
 </style>
 </head>
 <body>
@@ -322,7 +323,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.225 &middot; 26/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.226 &middot; 26/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -553,6 +554,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <div class="modal-bg" id="artModal">
 <div class="modal">
   <h3 id="artModalTitle">Nuovo articolo</h3>
+  <div id="artRoBox" style="display:none;margin:0 0 12px;padding:10px 12px;border:1px solid #d6c27a;background:#fdf8e6;border-radius:8px;font-size:15px"></div>
   <div id="ojsSyncBox" style="display:none;margin:0 0 12px;padding:10px 12px;border:1px solid #9cc3ea;background:#eef6fd;border-radius:8px;font-size:15px"></div>
   <div id="ojsAggWrap" style="display:none;margin:0 0 12px;align-items:center;gap:10px;flex-wrap:wrap"><button type="button" class="btn" onclick="ojsAggiornaScheda()" title="Apre l'articolo in OJS: lì clicca il preferito TeMA ← OJS per aggiornare questa scheda">Aggiorna da OJS</button><span style="font-size:14px;color:var(--tx3)">apre l'articolo in OJS; lì clicca il preferito <b>TeMA &larr; OJS</b> &middot; <a href="#" onclick="apriPreferitoOJS(false);return false">come installarlo</a></span></div>
   <div class="fsl first" style="display:flex;align-items:center;justify-content:space-between">Identificazione</div>
@@ -1827,7 +1829,7 @@ function artCard(a, showEdit, showAllNotes) {
     metaHtml += '</div>';
   }
 
-  var editBtn = showEdit ? '<button class="btn" style="flex-shrink:0;font-size:var(--fs)" onclick="openEditArt(this.dataset.id)" data-id="'+esc(a.id)+'">' + 'Modifica</button>' : '';
+  var editBtn = showEdit ? '<button class="btn" style="flex-shrink:0;font-size:var(--fs)" onclick="openEditArt(this.dataset.id)" data-id="'+esc(a.id)+'">' + (_artSolaLetturaDi(a) ? 'Visualizza' : 'Modifica') + '</button>' : '';   /* v.226 */
 
   // Step badge color based on status
   var stepBadgeCls = a.status ? (SC[a.status] || 'b-gray') : 'b-gray';
@@ -4105,6 +4107,7 @@ function ojsImporta(id) {
   document.getElementById('artModalTitle').textContent = 'Nuovo articolo da OJS #' + x.id + ' — controlla e salva';
 }
 function openNewArt() {
+  _artSolaLetturaReset();
   _ojsBox(''); var _ow0 = document.getElementById('ojsAggWrap'); if (_ow0) _ow0.style.display = 'none';
   editingArtId = null;
   document.getElementById('artModalTitle').textContent = 'Nuovo articolo';
@@ -4178,6 +4181,7 @@ function openNewArt() {
   document.getElementById('btnUnlockDataSott').disabled = true;
 }
 function openEditArt(id) {
+  _artSolaLetturaReset();   /* v.226 */
   _ojsBox('');
   try { var _oa = articles.find(function(x){ return x.id===id; }); var _ow = document.getElementById('ojsAggWrap'); if (_ow) _ow.style.display = (_oa && OJS_PREFERITO_UTENTI.indexOf(currentUser) >= 0 && (_oa.editor || '') === currentUser) ? 'flex' : 'none'; } catch (e) {}   /* v.219 */
   var a = articles.find(function(x){ return x.id===id; });
@@ -4285,8 +4289,24 @@ function openEditArt(id) {
       }
     }
   }
+  _artSolaLetturaImposta(a);
   document.getElementById('artModal').classList.add('open');
   styleStepSelect();
+}
+/* v.226 (richiesta dell'utente): ogni Editor vede tutti gli articoli in lavorazione ma modifica solo quelli assegnati a lui */
+var _artSolaLettura = false, _artRoDisab = [];
+function _artSolaLetturaReset() { _artRoDisab.forEach(function (el) { el.disabled = false; }); _artRoDisab = []; _artSolaLettura = false; var m = document.getElementById('artModal'); if (m) m.classList.remove('art-ro'); var b = document.getElementById('artRoBox'); if (b) b.style.display = 'none'; var sv = document.getElementById('btnArtSave'); if (sv) sv.style.display = ''; }
+function _artSolaLetturaDi(a) { return !adminMode && isEditorAccount() && currentUser !== 'EditorTeMA' && !!a && (a.editor || '') !== currentUser; }
+function _artSolaLetturaImposta(a) {
+  var m = document.getElementById('artModal'), box = document.getElementById('artRoBox');
+  _artSolaLettura = _artSolaLetturaDi(a);
+  m.classList.toggle('art-ro', _artSolaLettura);
+  if (box) { box.style.display = _artSolaLettura ? 'block' : 'none'; box.innerHTML = _artSolaLettura ? '&#128065; <b>Sola lettura</b>: questo articolo è assegnato a <b>' + esc(a.editor || '—') + '</b>. Puoi consultarlo ma non modificarlo.' : ''; }
+  document.getElementById('btnArtSave').style.display = _artSolaLettura ? 'none' : '';
+  if (!_artSolaLettura) return;
+  var _t = document.getElementById('artModalTitle'); if (_t && _t.firstChild && _t.firstChild.nodeType === 3) _t.firstChild.nodeValue = _t.firstChild.nodeValue.replace(/^Modifica articolo/, 'Visualizza articolo');
+  m.querySelectorAll('.modal input, .modal select, .modal textarea, .modal button').forEach(function (el) { if (el.id !== 'btnArtCancel' && !el.disabled) { el.disabled = true; _artRoDisab.push(el); } });
+  ['btnDel', 'btnAccettazioneGK', 'btnRifiutoGK', 'btnRifiutoTur', 'ojsAggWrap'].forEach(function (id) { var e = document.getElementById(id); if (e) e.style.display = 'none'; });
 }
 function styleStepSelect() {
   var sel = document.getElementById('fStep');
@@ -4387,6 +4407,7 @@ function autoStep(a) {
 
 
 function saveArt() {
+  if (_artSolaLettura) { alert('Questo articolo è assegnato a un altro Editor: puoi consultarlo ma non modificarlo.'); return; }
   // Detect manual step change
   var _origIdx = articles.findIndex(function(x){ return x.id===editingArtId; });
   var _origStep = _origIdx>=0 ? (articles[_origIdx].step||'') : '';
