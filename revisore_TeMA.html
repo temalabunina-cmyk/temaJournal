@@ -81,20 +81,17 @@ button[disabled]{opacity:.45;cursor:default}
     <button id="copy" class="ghost" type="button">Copia il report</button>
     <button id="doi" class="ghost" type="button">Verifica DOI su Crossref</button>
     <button id="doiapply" type="button" hidden>Applica le correzioni proposte da Crossref</button>
-    <button id="impCop" class="ghost" type="button">Copia prompt per Copilot (impaginazione e references)</button>
     <button id="cohCop" class="ghost" type="button">Copia prompt per Copilot (coerenza dei contenuti)</button>
   </div>
   <p id="pagnote" class="legend">Impaginazione: la pagina legge dove Word ha messo le interruzioni di pagina l'ultima volta che il file è stato salvato in Word (testata in prima pagina, titoli isolati, figure spinte alla pagina dopo). Per un controllo aggiornato, salva il file in Word con le revisioni in "Nessun markup" e ricaricalo.</p>
   <p class="legend">DOI: "Verifica DOI su Crossref" controlla le voci che hanno un DOI (anno, autori, volume, numero, pagine, titolo) e propone le correzioni da applicare come revisioni Word. Nella sezione "DOI della bibliografia" ogni voce ha il link al suo DOI per controllarlo con un clic.</p>
-  <p class="legend">Impaginazione e references con Copilot: "Copia prompt per Copilot (impaginazione e references)" copia le istruzioni della redazione (regole del format, regole APA TeMA e script per le revisioni Word), in più parti se sono lunghe: in <a href="https://m365.cloud.microsoft/chat" target="_blank" rel="noopener">Microsoft 365 Copilot Chat</a> allega il .docx alla prima parte, poi incolla le parti una alla volta (clicca di nuovo il pulsante per la successiva). Il prompt contiene l'ID dell'articolo (per il DOI); tutti gli altri dati Copilot li prende dal file. Copilot restituisce il link per scaricare <i>ID</i>_revisione_TeMA.docx con tutte le modifiche come revisioni Word. <a href="#" id="impTxt">Oppure scarica il prompt come file .txt</a> da allegare insieme al .docx.</p>
   <p class="legend">Coerenza dei contenuti: "Copia prompt per Copilot" copia una richiesta già pronta. In <a href="https://m365.cloud.microsoft/chat" target="_blank" rel="noopener">Microsoft 365 Copilot Chat</a> allega il .docx dell'articolo, incolla il prompt e invia: Copilot controlla abstract, obiettivi e conclusioni, numeri tra testo, tabelle e figure, acronimi, terminologia e pertinenza delle citazioni, e restituisce il Word con i commenti in inglese per gli autori (ognuno con la gravità all'inizio) e un report PDF sintetico in italiano per l'editor.</p>
   <p id="msg"></p>
   <div id="out"></div>
   <p class="legend">Le correzioni marcate <b>✓</b> diventano revisioni Word (autore "Revisore TeMA") da accettare o rifiutare. Le voci marcate <b style="color:var(--red)">!</b> vanno controllate a mano. Impaginazione, stili e formattazione non sono verificabili da qui.</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="impagina_TeMA.js?v=194"></script>
-<script src="prompt_impaginazione_TeMA.js?v=194"></script>
+<script src="impagina_TeMA.js?v=199"></script>
 <script>
 {
 const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -372,7 +369,7 @@ const idArticolo=()=>(($('#impId')&&$('#impId').value)||'').replace(/\D/g,'')||(
 $('#impGo').addEventListener('click',async()=>{
   if(!origAutore){progress('Carica prima il .docx degli autori.');return}
   const btn=$('#impGo');btn.disabled=true;btn.textContent='Impaginazione…';
-  try{const r=await fetch(window.TeMAImpagina.TEMPLATE+'?v=194');if(!r.ok)throw new Error('template non trovato ('+r.status+')');
+  try{const r=await fetch(window.TeMAImpagina.TEMPLATE+'?v=199');if(!r.ok)throw new Error('template non trovato ('+r.status+')');
     const meta={id:idArticolo()};
     const out=await window.TeMAImpagina.impaginaSulFile(origAutore,meta,await r.arrayBuffer());
     impNote=out.note.map(x=>Object.assign({},x,{sec:S.imp}));
@@ -394,51 +391,6 @@ $('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writ
 $('#dl').addEventListener('click',()=>{if(!outBlob)return;const name=fname.replace(/\.docx$/i,'')+(/_TeMA\.docx$/i.test(fname)?'':'_revisione_TeMA')+'.docx';const a=document.createElement('a');a.href=URL.createObjectURL(outBlob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);$('#msg').textContent='Scaricato: '+name});
 /* ---------- funzioni dell'app installata ---------- */
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-/* ---------- impaginazione e references: prompt per Copilot (v.191) ---------- */
-function promptImpaginazione(){
-  const P=window.TeMAPromptImp;if(!P)return null;
-  const id=idArticolo();const out=(id||'articolo')+'_revisione_TeMA.docx';
-  const dati=id?'DATI DELL\'ARTICOLO: ID submission '+id+' -> DOI https://doi.org/10.6093/1970-9870/'+id+'. Tutti gli altri dati (titolo, autori, affiliazioni, date) prendili dal file; volume, numero, pagine e date mancanti lasciali come segnaposto e segnalali.':'DATI DELL\'ARTICOLO: usa i dati del file e segnala quelli mancanti (ID/DOI, volume, numero, date).';
-  const compito=[
-'Sei il revisore redazionale della rivista TeMA - Journal of Land Use, Mobility and Environment. Ti allego il file Word di un articolo'+(id?' (ID '+id+')':'')+', nel template TeMA o ancora nel formato degli autori.',
-'COMPITO: esegui la prima fase dell\'impaginazione (correzioni redazionali di testata, How to cite, titoli, testo, figure e tabelle, sezioni finali) e la verifica completa della bibliografia, applicando le REGOLE TeMA riportate più avanti, e restituiscimi LO STESSO file Word allegato (non ricostruito né ricreato) in cui TUTTE le modifiche sono REVISIONI WORD (Revisioni / Track changes, autore "Revisore TeMA") che la redazione accetterà o rifiuterà, più commenti in inglese per gli autori dove serve.',
-'',dati,'',
-'PROCEDURA (usa lo strumento di analisi con codice Python):',
-'1. Leggi tutto il documento: testata, testo, tabelle, didascalie, note, bibliografia.',
-'2. Verifica le references UNA PER UNA con la ricerca web (api.crossref.org/works/<DOI>, doi.org, sito dell\'editore): autori, anno, titolo, rivista, volume, numero, pagine o numero di articolo, DOI. Aggiungi il DOI mancante agli articoli di rivista solo se lo trovi e corrisponde davvero alla voce. Poi applica il formato APA TeMA. Non inventare mai DOI, pagine o nomi: se non verifichi una voce, lasciala e segnalala.',
-'3. Prepara l\'elenco delle correzioni: per ognuna il testo attuale ESATTO (cercabile) e la correzione MINIMA. Mai riscrivere frasi intere né toccare il contenuto scientifico o l\'inglese. Allinea le citazioni nel testo quando correggi autori o anno di una voce.',
-'4. Scrivi su disco il file tema_revisione.py copiando INTEGRALMENTE il codice riportato più avanti, poi:',
-'   from tema_revisione import Revisore',
-'   r = Revisore("<file allegato>", autore="Revisore TeMA")',
-'   r.correggi(testo_attuale, correzione)   # per ogni correzione; max_occorrenze=1 per quelle puntuali',
-'   r.commenta(testo_di_ancoraggio, "Please check: ...")   # commenti in inglese per gli autori',
-'   r.titoli_con_successivo()',
-'   r.salva("'+out+'")',
-'5. Riapri il file salvato e controlla che contenga le revisioni (w:ins / w:del) e i commenti. Le correzioni in r.non_trovati vanno riprovate con un testo più corto o univoco; se ancora non riesci, riportale nel messaggio.',
-'6. Non ricostruire il documento e non cambiare stili, font, corsivi, bordi, apici, evidenziazioni, dimensioni o posizione di figure, tabelle e didascalie: queste modifiche non sono revisioni di testo. Elencale in "Da fare in Word".',
-'',
-'IN CHAT restituisci: il link per scaricare '+out+'; un riepilogo (numero di correzioni per sezione); le voci bibliografiche corrette con la fonte usata; le voci non verificate; le correzioni non applicate (r.non_trovati); l\'elenco "Da fare in Word"; le informazioni da completare (pagine, date, ORCID, e-mail…); i commenti inseriti. Rispondi in italiano; i commenti per gli autori in inglese.'].join('\n');
-  const blocchi=[compito,'REGOLE TeMA (skill di impaginazione v.'+P.versione+'):\n\n'+P.regole,'CODICE DA COPIARE INTEGRALMENTE IN tema_revisione.py:\n\n```python\n'+P.codice+'\n```'];
-  // parti da al massimo ~11.000 caratteri (limite dei messaggi di Copilot Chat), tagliando ai paragrafi; il codice resta intero
-  const MAX=11000,parti=[];let cur='';
-  const aggiungi=t=>{if(cur&&cur.length+t.length+2>MAX){parti.push(cur);cur=''}cur+=(cur?'\n\n':'')+t};
-  blocchi.forEach((b,k)=>{if(b.length<=MAX||k===2){aggiungi(b);return}
-    b.split(/\n(?=#{2,3} )/).forEach(pz=>{if(pz.length<=MAX){aggiungi(pz);return}pz.split(/\n\n/).forEach(aggiungi)})});
-  if(cur)parti.push(cur);
-  return {testo:blocchi.join('\n\n'),out,parti:parti.map((t,k)=>parti.length===1?t:'[PARTE '+(k+1)+' DI '+parti.length+']\n'+t+(k<parti.length-1?'\n\n[FINE PARTE '+(k+1)+' DI '+parti.length+'. Non fare ancora nulla: rispondi solo "Ricevuto, attendo la parte '+(k+2)+'".]':'\n\n[ULTIMA PARTE. Ora hai tutte le istruzioni: esegui il COMPITO descritto nella parte 1 sul file Word allegato.]'))}}
-let impCopParte=0,impCopKey='';
-$('#impCop').addEventListener('click',async()=>{const pr=promptImpaginazione();if(!pr){progress('Testi del prompt non caricati: ricarica la pagina.');return}
-  const key=fname+'|'+idArticolo();if(key!==impCopKey){impCopKey=key;impCopParte=0}
-  const k=impCopParte%pr.parti.length,n=pr.parti.length;
-  try{await navigator.clipboard.writeText(pr.parti[k]);impCopParte=k+1;
-    progress(n===1?'Prompt copiato: in Microsoft 365 Copilot Chat allega il .docx, incolla e invia.':
-      'Copiata la parte '+(k+1)+' di '+n+(k===0?': in Microsoft 365 Copilot Chat allega il .docx, incolla e invia.':': incollala e inviala.')+(k+1<n?' Poi clicca di nuovo il pulsante per la parte '+(k+2)+'.':' Copilot ora esegue la revisione.'));
-    $('#impCop').textContent=k+1<n?'Copia parte '+(k+2)+' di '+n+' per Copilot':'Copia prompt per Copilot (impaginazione e references)'}
-  catch{progress('Copia non riuscita: il browser non consente l\'accesso agli appunti. Usa il file .txt.')}});
-$('#impTxt').addEventListener('click',e=>{e.preventDefault();const pr=promptImpaginazione();if(!pr)return;
-  const t=pr.testo+'\n\nEsegui ora il COMPITO sul file Word allegato.';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain;charset=utf-8'}));
-  a.download=(pr.out.replace(/_revisione_TeMA\.docx$/,''))+'_istruzioni_Copilot.txt';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
-  progress('Istruzioni scaricate: in Copilot allega il .docx e il file .txt e scrivi "Esegui le istruzioni del file .txt sul file Word".')});
 /* ---------- coerenza dei contenuti: prompt per Copilot (v.188) ---------- */
 function promptCoerenza(){
   const id=(fname.match(/\d{5}/)||[])[0]||'';
