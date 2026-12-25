@@ -282,6 +282,15 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 #artModal{padding:0 28px 0 276px;box-sizing:border-box}
 #artModal .modal{width:100%;max-width:none}
 @media(max-width:900px){#artModal{padding:0 14px}#artModal .modal{width:100%}}
+/* v.197: schede sintetiche sul telefono senza testo che esce dal riquadro */
+.card{min-width:0;overflow-wrap:anywhere}
+.card .badge{max-width:100%;white-space:normal}
+.card-head>.btn,.card-head>button{flex:none}
+@media(max-width:700px){
+  body{padding:0}
+  .card-head{flex-direction:column-reverse;align-items:stretch;gap:6px}
+  .card-head>.btn,.card-head>button{align-self:flex-end}
+}
 </style>
 </head>
 <body>
@@ -304,7 +313,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.196 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.197 &middot; 25/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -1748,8 +1757,8 @@ function artCard(a, showEdit, showAllNotes) {
   var _cardStyle = a.highlight ? 'border:3px solid #f59e0b' : '';
   return '<div class="card"'+(_cardStyle?' style="'+_cardStyle+'"':'')+'>'+
     inSommarioBanner +
-    '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px">' +
-      '<div style="flex:1">' +
+    '<div class="card-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:6px">' +
+      '<div class="card-txt" style="flex:1;min-width:0">' +
         (_lmTxt ? '<div style="font-size:11px;color:#111;margin-bottom:3px">Ultima modifica: '+_lmTxt+'</div>' : '') +
         // Line 1: ID + Step per esteso (sigla + testo) + Editor + GateKeeper
         '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">' +
