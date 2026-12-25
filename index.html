@@ -322,7 +322,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.219 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.220 &middot; 25/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -3934,13 +3934,41 @@ function ojsImportaDaHash() {
 function ojsApplica(x, a) {
   var fatti = [], diversi = [], soloQui = [];
   var val = function (k) { var e = document.getElementById(k); return e ? String(e.value || '').trim() : ''; };
-  var set = function (k, v, etichetta) { var e = document.getElementById(k); if (!e || !v) return; if (!String(e.value || '').trim()) { e.value = v; fatti.push(etichetta + ' compilato'); } else if (String(e.value).trim() !== String(v).trim()) diversi.push(etichetta); };
+  var corto = function (t) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > 60 ? t.slice(0, 57) + '…' : t; };
+  /* v.220: aggiorna anche i campi già compilati se diversi da OJS (si vede nel riepilogo; si salva solo con Salva) */
+  var set = function (k, v, etichetta) {
+    var e = document.getElementById(k); if (!e || !v) return;
+    var prima = String(e.value || '').trim(), dopo = String(v).trim();
+    if (prima === dopo) return;
+    e.value = dopo; if (e.tagName === 'TEXTAREA' && typeof autoResize === 'function') autoResize(e);
+    fatti.push(prima ? etichetta + ' aggiornato (prima: «' + corto(prima) + '»)' : etichetta + ' compilato');
+  };
   set('fTitle', x.titolo, 'Titolo');
   set('fAuthors', (x.autori || []).map(function (y) { return (y.nome + ' ' + y.cognome).trim(); }).join(', '), 'Autori');
   set('fAffil', Array.from(new Set((x.autori || []).map(function (y) { return y.affiliazione; }).filter(Boolean))).join('; '), 'Affiliazioni');
   set('fAbstract', x.abstract, 'Abstract');
-  if (!val('fNat')) { var paesi = _ojsPaesi({ autori: x.autori || [] }); if (paesi.length) { natSet(paesi.join('; ')); var fi = document.getElementById('fIntlArt'); if (fi && !fi.value) fi.value = paesi.every(function (n) { return n === 'Italia'; }) ? 'no' : 'si'; fatti.push('Nazionalità compilata'); } }
-  if (x.references && raVoci(x.references).length && !(parseInt(val('fRefs'), 10) > 0)) { document.getElementById('raTesto').value = raVoci(x.references).join('\n\n'); raCompila(); document.getElementById('raPanel').style.display = 'block'; fatti.push('Metriche delle references calcolate'); }
+  var _sez = { '37': 'LUME', '38': 'Focus' }[String(x.sezioneId || '')];
+  if (_sez && val('fSecArt') !== _sez) { var _ps = val('fSecArt'); document.getElementById('fSecArt').value = _sez; fatti.push('Sezione aggiornata (prima: ' + (_ps || '—') + ')'); }
+  if (x.dataSottomissione && val('fDataSottomissione') && val('fDataSottomissione') !== x.dataSottomissione) diversi.push('Data di sottomissione (OJS: ' + x.dataSottomissione.split('-').reverse().join('/') + ')');
+  else if (x.dataSottomissione && !val('fDataSottomissione')) { document.getElementById('fDataSottomissione').value = x.dataSottomissione; fatti.push('Data di sottomissione compilata'); }
+  /* nazionalità: si aggiungono i paesi trovati nelle affiliazioni di OJS, senza togliere quelli già inseriti */
+  var paesi = _ojsPaesi({ autori: x.autori || [] });
+  if (paesi.length) {
+    var gia = _paesiDi({ nationality: val('fNat') }).map(function (q) { return _PAESI[_normPaese(q.nome)] ? _NOMI_PAESI[_PAESI[_normPaese(q.nome)]] : q.nome; });
+    var nuovi = paesi.filter(function (n) { return gia.indexOf(n) < 0; });
+    if (nuovi.length) {
+      var tutti = gia.concat(nuovi); natSet(tutti.join('; '));
+      var fi = document.getElementById('fIntlArt'), intl = tutti.every(function (n) { return n === 'Italia'; }) ? 'no' : 'si';
+      var _ic = fi && fi.value !== intl; if (_ic) fi.value = intl;
+      fatti.push((gia.length ? 'Nazionalità: aggiunto ' : 'Nazionalità compilata: ') + nuovi.join(', ') + (_ic ? ' (Internazionale: ' + (intl === 'si' ? 'sì' : 'no') + ')' : ''));
+    }
+  }
+  if (x.references && raVoci(x.references).length) {
+    var _m0 = ['fRefs', 'fCTeMA', 'fCTeMA2226', 'fCJCR', 'fCJCR2y'].map(function (k) { return val(k) || '0'; }).join('/');
+    document.getElementById('raTesto').value = raVoci(x.references).join('\n\n'); raCompila(); document.getElementById('raPanel').style.display = 'block';
+    var _m1 = ['fRefs', 'fCTeMA', 'fCTeMA2226', 'fCJCR', 'fCJCR2y'].map(function (k) { return val(k) || '0'; }).join('/');
+    if (_m0 !== _m1) fatti.push('Metriche delle references ricalcolate (refs/TeMA/TeMA 24-27/JCR/JCR 26-27: ' + _m0 + ' → ' + _m1 + ')');
+  }
   /* revisori: aggiorna stato, giudizio e scadenza; aggiunge quelli mancanti; non cancella nulla */
   var mappa = buildRevMap();
   [1, 2].forEach(function (giro) {
@@ -3967,7 +3995,7 @@ function ojsApplica(x, a) {
   var li = function (arr) { return '<ul style="margin:4px 0 0;padding-left:18px">' + arr.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>'; };
   _ojsBox('<b>Dati letti da OJS</b> alle ' + esc(new Date(x.letto || Date.now()).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })) + ' — niente è salvato finché non premi <b>Salva</b>.' +
     (fatti.length ? li(fatti) : '<div style="margin-top:4px">Nessuna differenza: il gestionale è già allineato con OJS.</div>') +
-    (diversi.length ? '<div style="margin-top:6px;color:#8a5a00">Diversi da OJS ma non toccati: ' + esc(diversi.join(', ')) + '.</div>' : '') +
+    (diversi.length ? '<div style="margin-top:6px;color:#8a5a00">Diversi da OJS (non modificati): ' + esc(diversi.join(', ')) + '.</div>' : '') +
     (soloQui.length ? '<div style="margin-top:6px;color:#8a5a00">Revisori presenti solo nel gestionale (non trovati in OJS): ' + esc(soloQui.join(', ')) + '.</div>' : ''));
 }
 function _ojsVoce(id) { return (_ojsNuovi || []).filter(function (y) { return String(y.id) === String(id); })[0]; }
