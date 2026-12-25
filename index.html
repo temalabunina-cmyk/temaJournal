@@ -314,13 +314,14 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.212 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.213 &middot; 25/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
 </label>
   <div class="tabs" role="tablist" aria-label="Sezioni">
   <span class="tab-grp" aria-hidden="true">Articoli</span>
+  <button class="tab" data-tab="ojs" style="display:none"><span class="tab-lbl">Nuovi da OJS</span><span class="tab-n"></span></button>
   <button class="tab active" data-tab="gatekeeper"><span class="tab-lbl">GateKeeper evaluation</span><span class="tab-n"></span></button>
   <button class="tab" data-tab="lista"><span class="tab-lbl">Articoli in lavorazione</span><span class="tab-n"></span></button>
   <button class="tab" data-tab="editori"><span class="tab-lbl">Assegnazioni</span></button>
@@ -361,6 +362,14 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <input type="file" id="importFile" accept=".json" style="display:none">
 <div id="riunioneBar" class="riunione-bar" style="display:none"></div>
 <div class="stats-grid" id="statsGrid"></div>
+<div class="sec" id="sec-ojs">
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+    <span id="ojsStato" style="font-size:14px;color:var(--tx3);margin-right:auto">Articoli sottomessi in OJS e non ancora presenti nel gestionale.</span>
+    <a href="https://serena.sharepress.it/tema/submissions" target="_blank" rel="noopener" class="btn" style="font-size:14px">Apri OJS</a>
+    <button class="btn btn-p" onclick="ojsCarica(true)" style="font-size:14px">Aggiorna da OJS</button>
+  </div>
+  <div id="ojsEl"></div>
+</div>
 <div class="sec" id="sec-gatekeeper">
   <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:10px;gap:8px">
     <span id="gkCount" class="sec-conta"></span>
@@ -3746,6 +3755,77 @@ function raDaDocx(f) {
     }).catch(function (e) { document.getElementById('raStato').textContent = 'File non leggibile (' + e.message + ').'; });
   });
 }
+/* ===== v.213: nuovi articoli sottomessi in OJS (solo account Redazione) ===== */
+var _ojsNuovi = null, _ojsInCorso = false;
+function _ojsVisibili() { var ids = {}; articles.forEach(function (a) { ids[String(a.id)] = 1; }); return (_ojsNuovi || []).filter(function (x) { return !ids[String(x.id)]; }); }
+function _ojsConta() { var b = document.querySelector('.tab[data-tab="ojs"]'); if (b && _ojsNuovi) _tabConta(b, _ojsVisibili().length); }
+function ojsCarica(forza) {
+  if (currentUser !== 'RedazioneTeMA') return;
+  if (_ojsNuovi && !forza) { ojsRender(); return; }
+  if (_ojsInCorso) return; _ojsInCorso = true;
+  var st = document.getElementById('ojsStato'); st.textContent = 'Lettura da OJS in corso…';
+  _api('dati.ojsNuovi').then(function (r) {
+    _ojsInCorso = false;
+    if (!r || !r.ok) {
+      st.textContent = (r && r.chiaveMancante) ? 'Manca la chiave API di OJS nello script (Proprietà script: OJS_API_KEY).' :
+        (r && /azione|sconosciut|non valida/i.test(r.errore || '') ? 'Per questa funzione va aggiornato Dati.gs (e fatta una Nuova versione del deployment).' : 'OJS non raggiungibile: ' + ((r && r.errore) || 'errore'));
+      document.getElementById('ojsEl').innerHTML = ''; return;
+    }
+    _ojsNuovi = r.nuovi || []; ojsRender();
+    st.textContent = 'Aggiornato alle ' + new Date(r.alle || Date.now()).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + ' · articoli sottomessi in OJS e non ancora presenti nel gestionale';
+  }).catch(function (e) { _ojsInCorso = false; st.textContent = 'OJS non raggiungibile: ' + e.message; });
+}
+function _ojsPaesi(x) {
+  var out = [];
+  (x.autori || []).forEach(function (a) {
+    var cod = a.paese && _NOMI_PAESI[a.paese] ? a.paese : null;
+    if (!cod) { var aff = _normPaese(a.affiliazione); Object.keys(_PAESI).forEach(function (k) { if (!cod && k.length > 3 && (' ' + aff + ' ').indexOf(' ' + k + ' ') >= 0) cod = _PAESI[k]; }); }
+    var n = cod ? _NOMI_PAESI[cod] : ''; if (n && out.indexOf(n) < 0) out.push(n);
+  });
+  return out;
+}
+function ojsRender() {
+  _ojsConta();
+  var el = document.getElementById('ojsEl'), v = _ojsVisibili();
+  if (!v.length) { el.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--tx2)">Nessun nuovo articolo da importare.</div>'; return; }
+  el.innerHTML = v.map(function (x) {
+    var refs = raVoci(x.references).length, paesi = _ojsPaesi(x);
+    return '<div class="card"><div class="card-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">' +
+      '<div class="card-txt" style="flex:1;min-width:0">' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:4px"><span style="font-weight:700;color:var(--tx3);font-family:monospace">#' + esc(x.id) + '</span>' +
+          '<span style="color:var(--tx3);font-size:14px">sottomesso il ' + esc(x.dataSottomissione ? new Date(x.dataSottomissione).toLocaleDateString('it-IT') : '—') + '</span>' +
+          (x.sezione ? '<span class="badge b-gray">' + esc(x.sezione) + '</span>' : '') +
+          (paesi.length ? '<span class="badge ' + (paesi.every(function (n) { return n === 'Italia'; }) ? 'b-gray' : 'b-teal') + '">' + esc(paesi.join(', ')) + '</span>' : '') + '</div>' +
+        '<div style="font-weight:600;line-height:1.4">' + esc(x.titolo) + (x.sottotitolo ? ': ' + esc(x.sottotitolo) : '') + '</div>' +
+        '<div style="color:var(--tx2);margin-top:2px">' + esc((x.autori || []).map(function (a) { return a.nome + ' ' + a.cognome; }).join(', ')) + '</div>' +
+        '<div style="color:var(--tx3);font-size:14px">' + esc(Array.from(new Set((x.autori || []).map(function (a) { return a.affiliazione; }).filter(Boolean))).join('; ')) + '</div>' +
+        (x.keywords && x.keywords.length ? '<div style="color:var(--tx3);font-size:14px;margin-top:2px">Keywords: ' + esc(x.keywords.join('; ')) + '</div>' : '') +
+        '<div style="color:var(--tx3);font-size:14px;margin-top:2px">References in OJS: ' + refs + (x.urlOJS ? ' · <a href="' + esc(x.urlOJS) + '" target="_blank" rel="noopener">apri in OJS</a>' : '') + '</div>' +
+      '</div>' +
+      '<button class="btn btn-p" style="flex:none;font-size:14px" onclick="ojsImporta(\'' + esc(x.id) + '\')">Importa nel gestionale</button>' +
+    '</div></div>';
+  }).join('');
+}
+function ojsImporta(id) {
+  var x = (_ojsNuovi || []).filter(function (y) { return String(y.id) === String(id); })[0]; if (!x) return;
+  openNewArt();
+  var set = function (k, v) { var e = document.getElementById(k); if (e) e.value = v; };
+  set('fId', x.id);
+  set('fTitle', x.titolo + (x.sottotitolo ? ': ' + x.sottotitolo : ''));
+  set('fAuthors', (x.autori || []).map(function (a) { return (a.nome + ' ' + a.cognome).trim(); }).join(', '));
+  set('fAffil', Array.from(new Set((x.autori || []).map(function (a) { return a.affiliazione; }).filter(Boolean))).join('; '));
+  var paesi = _ojsPaesi(x); natSet(paesi.join('; '));
+  if (paesi.length) set('fIntlArt', paesi.every(function (n) { return n === 'Italia'; }) ? 'no' : 'si');
+  set('fAbstract', x.abstract || '');
+  var fa = document.getElementById('fAbstract'); if (fa && typeof autoResize === 'function') autoResize(fa);
+  set('fDataSottomissione', x.dataSottomissione || '');
+  if (x.sezione) set('fSecArt', x.sezione);
+  set('fStep', '1');
+  try { storicoAutoriRender(); } catch (e) {}
+  // metriche citazionali dalle references depositate in OJS
+  if (x.references && raVoci(x.references).length) { document.getElementById('raTesto').value = raVoci(x.references).join('\n\n'); raCompila(); document.getElementById('raPanel').style.display = 'block'; }
+  document.getElementById('artModalTitle').textContent = 'Nuovo articolo da OJS #' + x.id + ' — controlla e salva';
+}
 function openNewArt() {
   editingArtId = null;
   document.getElementById('artModalTitle').textContent = 'Nuovo articolo';
@@ -4512,6 +4592,7 @@ function updateTabCounts() {
     if (tab === 'lista')      _tabConta(btn, listaCount);
     if (tab === 'numeri')     _tabConta(btn, sommarioCount);
     if (tab === 'rifiutati')  _tabConta(btn, rifCount);
+    if (tab === 'ojs' && _ojsNuovi) _tabConta(btn, _ojsVisibili().length);
     if (tab === 'pubblicati') _tabConta(btn, pubCount);
     if (tab === 'tutti')      updateTuttiTabLabel(tuttiCount);
   });
@@ -4524,6 +4605,7 @@ function switchTab(name) {
   try { var _ta = document.querySelector('.tab.active .tab-lbl'); var _st = document.getElementById('secTitle'); if (_ta && _st) _st.textContent = _ta.textContent; } catch (e) {}
   try { var _at = document.querySelector('.tab.active'); var _tb = _at && _at.parentNode; if (_tb && _tb.scrollWidth > _tb.clientWidth) _tb.scrollLeft = Math.max(0, _at.offsetLeft - _tb.offsetLeft - 16); } catch (e) {}
   document.querySelectorAll('.sec').forEach(function(s){ s.classList.toggle('active',s.id==='sec-'+name); });
+  if (name==='ojs')           ojsCarica(false);
   if (name==='tutti')         renderTutti();
   if (name==='gatekeeper')    renderGk();
   if (name==='lista')         renderLista();
@@ -4940,6 +5022,7 @@ function bootApp() {
   }
   if (currentUser === 'RedazioneTeMA') {                         // v.172: Revisione redazionale solo per la Redazione
     var _rvB = document.querySelector('.tab[data-tab="revisore"]'); if (_rvB) _rvB.style.display = '';
+    var _ojB = document.querySelector('.tab[data-tab="ojs"]'); if (_ojB) _ojB.style.display = '';   // v.213: nuovi articoli da OJS
   }
   {                                                            // v.167: Note editoriali visibili a tutti (modifica solo Redazione e Direttore)
     var _neB = document.querySelector('.tab[data-tab="noteeditoriali"]'); if (_neB) _neB.style.display = '';
