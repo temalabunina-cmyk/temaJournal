@@ -1148,7 +1148,7 @@
     const int = await intestazioniSulFile(z, meta, nota, info, Rv);
     OUT = doc;
     // v.202: niente testo tagliato: ciò che supera i limiti si segnala con un commento
-    if (int && int.lungo && testata) { const pt = desc(testata, 'p').find(p => wv(kid(kid(p, 'pPr', W) || p, 'pStyle', W), 'val') === 'Papertitle'); if (pt) commenti.push([pt, 'Running head: the title is longer than 75 characters and may not fit on one line in the page header ("' + int.testo + '"). Please provide a short title.']); }
+    if (int && int.lungo && testata) { const pt = desc(testata, 'p').find(p => /^Paper(title|subtitle)$/.test(wv(kid(kid(p, 'pPr', W) || p, 'pStyle', W), 'val')) && paraText(p).trim()); if (pt) commenti.push([pt, 'Running head: the title is longer than 75 characters and may not fit on one line in the page header ("' + int.testo + '"). Please provide a short title.']); }
     if (testata) {
       const abs = desc(testata, 'p').filter(p => wv(kid(kid(p, 'pPr', W) || p, 'pStyle', W), 'val') === 'Abstract');
       const kwI = abs.findIndex(p => { const pr = p.previousSibling; return pr && /^keywords?\b/i.test(paraText(pr).trim()); });
@@ -1209,7 +1209,13 @@
     const cambiati = [];
     ps.forEach((p, i) => {
       const t = paraText(p);
-      if (/^Paper(title|subtitle)$/.test(stile(p)) && t.trim() && !/\(style|x{4}/i.test(t)) { let nt = sentenceCase(t); nt = nt.replace(/^(\s*)(\p{Ll})/u, (a, b, c) => b + c.toUpperCase()); if (nt !== t && Rv.cambiaTesto(p, nt)) cambiati.push(stile(p) === 'Papertitle' ? 'titolo' : 'sottotitolo'); }
+      if (/^Paper(title|subtitle)$/.test(stile(p)) && t.trim() && !/\(style|x{4}/i.test(t)) {
+        // v.203: titolo spezzato su più righe: dopo i due punti si continua in minuscolo (salvo eccezioni)
+        const prev = i > 0 ? ps[i - 1] : null, segue = prev && /^Paper(title|subtitle)$/.test(stile(prev)) && /:\s*$/.test(paraText(prev));
+        let nt = segue ? sentenceCase('X ' + t).slice(2) : sentenceCase(t);
+        if (!segue) nt = nt.replace(/^(\s*)(\p{Ll})/u, (a, b, c) => b + c.toUpperCase());
+        if (nt !== t && Rv.cambiaTesto(p, nt)) cambiati.push(stile(p) === 'Papertitle' ? 'titolo' : 'sottotitolo');
+      }
       const m = t.match(/^(.*?\((?:\d{4}|x{4})\)\.\s)(.+?)(\.\s*TeMA\b.*)$/);
       if (m && /how to cite/i.test(ps.slice(Math.max(0, i - 3), i).map(paraText).join(' ') + ' ' + t)) { const nt = m[1] + sentenceCase(m[2]) + m[3]; if (nt !== t && Rv.cambiaTesto(p, nt)) cambiati.push('How to cite'); }
     });
@@ -1345,21 +1351,29 @@
     const sigla = a => { const p = a.trim().replace(/\s+/g, ' ').split(' '); const c = p.pop(); return c + (p.length ? ' ' + p.map(x => x.split('-').map(y => y.charAt(0).toUpperCase() + '.').join('-')).join('') : ''); };
     // autori e titolo dalla testata del file
     const docXml = parse(await z.file('word/document.xml').async('string'));
-    const pTit = desc(docXml, 'p').find(p => wv(kid(kid(p, 'pPr', W) || p, 'pStyle', W), 'val') === 'Papertitle');
-    const pAut = desc(docXml, 'p').find(p => wv(kid(kid(p, 'pPr', W) || p, 'pStyle', W), 'val') === 'Authorname');
-    let titolo = (meta.titolo || (pTit ? paraText(pTit) : '')).replace(/\s+/g, ' ').trim();
+    // v.203: il titolo può essere su più righe (Papertitle e/o Papersubtitle consecutive)
+    const _ps = desc(docXml, 'p'), _st = p => wv(kid(kid(p, 'pPr', W) || p, 'pStyle', W), 'val');
+    let _i = _ps.findIndex(p => /^Paper(title|subtitle)$/.test(_st(p)) && paraText(p).trim()); const _righe = [];
+    while (_i >= 0 && _i < _ps.length && /^Paper(title|subtitle)$/.test(_st(_ps[_i]))) { const tx = paraText(_ps[_i]).trim(); if (tx) _righe.push(tx); _i++; }
+    let _tit = _righe[0] || '';
+    for (let k = 1; k < _righe.length && /:$/.test(_righe[k - 1]); k++) _tit += ' ' + _righe[k];   // titolo che continua dopo i due punti
+    const pTit = _tit ? { testo: _tit } : null;
+    const pAut = _ps.find(p => _st(p) === 'Authorname');
+    let titolo = (meta.titolo || (pTit ? pTit.testo : '')).replace(/\s+/g, ' ').trim();
     let autori = meta.autori && meta.autori.length ? meta.autori : (pAut ? testoSenzaApici(pAut).split(/\s*(?:,|;|&|\band\b)\s*/).map(pulisciNome).filter(n => n.split(' ').length >= 2) : []);
     if (/\(style|x{4}/i.test(titolo)) titolo = '';
     autori = autori.filter(a => !/^name surname$|surname/i.test(a.trim()));
     const nomi = autori.map(sigla);
     const chi = nomi.length > 2 ? nomi[0] + ' et al.' : nomi.join(' & ');      // v.201: due autori uniti da &
-    if (titolo) titolo = sentenceCase(titolo);                                    // v.201: sentence case anche nell'intestazione
+    if (titolo) titolo = sentenceCase(titolo);                                    // v.201: sentence case anche nell'intestazione (anche dopo i due punti)
     const lungo = titolo.length > 75;                                             // v.202: il titolo non si accorcia più: commento
     for (const f of Object.keys(z.files).filter(n => /^word\/header\d+\.xml$/.test(n))) {
       const d = parse(await z.file(f).async('string')); OUT = d; let cambiato = false;
       for (const p of desc(d, 'p')) {
         const t = paraText(p).trim();
-        if (!(wv(kid(kid(p, 'pPr', W) || p, 'pStyle', W), 'val') === 'HEADING' || /Paper Title|\(style:/.test(t))) continue;
+        // v.203: anche intestazioni senza stile HEADING: riga "Autori - Titolo"
+        const ini = titolo ? titolo.slice(0, 12).toLowerCase() : '';
+        if (!(wv(kid(kid(p, 'pPr', W) || p, 'pStyle', W), 'val') === 'HEADING' || /Paper Title|\(style:/.test(t) || (/\s[-–]\s/.test(t) && t.length > 15 && (!ini || t.toLowerCase().includes(ini) || /et al\.|&/.test(t))))) continue;
         if (!t && !chi) continue;
         if (chi && titolo) { const nuovo = chi + ' - ' + titolo; if (Rv.cambiaTesto(p, nuovo)) cambiato = true; }
       }
