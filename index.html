@@ -314,7 +314,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.211 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.212 &middot; 25/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -681,11 +681,11 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   <div class="g3">
     <div class="fr"><label>References totali</label><input id="fRefs" type="number" min="0"></div>
     <div class="fr"><label>Citazioni TeMA</label><input id="fCTeMA" type="number" min="0"></div>
-    <div class="fr"><label>Citazioni TeMA 2022&ndash;2026</label><input id="fCTeMA2226" type="number" min="0"></div>
+    <div class="fr"><label>Citazioni TeMA 2024&ndash;2027</label><input id="fCTeMA2226" type="number" min="0"></div>
   </div>
   <div class="g2">
     <div class="fr"><label>Citazioni JCR totale</label><input id="fCJCR" type="number" min="0"></div>
-    <div class="fr"><label>Citazioni JCR last 2 years</label><input id="fCJCR2y" type="number" min="0"></div>
+    <div class="fr"><label>Citazioni JCR 2026&ndash;2027</label><input id="fCJCR2y" type="number" min="0"></div>
   </div>
   <div class="fsl">Processo di revisione</div>
   <div id="revList"></div>
@@ -1752,9 +1752,9 @@ function artCard(a, showEdit, showAllNotes) {
     if (hasAi)  metaHtml += '<span class="badge mm '+simCls(a.aiPercent)+'">AI '+a.aiPercent+'%</span>';
     if (a.refsTotal)    metaHtml += '<span class="mm">Refs: '+a.refsTotal+'</span>';
     if (a.citeTeMA)     metaHtml += '<span class="mm">TeMA: '+a.citeTeMA+'</span>';
-    if (a.citeTeMA2226) metaHtml += '<span class="mm">TeMA 22-26: '+a.citeTeMA2226+'</span>';
+    if (a.citeTeMA2226) metaHtml += '<span class="mm">TeMA 24-27: '+a.citeTeMA2226+'</span>';
     if (a.citeJCR)      metaHtml += '<span class="mm">JCR: '+a.citeJCR+'</span>';
-    if (a.citeJCR2y)    metaHtml += '<span class="mm">JCR 2y: '+a.citeJCR2y+'</span>';
+    if (a.citeJCR2y)    metaHtml += '<span class="mm">JCR 26-27: '+a.citeJCR2y+'</span>';
     metaHtml += '</div>';
   }
 
@@ -1873,7 +1873,7 @@ function renderStats() {
   document.getElementById('statsGrid').innerHTML =
     '<div class="stat"><div class="stat-lbl">Totale articoli</div><div class="stat-val">'+t+'</div></div>' +
     '<div class="stat"><div class="stat-lbl">Internazionali</div><div class="stat-val" style="color:var(--teal)">'+intl+'</div><div class="stat-sub">su '+t+' totali</div></div>' +
-    '<div class="stat"><div class="stat-lbl">Cit. TeMA 22-26</div><div class="stat-val" style="color:var(--purple)">'+t2226+'</div><div class="stat-sub">'+esc(issLabel)+' &middot; media '+avg+'</div></div>' +
+    '<div class="stat"><div class="stat-lbl">Cit. TeMA 24-27</div><div class="stat-val" style="color:var(--purple)">'+t2226+'</div><div class="stat-sub">'+esc(issLabel)+' &middot; media '+avg+'</div></div>' +
     '<div class="stat" style="grid-column:span 2;position:relative">' +
       (_sessione && _sessione.ruolo === 'admin' ? '<button type="button" class="cs-mod" title="Modifica titoli e valori dei CiteScore" onclick="citeScoreApri()">&#9998;</button>' : '') +
       '<div style="display:flex;gap:0">' +
@@ -1937,9 +1937,9 @@ function gkCard(a) {
     (aiVal  ? '<span class="badge mm '+simCls(a.aiPercent)+'">AI '+a.aiPercent+'%</span>'     : '<span class="mm">AI —</span>') +
     '<span class="mm">Refs: '+(a.refsTotal||0)+'</span>' +
     '<span class="mm">TeMA: '+(a.citeTeMA||0)+'</span>' +
-    '<span class="mm">TeMA 22-26: '+(a.citeTeMA2226||0)+'</span>' +
+    '<span class="mm">TeMA 24-27: '+(a.citeTeMA2226||0)+'</span>' +
     '<span class="mm">JCR: '+(a.citeJCR||0)+'</span>' +
-    '<span class="mm">JCR 2y: '+(a.citeJCR2y||0)+'</span>' +
+    '<span class="mm">JCR 26-27: '+(a.citeJCR2y||0)+'</span>' +
     '</div>' +
     (function(){
       if (!(simHigh || aiHigh) || !a.comunicazioneInviata) return '';
@@ -2091,7 +2091,7 @@ function renderTurnitin() {
           '<span style="'+metricStyle+'">TeMA: '+(a.citeTeMA||0)+'</span>' +
           '<span style="'+metricStyle+'">22-26: '+(a.citeTeMA2226||0)+'</span>' +
           '<span style="'+metricStyle+'">JCR: '+(a.citeJCR||0)+'</span>' +
-          '<span style="'+metricStyle+'">JCR 2y: '+(a.citeJCR2y||0)+'</span>' +
+          '<span style="'+metricStyle+'">JCR 26-27: '+(a.citeJCR2y||0)+'</span>' +
         '</div>' +
         commHtml +
         absHtml +
@@ -2211,7 +2211,7 @@ async function printTurnitin() {
         '<span style="'+metricStyle+'">TeMA: '+(a.citeTeMA||0)+'</span>'+
         '<span style="'+metricStyle+'">22-26: '+(a.citeTeMA2226||0)+'</span>'+
         '<span style="'+metricStyle+'">JCR: '+(a.citeJCR||0)+'</span>'+
-        '<span style="'+metricStyle+'">JCR 2y: '+(a.citeJCR2y||0)+'</span>'+
+        '<span style="'+metricStyle+'">JCR 26-27: '+(a.citeJCR2y||0)+'</span>'+
       '</div>'+
       commHtml+absSection+
       '</div>';
@@ -2885,9 +2885,9 @@ function renderVerbale() {
         var refs = [
           'References: '+(a.refsTotal||0),
           'TeMA: '+(a.citeTeMA||0),
-          'TeMA 22-26: '+(a.citeTeMA2226||0),
+          'TeMA 24-27: '+(a.citeTeMA2226||0),
           'JCR: '+(a.citeJCR||0),
-          'JCR 2y: '+(a.citeJCR2y||0)
+          'JCR 26-27: '+(a.citeJCR2y||0)
         ];
         if (a.length) refs.push('Lunghezza: '+a.length+' car.');
         return '<p>'+refs.join(' &middot; ')+'</p>';
@@ -2944,9 +2944,9 @@ function renderVerbale() {
     if (a.aiPercent!==null&&a.aiPercent!=='')   metrics.push('AI '+a.aiPercent+'%');
     metrics.push('References: '+(a.refsTotal||0));
     metrics.push('TeMA: '+(a.citeTeMA||0));
-    metrics.push('TeMA 22-26: '+(a.citeTeMA2226||0));
+    metrics.push('TeMA 24-27: '+(a.citeTeMA2226||0));
     metrics.push('JCR: '+(a.citeJCR||0));
-    metrics.push('JCR 2y: '+(a.citeJCR2y||0));
+    metrics.push('JCR 26-27: '+(a.citeJCR2y||0));
     if (a.length)     metrics.push('Lunghezza: '+a.length+' car.');
     return '<div class="ae'+(a.highlight?' hl':'')+'">' +
       '<p><strong>'+(idx2+1)+'. #'+esc(a.id)+'</strong> &mdash; <em>'+esc(a.title)+'</em></p>' +
@@ -3684,6 +3684,8 @@ function storicoAutoriRender() {
 
 /* ===== v.211: analisi delle references integrata (dal Reference Analyzer TeMA) ===== */
 var RA_JCR = [/\btema\s*-\s*journal/i,/journal of land use,?\s*mobility\s*(?:and|&)\s*environment/i,/\burban studies\b/i,/\bcities\b/i,/\bhabitat international\b/i,/landscape and urban planning/i,/journal of the american planning association/i,/environment and planning\s*[a-d]/i,/regional studies\b/i,/economic geography/i,/built environment\b/i,/planning theory\b/i,/planning practice\s*(?:and|&)\s*research/i,/journal of urban planning and development/i,/sustainable cities and society/i,/land use policy/i,/city\s*(?:and|&)\s*community/i,/international journal of urban and regional research/i,/urban geography/i,/journal of planning education and research/i,/planning perspectives/i,/international planning studies/i,/european planning studies/i,/journal of housing and the built environment/i,/housing studies/i,/urban affairs review/i,/journal of urban affairs/i,/cityscape\b/i,/european urban and regional studies/i,/urban policy and research/i,/journal of urban technology/i,/international journal of urban sciences/i,/urban design international/i,/international development planning review/i,/town planning review/i,/progress in planning/i,/journal of planning literature/i,/geoforum\b/i,/applied geography/i,/political geography/i,/annals of the association of american geographers/i,/progress in human geography/i,/transactions of the institute of british geographers/i,/transportation research\s*(?:part\s*[a-e])?/i,/transportation research record/i,/transport policy/i,/transport reviews/i,/\btransportation\b/i,/journal of transport geography/i,/transportation science/i,/transportation planning and technology/i,/research in transportation economics/i,/international journal of sustainable transportation/i,/travel behaviour and society/i,/journal of transport and land use/i,/\bsustainability\b/i,/journal of cleaner production/i,/environmental impact assessment review/i,/ecological economics/i,/environmental research letters/i,/renewable and sustainable energy reviews/i,/energy policy/i,/applied energy/i,/environmental science\s*(?:and|&)\s*policy/i,/journal of environmental planning and management/i,/\bhydroresearch\b/i,/\bwater research\b/i,/journal of hydrology/i];
+/* v.212: periodi di riferimento (decisi dalla redazione) */
+var RA_TEMA_DA = 2024, RA_TEMA_A = 2027, RA_JCR_DA = 2026, RA_JCR_A = 2027;
 var RA_TEMA = [/\btema\s*-\s*journal/i,/\btema\s*journal\b/i,/journal of land use,?\s*mobility\s*(?:and|&)\s*environment/i,/\btema\s*\(journal/i,/\btema\s*,?\s*vol/i,/\btema\s*\d+\s*\(/i];
 function raReset() { var p = document.getElementById('raPanel'); if (!p) return; p.style.display = 'none'; document.getElementById('raTesto').value = ''; document.getElementById('raEsito').innerHTML = ''; document.getElementById('raStato').textContent = ''; var f = document.getElementById('raFile'); if (f) f.value = ''; }
 function raApri() { var p = document.getElementById('raPanel'); p.style.display = p.style.display === 'none' ? 'block' : 'none'; }
@@ -3698,9 +3700,9 @@ function raAnalizza(voci, annoRif) {
   var out = { tot: voci.length, tema: [], tema2226: [], jcr: [], jcr2y: [] };
   voci.forEach(function (r) {
     var y = raAnno(r);
-    if (RA_TEMA.some(function (re) { return re.test(r); })) { out.tema.push(r); if (y && y >= 2022 && y <= 2026) out.tema2226.push(r); }
+    if (RA_TEMA.some(function (re) { return re.test(r); })) { out.tema.push(r); if (y && y >= RA_TEMA_DA && y <= RA_TEMA_A) out.tema2226.push(r); }
     var j = null; RA_JCR.some(function (re) { var m = r.match(re); if (m) { j = m[0]; return true; } return false; });
-    if (j) { out.jcr.push({ r: r, j: j, y: y }); if (y && y >= Y - 1 && y <= Y) out.jcr2y.push({ r: r, j: j, y: y }); }
+    if (j) { out.jcr.push({ r: r, j: j, y: y }); if (y && y >= RA_JCR_DA && y <= RA_JCR_A) out.jcr2y.push({ r: r, j: j, y: y }); }
   });
   out.Y = Y; return out;
 }
@@ -3715,10 +3717,10 @@ function raCompila() {
   var lista = function (arr, f) { return arr.length ? '<ul style="margin:4px 0 8px 18px;padding:0">' + arr.map(function (x) { return '<li style="margin-bottom:3px">' + f(x) + '</li>'; }).join('') + '</ul>' : '<div style="color:var(--tx3);margin:4px 0 8px">nessuna</div>'; };
   document.getElementById('raStato').textContent = 'Campi compilati: ricordati di salvare l\'articolo.';
   document.getElementById('raEsito').innerHTML =
-    '<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px"><b>References: ' + a.tot + '</b><span>TeMA: ' + a.tema.length + '</span><span>TeMA 2022–2026: ' + a.tema2226.length + '</span><span>JCR: ' + a.jcr.length + '</span><span>JCR ' + (a.Y - 1) + '–' + a.Y + ': ' + a.jcr2y.length + '</span></div>' +
+    '<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px"><b>References: ' + a.tot + '</b><span>TeMA: ' + a.tema.length + '</span><span>TeMA ' + RA_TEMA_DA + '–' + RA_TEMA_A + ': ' + a.tema2226.length + '</span><span>JCR: ' + a.jcr.length + '</span><span>JCR ' + (a.Y - 1) + '–' + a.Y + ': ' + a.jcr2y.length + '</span></div>' +
     '<details><summary style="cursor:pointer">Voci TeMA (' + a.tema.length + ')</summary>' + lista(a.tema, esc) + '</details>' +
     '<details><summary style="cursor:pointer">Voci su riviste JCR (' + a.jcr.length + ')</summary>' + lista(a.jcr, function (x) { return '<b>' + esc(x.j) + '</b> · ' + esc(x.r); }) + '</details>' +
-    '<div style="color:var(--tx3);margin-top:6px">JCR degli ultimi 2 anni rispetto all\'anno di sottomissione (' + a.Y + '). L\'elenco delle riviste JCR è quello del Reference Analyzer: le riviste non in elenco non vengono contate.</div>';
+    '<div style="color:var(--tx3);margin-top:6px">Periodi: TeMA ' + RA_TEMA_DA + '–' + RA_TEMA_A + ', JCR ' + RA_JCR_DA + '–' + RA_JCR_A + '. L\'elenco delle riviste JCR è quello del Reference Analyzer: le riviste non in elenco non vengono contate.</div>';
 }
 function raCaricaJSZip(cb) {
   if (window.JSZip) return cb();
