@@ -930,7 +930,23 @@
       if (testo) { const w = segno('ins'); w.appendChild(nuovoRun(modello || null, testo)); p.appendChild(w); }
       return p;
     }
-    return { cambiaTesto, cambiaPPr, cambiaRPr, cambiaProp, cancellaParagrafo, nuovoParagrafo, runsVisibili, cancellaRun, segno };
+    // v.205: evidenzia in giallo (revisione di formattazione) il testo tra le posizioni a e fine del paragrafo
+    function testoVisibile(p) { let runs = []; runsVisibili(p).forEach(r => { runs = runs.concat(normalizza(r)); }); runs = runs.filter(r => r.parentNode); return { runs, testo: runs.map(testoRun).join('') }; }
+    function evidenzia(p, a, fine) {
+      const { runs } = testoVisibile(p); let pos = 0; const coinvolti = [];
+      runs.forEach(r => {
+        const t = testoRun(r), s0 = pos, e0 = pos + t.length; pos = e0;
+        if (!t || e0 <= a || s0 >= fine) return;
+        let rr = r, ss = s0;
+        if (ss < a) { const x = nuovoRun(rr, t.slice(0, a - ss)), y = nuovoRun(rr, t.slice(a - ss)); rr.parentNode.insertBefore(x, rr); rr.parentNode.insertBefore(y, rr); rr.parentNode.removeChild(rr); rr = y; ss = a; }
+        const tt = testoRun(rr);
+        if (ss + tt.length > fine) { const x = nuovoRun(rr, tt.slice(0, fine - ss)), y = nuovoRun(rr, tt.slice(fine - ss)); rr.parentNode.insertBefore(x, rr); rr.parentNode.insertBefore(y, rr); rr.parentNode.removeChild(rr); rr = x; }
+        coinvolti.push(rr);
+      });
+      coinvolti.forEach(r => cambiaRPr(r, rPr => { kids(rPr, 'highlight', W).forEach(h => rPr.removeChild(h)); rPr.appendChild(el('highlight', { val: 'yellow' })); }));
+      return coinvolti.length;
+    }
+    return { cambiaTesto, cambiaPPr, cambiaRPr, cambiaProp, cancellaParagrafo, nuovoParagrafo, runsVisibili, cancellaRun, segno, testoVisibile, evidenzia };
   }
 
   // stili TeMA mancanti nel file: copiati dal template (con gli stili da cui dipendono)
@@ -1021,13 +1037,14 @@
       });
     };
     const testo = (p, t) => { if (Rv.cambiaTesto(p, t)) conta.testo++; };
-    let dove = 'main', n1 = 0, n2 = 0, gruppo = [], numLista = {}, fonti = [], titoloImg = null, ultimoImgSrc = null; const vociRef = [];
+    let dove = 'main', n1 = 0, n2 = 0, gruppo = [], numLista = {}, fonti = [], titoloImg = null, ultimoImgSrc = null; const vociRef = [], corpoP = [];
     const chiudiLista = () => { if (gruppo.length) delete numLista.manuale; gruppo.forEach((x, k) => { const t = x.e ? paraText(x.e) : ''; const fin = k === gruppo.length - 1 ? '.' : ';'; const nt = t.replace(/[\s;:,.]*$/, '') + fin; if (t.trim() && nt !== t) testo(x.e, nt); }); gruppo = []; };
     const succ = i => { for (let j = i + 1; j < info.length; j++) { const y = info[j]; if (y.tipo === 'tbl' || y.img || y.t) return { y, j }; } return null; };
     const prec = i => { for (let j = i - 1; j >= 0; j--) { const y = info[j]; if (y.tipo === 'tbl' || y.img || y.t) return { y, j }; } return null; };
     const spostate = new Set();
     info.forEach((x, i) => {
       if (spostate.has(x.e)) return;
+      if (x.tipo === 'p' && (dove === 'main' || dove === 'decl')) corpoP.push(x.e);
       if (x.tipo === 'tbl') { chiudiLista(); tabellaSulFile(x.e, Rv, conta); return; }
       // interruzioni di pagina manuali: via
       desc(x.e, 'br').filter(b => wv(b, 'type') === 'page' && !inDel(b)).forEach(b => { const r = b.parentNode; if (r.localName === 'r' && !paraText(r).trim()) { Rv.cancellaRun(r); conta.testo++; } });
@@ -1126,6 +1143,7 @@
     });
     chiudiLista();
     ordinaBibliografia(vociRef, Rv, nota);
+    controllaCitazioni(corpoP, vociRef, Rv, nota);
     if (testata) testataSentenceCase(testata, Rv, nota);
     // fonti tolte dalle didascalie → Image sources (se la sezione c'è), altrimenti nota
     if (fonti.length) {
@@ -1193,6 +1211,7 @@
     const ferme = new Set(); for (let i = fine; i >= 0; i = prec[i]) ferme.add(i);
     const spostare = voci.map((p, i) => i).filter(i => !ferme.has(i)).sort((a, b) => pos[a] - pos[b]);   // in ordine: ognuna va prima della voce ferma successiva
     if (!spostare.length) return;
+    const nuove = [];
     spostare.forEach(i => {
       // si inserisce prima della prima voce ferma che viene dopo in ordine alfabetico
       const dopo = [...ferme].filter(j => pos[j] > pos[i]).sort((a, b) => pos[a] - pos[b])[0];
@@ -1200,7 +1219,9 @@
       if (dopo != null) voci[dopo].parentNode.insertBefore(copia, voci[dopo]);
       else { const ultima = [...ferme].sort((a, b) => pos[b] - pos[a])[0]; voci[ultima].parentNode.insertBefore(copia, voci[ultima].nextSibling); }
       Rv.cancellaParagrafo(voci[i]);
+      nuove[i] = copia;
     });
+    nuove.forEach((c, i) => { if (c) voci[i] = c; });   // v.205: i controlli successivi lavorano sulle copie reinserite
     nota('fix', 'Bibliografia in ordine alfabetico: ' + spostare.length + (spostare.length === 1 ? ' voce spostata' : ' voci spostate') + ' (cancellate e reinserite al posto giusto, in revisione)', spostare.map(i => paraText(voci[i]).slice(0, 60)).join(' · '));
   }
   /* v.201: sentence case del titolo (testata e How to cite) e keywords con la sola prima lettera maiuscola */
@@ -1311,6 +1332,33 @@
       id++;
     });
     z.file('word/comments.xml', ser(cx));
+  }
+
+  /* v.205: citazioni senza voce in bibliografia e voci mai citate → evidenziate in giallo (in revisione) */
+  function controllaCitazioni(corpo, voci, Rv, nota) {
+    voci = voci.filter(p => p.parentNode && !(kid(kid(p, 'pPr', W) || p, 'rPr', W) && kid(kid(kid(p, 'pPr', W), 'rPr', W), 'del', W)));
+    if (!voci.length) return;
+    const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const refs = voci.map(p => { const t = Rv.testoVisibile(p).testo; const m = t.match(/\((\d{4})([a-z]?)\)/); return { p, t, anno: m ? m[1] : '', suf: m ? m[2] : '', autori: norm(m ? t.slice(0, m.index) : t.slice(0, 120)), primo: norm((t.split(/[,(]/)[0] || '').trim()) }; });
+    const reC = /([A-ZÀ-ÝĀ-Ž][\p{L}'’\-]+(?:\s(?:[A-ZÀ-ÝĀ-Ž][\p{L}'’\-]+|de|da|di|del|van|von|der|la|le|dos))*)(?:,?\s(?:et al\.?|&|and)\s?(?:[A-ZÀ-ÝĀ-Ž][\p{L}'’\-]+)?)?(?:,\s|\s\()(\d{4})([a-z]?)(?![\d])/gu;
+    const VIA = /^(Fig|Figs|Tab|Table|Figure|In|The|See|Since|From|Section|Eq|Equation|Chapter|Law|Decree|Act|Regulation|Directive|Agenda|Report|Census|ISTAT|Istat|January|February|March|April|May|June|July|August|September|October|November|December|Accessed|Retrieved|Year)$/;
+    const citate = new Set(); let senzaVoce = 0;
+    corpo.forEach(p => {
+      if (!p.parentNode) return;
+      const { testo } = Rv.testoVisibile(p); const da = [];
+      let m; reC.lastIndex = 0;
+      while ((m = reC.exec(testo))) {
+        const nomi = m[1].split(/\s/), sur = nomi[nomi.length - 1];
+        if (VIA.test(nomi[0]) || VIA.test(sur)) continue;
+        const s = norm(sur), cand = refs.filter(r => r.anno === m[2] && (!m[3] || !r.suf || r.suf === m[3]) && (r.primo.includes(s) || r.autori.includes(s)));
+        if (cand.length) cand.forEach(r => citate.add(r)); else da.push([m.index, m.index + m[0].length]);
+      }
+      da.reverse().forEach(([a, b]) => { if (Rv.evidenzia(p, a, b)) senzaVoce++; });
+    });
+    let maiCitate = 0;
+    refs.forEach(r => { if (!citate.has(r) && r.anno) { const t = Rv.testoVisibile(r.p).testo; if (t.trim() && Rv.evidenzia(r.p, 0, t.length)) maiCitate++; } });
+    if (senzaVoce || maiCitate) nota('warn', 'Evidenziate in giallo (in revisione): ' + [senzaVoce ? senzaVoce + (senzaVoce === 1 ? ' citazione senza voce in bibliografia' : ' citazioni senza voce in bibliografia') : '', maiCitate ? maiCitate + (maiCitate === 1 ? ' voce di bibliografia mai citata nel testo' : ' voci di bibliografia mai citate nel testo') : ''].filter(Boolean).join(' e ') + '. Controllare anche a mano: nomi scritti diversamente o anni sbagliati risultano come mancanti');
+    else nota('fix', 'Citazioni e bibliografia: tutte le citazioni hanno una voce e tutte le voci sono citate');
   }
   function tabellaSulFile(t, Rv, conta) {
     const righe = kids(t, 'tr', W);
