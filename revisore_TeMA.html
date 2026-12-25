@@ -91,7 +91,7 @@ button[disabled]{opacity:.45;cursor:default}
   <p class="legend">Le correzioni marcate <b>✓</b> diventano revisioni Word (autore "Revisore TeMA") da accettare o rifiutare. Le voci marcate <b style="color:var(--red)">!</b> vanno controllate a mano. Impaginazione, stili e formattazione non sono verificabili da qui.</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="impagina_TeMA.js?v=201"></script>
+<script src="impagina_TeMA.js?v=202"></script>
 <script>
 {
 const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -369,7 +369,7 @@ const idArticolo=()=>(($('#impId')&&$('#impId').value)||'').replace(/\D/g,'')||(
 $('#impGo').addEventListener('click',async()=>{
   if(!origAutore){progress('Carica prima il .docx degli autori.');return}
   const btn=$('#impGo');btn.disabled=true;btn.textContent='Impaginazione…';
-  try{const r=await fetch(window.TeMAImpagina.TEMPLATE+'?v=201');if(!r.ok)throw new Error('template non trovato ('+r.status+')');
+  try{const r=await fetch(window.TeMAImpagina.TEMPLATE+'?v=202');if(!r.ok)throw new Error('template non trovato ('+r.status+')');
     const meta={id:idArticolo()};
     const out=await window.TeMAImpagina.impaginaSulFile(origAutore,meta,await r.arrayBuffer());
     impNote=out.note.map(x=>Object.assign({},x,{sec:S.imp}));

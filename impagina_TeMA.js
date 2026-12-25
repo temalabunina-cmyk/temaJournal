@@ -1138,9 +1138,25 @@
     }
     if (!titoloImg) nota('warn', 'Sezione "Image sources" assente: aggiungerla se le figure hanno fonti');
     if (!info.some(x => x.tipo === 'p' && /^author'?s? profile/i.test(x.t))) nota('warn', 'Sezione "Author\'s profile" assente');
+    // v.202: link solo come testo (anche DOI e URL della licenza)
+    const link = togliLink(doc, Rv);
+    if (link) nota('fix', link + (link === 1 ? ' collegamento tolto' : ' collegamenti tolti') + ' (resta solo il testo; stile e sottolineatura del link tolti in revisione)');
+    // v.202: testata senza bordi e con righe che si allungano invece di tagliare il testo
+    if (testata) testataLayout(testata, Rv, nota);
+    const commenti = [];
     // intestazione delle pagine e piè di pagina (in revisione)
-    await intestazioniSulFile(z, meta, nota, info, Rv);
+    const int = await intestazioniSulFile(z, meta, nota, info, Rv);
     OUT = doc;
+    // v.202: niente testo tagliato: ciò che supera i limiti si segnala con un commento
+    if (int && int.lungo && testata) { const pt = desc(testata, 'p').find(p => wv(kid(kid(p, 'pPr', W) || p, 'pStyle', W), 'val') === 'Papertitle'); if (pt) commenti.push([pt, 'Running head: the title is longer than 75 characters and may not fit on one line in the page header ("' + int.testo + '"). Please provide a short title.']); }
+    if (testata) {
+      const abs = desc(testata, 'p').filter(p => wv(kid(kid(p, 'pPr', W) || p, 'pStyle', W), 'val') === 'Abstract');
+      const kwI = abs.findIndex(p => { const pr = p.previousSibling; return pr && /^keywords?\b/i.test(paraText(pr).trim()); });
+      const pAbs = (kwI >= 0 ? abs.slice(0, kwI) : abs).filter(p => paraText(p).trim());
+      const parole = pAbs.map(paraText).join(' ').trim().split(/\s+/).filter(Boolean).length;
+      if (parole > 200 && pAbs[0]) commenti.push([pAbs[0], 'Abstract of ' + parole + ' words: the article header must fit on the first page. Please shorten the abstract to about 200 words.']);
+    }
+    if (commenti.length) { await aggiungiCommenti(z, doc, commenti); nota('warn', commenti.length + (commenti.length === 1 ? ' commento' : ' commenti') + ' per testi oltre i limiti (nessun testo è stato tagliato)', commenti.map(c => c[1]).join(' · ')); }
     z.file('word/document.xml', ser(doc));
     // revisioni visibili all'apertura
     if (z.file('word/settings.xml')) { const s = parse(await z.file('word/settings.xml').async('string')); }
@@ -1193,7 +1209,7 @@
     const cambiati = [];
     ps.forEach((p, i) => {
       const t = paraText(p);
-      if (stile(p) === 'Papertitle' && t.trim() && !/\(style|x{4}/i.test(t)) { const nt = sentenceCase(t); if (nt !== t && Rv.cambiaTesto(p, nt)) cambiati.push('titolo'); }
+      if (/^Paper(title|subtitle)$/.test(stile(p)) && t.trim() && !/\(style|x{4}/i.test(t)) { let nt = sentenceCase(t); nt = nt.replace(/^(\s*)(\p{Ll})/u, (a, b, c) => b + c.toUpperCase()); if (nt !== t && Rv.cambiaTesto(p, nt)) cambiati.push(stile(p) === 'Papertitle' ? 'titolo' : 'sottotitolo'); }
       const m = t.match(/^(.*?\((?:\d{4}|x{4})\)\.\s)(.+?)(\.\s*TeMA\b.*)$/);
       if (m && /how to cite/i.test(ps.slice(Math.max(0, i - 3), i).map(paraText).join(' ') + ' ' + t)) { const nt = m[1] + sentenceCase(m[2]) + m[3]; if (nt !== t && Rv.cambiaTesto(p, nt)) cambiati.push('How to cite'); }
     });
@@ -1211,6 +1227,73 @@
       if (nt !== t && Rv.cambiaTesto(p, nt)) cambiati.push('keywords');
     });
     if (cambiati.length) nota('fix', 'Sentence case in revisione: ' + [...new Set(cambiati)].join(', '));
+  }
+
+  /* v.202: collegamenti → solo testo (w:hyperlink e campi HYPERLINK tolti; stile/sottolineatura/colore del link tolti in revisione) */
+  function togliLink(doc, Rv) {
+    let n = 0;
+    desc(doc, 'hyperlink').forEach(h => { const par = h.parentNode; while (h.firstChild) par.insertBefore(h.firstChild, h); par.removeChild(h); n++; });
+    // campi HYPERLINK: si tolgono codice e delimitatori, resta il risultato
+    desc(doc, 'instrText').filter(t => /^\s*HYPERLINK\b/i.test(t.textContent)).forEach(t => {
+      const rIstr = t.parentNode; if (!rIstr || !rIstr.parentNode) return;
+      let r = rIstr; while (r.previousSibling && !(desc(r, 'fldChar')[0] && wv(desc(r, 'fldChar')[0], 'fldCharType') === 'begin')) r = r.previousSibling;
+      const da = [], fine = [];
+      let x = r, fase = 0;
+      while (x) { const fc = x.nodeType === 1 && desc(x, 'fldChar')[0]; const ty = fc ? wv(fc, 'fldCharType') : '';
+        if (ty === 'begin' || ty === 'separate' || (fase === 0 && x.nodeType === 1 && desc(x, 'instrText').length)) da.push(x);
+        if (ty === 'separate') fase = 1;
+        if (ty === 'end') { da.push(x); break; }
+        x = x.nextSibling; }
+      da.forEach(e => e.parentNode && e.parentNode.removeChild(e)); n++;
+    });
+    desc(doc, 'r').forEach(r => {
+      const rp = kid(r, 'rPr', W), st = rp && kid(rp, 'rStyle', W);
+      if (!st || !/hyperlink|collegamento/i.test(wv(st, 'val'))) return;
+      Rv.cambiaRPr(r, rPr => { [...rPr.childNodes].forEach(c => { if (c.nodeType === 1 && (c.localName === 'rStyle' || c.localName === 'u' || c.localName === 'color')) rPr.removeChild(c); }); });
+    });
+    return n;
+  }
+  /* v.202: testata senza bordi; righe ad altezza fissa → "almeno", così il testo non viene tagliato */
+  function testataLayout(tbl, Rv, nota) {
+    let bordi = 0, righe = 0;
+    if (Rv.cambiaProp(tbl, 'tblPr', tblPr => { kids(tblPr, 'tblBorders', W).forEach(x => tblPr.removeChild(x)); tblPr.appendChild(el('tblBorders', {}, ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(b => el(b, { val: 'none', sz: '0', space: '0', color: 'auto' })))); }, ORDINE_TBLPR)) bordi++;
+    kids(tbl, 'tr', W).forEach(tr => {
+      const h = kid(kid(tr, 'trPr', W) || tr, 'trHeight', W);
+      if (h && wv(h, 'hRule') === 'exact') { Rv.cambiaProp(tr, 'trPr', trPr => { const hh = kid(trPr, 'trHeight', W); hh.setAttributeNS(W, 'w:hRule', 'atLeast'); }, ORDINE_TRPR); righe++; }
+      kids(tr, 'tc', W).forEach(tc => {
+        const tb = kid(kid(tc, 'tcPr', W) || tc, 'tcBorders', W);
+        const conBordo = tb && [...tb.childNodes].some(b => b.nodeType === 1 && !/^(nil|none)$/.test(wv(b, 'val')));
+        if (conBordo && Rv.cambiaProp(tc, 'tcPr', tcPr => { kids(tcPr, 'tcBorders', W).forEach(x => tcPr.removeChild(x)); tcPr.appendChild(el('tcBorders', {}, ['top', 'left', 'bottom', 'right'].map(nessuno))); }, ORDINE_TCPR)) bordi++;
+      });
+    });
+    if (bordi || righe) nota('fix', 'Testata: ' + [bordi ? 'bordi tolti' : '', righe ? righe + ' righe ad altezza fissa rese "almeno" (si allungano con il testo, nulla viene tagliato)' : ''].filter(Boolean).join('; ') + ' (in revisione)');
+  }
+  /* v.202: commenti Word (autore Revisore TeMA) */
+  async function aggiungiCommenti(z, doc, lista) {
+    const CN = 'application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml';
+    const RT = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments';
+    let cx = z.file('word/comments.xml') ? parse(await z.file('word/comments.xml').async('string')) : parse('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:comments xmlns:w="' + W + '"/>');
+    if (!z.file('word/comments.xml')) {
+      const rels = parse(await z.file('word/_rels/document.xml.rels').async('string'));
+      if (![...rels.getElementsByTagNameNS(PR, 'Relationship')].some(r => r.getAttribute('Type') === RT)) { const r = rels.createElementNS(PR, 'Relationship'); r.setAttribute('Id', 'rIdTeMAcom'); r.setAttribute('Type', RT); r.setAttribute('Target', 'comments.xml'); rels.documentElement.appendChild(r); z.file('word/_rels/document.xml.rels', ser(rels)); }
+      const ct = parse(await z.file('[Content_Types].xml').async('string'));
+      if (![...ct.getElementsByTagNameNS(CT, 'Override')].some(o => o.getAttribute('PartName') === '/word/comments.xml')) { const o = ct.createElementNS(CT, 'Override'); o.setAttribute('PartName', '/word/comments.xml'); o.setAttribute('ContentType', CN); ct.documentElement.appendChild(o); z.file('[Content_Types].xml', ser(ct)); }
+    }
+    let id = Math.max(-1, ...[...cx.getElementsByTagNameNS(W, 'comment')].map(c => +wv(c, 'id') || 0), ...desc(doc, 'commentRangeStart').map(c => +wv(c, 'id') || 0)) + 1;
+    const data = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    const mk = (d, tag, a) => { const e = d.createElementNS(W, 'w:' + tag); for (const k in (a || {})) e.setAttributeNS(W, 'w:' + k, a[k]); return e; };
+    lista.forEach(([p, testo]) => {
+      const c = mk(cx, 'comment', { id: String(id), author: 'Revisore TeMA', date: data, initials: 'TeMA' });
+      const cp = mk(cx, 'p'); const r1 = mk(cx, 'r'); r1.appendChild(mk(cx, 'annotationRef')); cp.appendChild(r1);
+      const r2 = mk(cx, 'r'); const t = mk(cx, 't'); t.setAttribute('xml:space', 'preserve'); t.textContent = testo; r2.appendChild(t); cp.appendChild(r2);
+      c.appendChild(cp); cx.documentElement.appendChild(c);
+      const pPr = kid(p, 'pPr', W);
+      p.insertBefore(mk(doc, 'commentRangeStart', { id: String(id) }), pPr ? pPr.nextSibling : p.firstChild);
+      p.appendChild(mk(doc, 'commentRangeEnd', { id: String(id) }));
+      const rr = mk(doc, 'r'); rr.appendChild(mk(doc, 'commentReference', { id: String(id) })); p.appendChild(rr);
+      id++;
+    });
+    z.file('word/comments.xml', ser(cx));
   }
   function tabellaSulFile(t, Rv, conta) {
     const righe = kids(t, 'tr', W);
@@ -1271,7 +1354,7 @@
     const nomi = autori.map(sigla);
     const chi = nomi.length > 2 ? nomi[0] + ' et al.' : nomi.join(' & ');      // v.201: due autori uniti da &
     if (titolo) titolo = sentenceCase(titolo);                                    // v.201: sentence case anche nell'intestazione
-    if (titolo.length > 75 && titolo.includes(':')) titolo = titolo.split(':')[0].trim();
+    const lungo = titolo.length > 75;                                             // v.202: il titolo non si accorcia più: commento
     for (const f of Object.keys(z.files).filter(n => /^word\/header\d+\.xml$/.test(n))) {
       const d = parse(await z.file(f).async('string')); OUT = d; let cambiato = false;
       for (const p of desc(d, 'p')) {
@@ -1284,6 +1367,7 @@
     }
     if (chi && titolo) nota('fix', 'Intestazione delle pagine (in revisione): "' + chi + ' - ' + titolo + '"');
     else nota('warn', 'Intestazione delle pagine: autori o titolo non trovati nella testata del file');
+    return { lungo: !!(chi && titolo && lungo), testo: titolo };
   }
 
   window.TeMAImpagina = { impagina, impaginaSulFile, TEMPLATE };
