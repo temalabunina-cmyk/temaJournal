@@ -313,7 +313,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.197 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.198 &middot; 25/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -2817,7 +2817,7 @@ function renderVerbale() {
       return '<tr'+_trBg+'>' +
         '<td style="width:28px;text-align:right;padding:4px 6px;color:#666;font-size:11pt;vertical-align:top;font-family:monospace">'+(a.articleNum||'&#8212;')+'</td>' +
         '<td style="padding:4px 8px;border-bottom:1px solid #eee">' +
-          '<div style="font-size:11pt;font-weight:bold">'+esc(a.title)+'</div>' +
+          '<div style="font-size:11pt;font-weight:bold"><span style="font-family:monospace;color:#444;font-weight:bold;margin-right:6px">#'+esc(a.id)+'</span>'+esc(a.title)+'</div>' +
           '<div style="font-size:11pt;color:#555;margin-top:1px">'+esc(a.authors)+(a.affiliation?' &middot; '+esc(a.affiliation):'')+(a.nationality?' &middot; '+esc(a.nationality):'')+'</div>' +
           '<div style="font-size:11pt;color:#888;margin-top:1px">'+stepFull(a.step)+(a.editor?' &middot; Editor: '+esc(a.editor):'')+'</div>' +
         '</td></tr>';
