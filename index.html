@@ -322,7 +322,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.224 &middot; 26/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.225 &middot; 26/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -820,7 +820,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   <ol style="font-size:15px;line-height:1.55;margin:0 0 12px;padding-left:20px">
     <li>Mostra la barra dei preferiti del browser (Chrome/Edge: <b>Ctrl+Maiusc+B</b>, Mac <b>Cmd+Maiusc+B</b>; Safari: Vista &rarr; Mostra barra dei preferiti).</li>
     <li>Trascina con il mouse il pulsante blu qui sotto nella barra dei preferiti (una volta sola).</li>
-    <li>Nella scheda di un tuo articolo premi <b>Aggiorna da OJS</b>: si apre l'articolo in OJS. Lì clicca il preferito <b>&laquo;TeMA &larr; OJS&raquo;</b>: torni a questa scheda aggiornata (revisori, stato delle revisioni, giudizi e dati mancanti). Controlla e premi <b>Salva</b>.</li>
+    <li>Nella scheda di un tuo articolo premi <b>Aggiorna da OJS</b>: si apre l'articolo in OJS. Lì clicca il preferito <b>&laquo;TeMA &larr; OJS&raquo;</b>: torni a questa scheda aggiornata (titolo, autori, affiliazioni, abstract, sezione, metriche delle references, decisioni dell'editor ed esito finale; i revisori non vengono toccati). Controlla e premi <b>Salva</b>.</li>
   </ol>
   <div style="text-align:center;margin:14px 0"><a id="bmLink" class="btn btn-p" style="font-size:16px;padding:10px 18px;cursor:grab" onclick="alert('Non cliccarlo qui: trascinalo nella barra dei preferiti, poi usalo dalle pagine di OJS.');return false" draggable="true">TeMA &larr; OJS</a></div>
   <p style="font-size:14px;color:var(--tx2);margin:0 0 8px">Se il trascinamento non funziona: crea un nuovo preferito qualsiasi, poi modificalo incollando nel campo indirizzo (URL) il codice copiato con il pulsante qui sotto.</p>
@@ -3904,6 +3904,7 @@ function _ojsCatturaHash() {
 }
 _ojsCatturaHash();
 window.addEventListener('hashchange', function () { if (_ojsCatturaHash() && typeof articles !== 'undefined' && articles && articles.length) ojsImportaDaHash(); });
+var OJS_IMPORTA_REVISORI = false;   /* v.225: revisori esclusi dall'importazione da OJS */
 var _ojsImportato = null;   /* v.222: modifiche importate da OJS in attesa dell'ok dell'Editor al Salva */
 function _ojsBox(html) { if (!html) _ojsImportato = null; var b = document.getElementById('ojsSyncBox'); if (!b) return; b.innerHTML = html || ''; b.style.display = html ? 'block' : 'none'; }
 function _ojsNomeChiave(n) { return String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 1; }).sort().join(' '); }
@@ -3973,7 +3974,8 @@ function ojsApplica(x, a) {
   }
   /* revisori: aggiorna stato, giudizio e scadenza; aggiunge quelli mancanti; non cancella nulla */
   var mappa = buildRevMap();
-  [1, 2].forEach(function (giro) {
+  /* v.225 (decisione dell'utente): l'importazione da OJS NON tocca i revisori: si gestiscono solo a mano nel gestionale */
+  if (OJS_IMPORTA_REVISORI) [1, 2].forEach(function (giro) {
     var lista = giro === 1 ? currentRevisori : currentRevisori2, visti = [];
     (x.revisori || []).filter(function (r) { return (giro === 1 ? (r.round || 1) <= 1 : (r.round || 1) >= 2); }).forEach(function (r) {
       var st = _ojsRevStato(r); if (!st) return;
@@ -4028,7 +4030,7 @@ function ojsApplica(x, a) {
   renderRevList(); renderRevList2();
   /* v.223: cosa manca per poter salvare (OJS non fornisce affiliazione e rating dei revisori) */
   var _manca = [];
-  [[currentRevisori, ''], [currentRevisori2, ' (2° ciclo)']].forEach(function (g) {
+  if (OJS_IMPORTA_REVISORI) [[currentRevisori, ''], [currentRevisori2, ' (2° ciclo)']].forEach(function (g) {
     (g[0] || []).forEach(function (r) {
       if (!(r.nome || '').trim()) return; var m = [];
       if (!(r.affiliazione || '').trim()) m.push('affiliazione');
