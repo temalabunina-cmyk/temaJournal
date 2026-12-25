@@ -243,6 +243,14 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 .side .tab-red:not(.active){color:var(--tx2)}
 .tab-grp{display:block;font-size:11px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:1px;padding:14px 10px 4px}
 .side .tab-sep{display:none}
+/* v.217: sezione Redazione richiudibile (chiusa all'apertura) */
+.tab-grp-btn{display:flex;align-items:center;gap:6px;width:100%;background:none;border:0;cursor:pointer;font-family:inherit;text-align:left;border-radius:8px}
+.tab-grp-btn:hover{color:var(--tx)}
+.tab-grp-btn .grp-car{display:inline-block;transition:transform .15s;font-size:10px}
+.tab-grp-btn[aria-expanded="true"] .grp-car{transform:rotate(90deg)}
+.tab-grp-btn .tab-n{margin-left:auto;text-transform:none;letter-spacing:0}
+.tab-grp-btn[aria-expanded="true"] .tab-n{display:none}
+.tabs.red-chiusa .tab-red{display:none!important}
 .side .tb-user{margin:auto 0 0;padding:12px 6px 0;border-top:1px solid var(--brd);flex-wrap:wrap;gap:8px;width:auto}
 .side .tb-av{width:34px;height:34px;font-size:13px;background:#dfe6f0;color:var(--tx)}
 .side .tb-uinfo{text-align:left;flex:1;min-width:0}
@@ -314,14 +322,13 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.216 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.217 &middot; 25/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
 </label>
-  <div class="tabs" role="tablist" aria-label="Sezioni">
+  <div class="tabs red-chiusa" role="tablist" aria-label="Sezioni">
   <span class="tab-grp" aria-hidden="true">Articoli</span>
-  <button class="tab" data-tab="ojs" style="display:none"><span class="tab-lbl">Nuovi da OJS</span><span class="tab-n"></span></button>
   <button class="tab active" data-tab="gatekeeper"><span class="tab-lbl">GateKeeper evaluation</span><span class="tab-n"></span></button>
   <button class="tab" data-tab="lista"><span class="tab-lbl">Articoli in lavorazione</span><span class="tab-n"></span></button>
   <button class="tab" data-tab="editori"><span class="tab-lbl">Assegnazioni</span></button>
@@ -330,7 +337,8 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   <button class="tab" data-tab="pubblicati"><span class="tab-lbl">Articoli pubblicati</span><span class="tab-n"></span></button>
   <button class="tab" data-tab="rifiutati"><span class="tab-lbl">Rifiutati</span><span class="tab-n"></span></button>
   <button class="tab" data-tab="tutti"><span class="tab-lbl">Tutti gli articoli</span><span class="tab-n"></span></button>
-  <span class="tab-sep" aria-hidden="true"></span><span class="tab-grp" aria-hidden="true">Redazione</span>
+  <span class="tab-sep" aria-hidden="true"></span><button type="button" class="tab-grp tab-grp-btn" id="grpRed" aria-expanded="false" onclick="toggleRedazione()" title="Mostra o nascondi le voci della Redazione"><span class="grp-car">&#9654;</span>Redazione<span class="tab-n" id="grpRedN"></span></button>
+  <button class="tab tab-red" data-tab="ojs" style="display:none"><span class="tab-lbl">Nuovi da OJS</span><span class="tab-n"></span></button>
   <button class="tab tab-red" data-tab="verbale"><span class="tab-lbl">Verbale PDF</span></button>
   <button class="tab tab-red" data-tab="noteeditoriali" style="display:none"><span class="tab-lbl">Note editoriali</span></button>
   <button class="tab tab-red" data-tab="revisore" style="display:none"><span class="tab-lbl">CopyEditing</span></button>
@@ -3787,7 +3795,7 @@ function raDaDocx(f) {
 /* ===== v.213: nuovi articoli sottomessi in OJS (solo account Redazione) ===== */
 var _ojsNuovi = null, _ojsInCorso = false;
 function _ojsVisibili() { var ids = {}; articles.forEach(function (a) { ids[String(a.id)] = 1; }); return (_ojsNuovi || []).filter(function (x) { return !ids[String(x.id)]; }); }
-function _ojsConta() { var b = document.querySelector('.tab[data-tab="ojs"]'); if (b && _ojsNuovi) _tabConta(b, _ojsVisibili().length); }
+function _ojsConta() { var b = document.querySelector('.tab[data-tab="ojs"]'); if (b && _ojsNuovi) { var n = _ojsVisibili().length; _tabConta(b, n); var g = document.getElementById('grpRedN'); if (g) g.textContent = n ? String(n) : ''; } }
 function ojsCarica(forza) {
   if (currentUser !== 'RedazioneTeMA') return;
   if (_ojsNuovi && !forza) { ojsRender(); return; }
@@ -4666,7 +4674,13 @@ function updateTabCounts() {
   });
   syncTabSelect();
 }
+function toggleRedazione(apri) {   /* v.217 */
+  var t = document.querySelector('.tabs'), b = document.getElementById('grpRed'); if (!t || !b) return;
+  var aperta = (apri === undefined) ? t.classList.contains('red-chiusa') : !!apri;
+  t.classList.toggle('red-chiusa', !aperta); b.setAttribute('aria-expanded', aperta ? 'true' : 'false');
+}
 function switchTab(name) {
+  try { var _bt = document.querySelector('.tab[data-tab="' + name + '"]'); if (_bt && _bt.classList.contains('tab-red')) toggleRedazione(true); } catch (e) {}
   updateTabCounts();
   document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('active',t.dataset.tab===name); });
   syncTabSelect();
@@ -5090,7 +5104,7 @@ function bootApp() {
   }
   if (currentUser === 'RedazioneTeMA') {                         // v.172: Revisione redazionale solo per la Redazione
     var _rvB = document.querySelector('.tab[data-tab="revisore"]'); if (_rvB) _rvB.style.display = '';
-    var _ojB = document.querySelector('.tab[data-tab="ojs"]'); if (_ojB) _ojB.style.display = '';   // v.213: nuovi articoli da OJS
+    var _ojB = document.querySelector('.tab[data-tab="ojs"]'); if (_ojB) _ojB.style.display = ''; try { setTimeout(function () { ojsCarica(false); }, 1500); } catch (e) {}   /* v.217: conteggio anche con Redazione chiusa */   // v.213: nuovi articoli da OJS
   }
   {                                                            // v.167: Note editoriali visibili a tutti (modifica solo Redazione e Direttore)
     var _neB = document.querySelector('.tab[data-tab="noteeditoriali"]'); if (_neB) _neB.style.display = '';
