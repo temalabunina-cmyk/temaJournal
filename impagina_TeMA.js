@@ -77,6 +77,7 @@
     const nl = w => w.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     return t.replace(/[\p{L}][\p{L}’']*/gu, (w, i) => {
       if (i === 0 || t.slice(0, i).trim() === '') return w;
+      if (w === 'A') return 'a';                                         // articolo "A" (anche dopo i due punti)
       if (!/^\p{Lu}[\p{Ll}’']+$/u.test(w)) return w;                 // sigle e maiuscole miste
       if (LU && LU.has(nl(w))) return w;
       return w.charAt(0).toLowerCase() + w.slice(1);
@@ -973,6 +974,7 @@
     apri(body);
     // testata: la tabella con il titolo (Papertitle) o con "How to cite"
     let inizio = elem.findIndex(e => e.localName === 'tbl' && (desc(e, 'pStyle').some(s => wv(s, 'val') === 'Papertitle') || /how to cite/i.test(paraText(e))));
+    const testata = inizio >= 0 ? elem[inizio] : null;
     if (inizio >= 0) {
       // DOI della testata e del How to cite con l'ID dell'articolo (in revisione)
       if (meta.id) desc(elem[inizio], 'p').forEach(p => { const t = paraText(p); const nt = t.replace(/(10\.6093\/1970-9870\/)([^\s,;]*)/g, (m0, a, b) => a + meta.id + (/[.]$/.test(b) ? '.' : '')); if (nt !== t && Rv.cambiaTesto(p, nt)) nota('fix', 'DOI con l\'ID ' + meta.id + ' (in revisione)', nt.match(/10\.6093\/1970-9870\/\d+/)[0]); });
@@ -1019,8 +1021,8 @@
       });
     };
     const testo = (p, t) => { if (Rv.cambiaTesto(p, t)) conta.testo++; };
-    let dove = 'main', n1 = 0, n2 = 0, gruppo = [], numLista = {}, fonti = [], titoloImg = null, ultimoImgSrc = null;
-    const chiudiLista = () => { gruppo.forEach((x, k) => { const t = x.e ? paraText(x.e) : ''; const fin = k === gruppo.length - 1 ? '.' : ';'; const nt = t.replace(/[\s;:,.]*$/, '') + fin; if (t.trim() && nt !== t) testo(x.e, nt); }); gruppo = []; };
+    let dove = 'main', n1 = 0, n2 = 0, gruppo = [], numLista = {}, fonti = [], titoloImg = null, ultimoImgSrc = null; const vociRef = [];
+    const chiudiLista = () => { if (gruppo.length) delete numLista.manuale; gruppo.forEach((x, k) => { const t = x.e ? paraText(x.e) : ''; const fin = k === gruppo.length - 1 ? '.' : ';'; const nt = t.replace(/[\s;:,.]*$/, '') + fin; if (t.trim() && nt !== t) testo(x.e, nt); }); gruppo = []; };
     const succ = i => { for (let j = i + 1; j < info.length; j++) { const y = info[j]; if (y.tipo === 'tbl' || y.img || y.t) return { y, j }; } return null; };
     const prec = i => { for (let j = i - 1; j >= 0; j--) { const y = info[j]; if (y.tipo === 'tbl' || y.img || y.t) return { y, j }; } return null; };
     const spostate = new Set();
@@ -1091,6 +1093,7 @@
         pulisciRuns(x.e, true);
         const mnum = dove === 'refs' && x.t.match(/^\s*(\[\d+\]|\d+\.)\s*/); if (mnum) testo(x.e, x.testo.replace(/^\s*(\[\d+\]|\d+\.)\s*/, ''));
         if (/^\t/.test(x.testo)) testo(x.e, x.testo.replace(/^\t+/, ''));
+        if (dove === 'refs') vociRef.push(x.e);
         return;
       }
       if (x.img) {                                             // figure
@@ -1100,12 +1103,19 @@
         return;
       }
       const manuale = x.t.match(/^\s*([•▪◦●\-–*])\s+/);
-      if (x.numId || (manuale && x.t.length < 1200)) {         // elenchi
-        imposta(x.e, 'PARAGRAPHINDENT', [el('ind', { left: '283', hanging: '283' })]); pulisciRuns(x.e);   // v.200: rientro sinistro 0,5 cm
-        let t = paraText(x.e);
-        if (manuale && !x.numId) t = t.replace(/^\s*[•▪◦●\-–*]\s+/, '');
+      const manualeNum = !x.numId && x.t.length < 1200 && x.t.match(/^\s*\(?(\d{1,2})[.)]\s+(?=\S)/);
+      if (x.numId || manualeNum || (manuale && x.t.length < 1200)) {         // elenchi
         const fmt = x.numId && liste[x.numId];
-        if (fmt && fmt !== 'bullet' && fmt !== 'none') { numLista[x.numId] = (numLista[x.numId] || 0) + 1; t = '(' + numLista[x.numId] + ') ' + t; }
+        const numerato = !!manualeNum || (fmt && fmt !== 'bullet' && fmt !== 'none');
+        // v.200: rientro sinistro 0,5 cm; v.201: elenchi numerati "1." "2." con le stesse misure, senza il punto dello stile
+        imposta(x.e, 'PARAGRAPHINDENT', (numerato ? [el('numPr', {}, [el('ilvl', { val: '0' }), el('numId', { val: '0' })])] : []).concat([el('ind', { left: '283', hanging: '283' })])); pulisciRuns(x.e);
+        let t = paraText(x.e);
+        if (manuale && !x.numId && !manualeNum) t = t.replace(/^\s*[•▪◦●\-–*]\s+/, '');
+        if (numerato) {
+          const chiave = x.numId || 'manuale';
+          if (manualeNum) t = t.replace(/^\s*\(?\d{1,2}[.)]\s+/, '');
+          numLista[chiave] = (numLista[chiave] || 0) + 1; t = numLista[chiave] + '.\t' + t;
+        }
         if (t !== paraText(x.e)) testo(x.e, t);
         gruppo.push(x); return;
       }
@@ -1115,6 +1125,8 @@
       pulisciRuns(x.e);
     });
     chiudiLista();
+    ordinaBibliografia(vociRef, Rv, nota);
+    if (testata) testataSentenceCase(testata, Rv, nota);
     // fonti tolte dalle didascalie → Image sources (se la sezione c'è), altrimenti nota
     if (fonti.length) {
       const righe = fonti.filter(f => f.tipo === 'Fig').sort((a, b) => a.num - b.num).map(f => 'Fig.' + f.num + ': ' + f.testo.charAt(0).toUpperCase() + f.testo.slice(1) + ';');
@@ -1139,6 +1151,67 @@
     return { blob, note };
   }
   const JC_STILE = { Table1: 'left', Table2: 'center' };
+
+  /* v.201: bibliografia in ordine alfabetico (le voci fuori posto vengono cancellate e reinserite, in revisione) */
+  function copiaAccettata(p, Rv) {                     // copia del paragrafo con le revisioni già accettate, poi tutta "inserita"
+    const c = p.cloneNode(true);
+    desc(c, 'del').forEach(d => { if (d.parentNode && d.parentNode.localName !== 'rPr') d.parentNode.removeChild(d); });
+    desc(c, 'ins').forEach(i => { if (!i.parentNode) return; if (i.parentNode.localName === 'rPr') { i.parentNode.removeChild(i); return; } while (i.firstChild) i.parentNode.insertBefore(i.firstChild, i); i.parentNode.removeChild(i); });
+    ['pPrChange', 'rPrChange'].forEach(n => desc(c, n).forEach(x => x.parentNode.removeChild(x)));
+    desc(c, 'r').forEach(r => { if (!r.parentNode || r.parentNode.localName === 'ins') return; const w = Rv.segno('ins'); r.parentNode.insertBefore(w, r); w.appendChild(r); });
+    let pPr = kid(c, 'pPr', W); if (!pPr) { pPr = el('pPr'); c.insertBefore(pPr, c.firstChild); }
+    let rPr = kid(pPr, 'rPr', W); if (!rPr) { rPr = el('rPr'); pPr.appendChild(rPr); }
+    kids(rPr, 'del', W).forEach(x => rPr.removeChild(x)); rPr.insertBefore(Rv.segno('ins'), rPr.firstChild);
+    return c;
+  }
+  function ordinaBibliografia(voci, Rv, nota) {
+    if (voci.length < 2) return;
+    const chiave = p => paraText(p).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^[\s"“'‘(]+/, '').toLowerCase();
+    const k = voci.map(chiave);
+    const ordine = voci.map((p, i) => i).sort((a, b) => k[a].localeCompare(k[b], 'en') || a - b);
+    const pos = []; ordine.forEach((orig, r) => { pos[orig] = r; });
+    // sottosequenza crescente più lunga: quelle voci restano dove sono
+    const n = voci.length, lun = Array(n).fill(1), prec = Array(n).fill(-1);
+    for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) if (pos[j] < pos[i] && lun[j] + 1 > lun[i]) { lun[i] = lun[j] + 1; prec[i] = j; }
+    let fine = 0; for (let i = 1; i < n; i++) if (lun[i] > lun[fine]) fine = i;
+    const ferme = new Set(); for (let i = fine; i >= 0; i = prec[i]) ferme.add(i);
+    const spostare = voci.map((p, i) => i).filter(i => !ferme.has(i)).sort((a, b) => pos[a] - pos[b]);   // in ordine: ognuna va prima della voce ferma successiva
+    if (!spostare.length) return;
+    spostare.forEach(i => {
+      // si inserisce prima della prima voce ferma che viene dopo in ordine alfabetico
+      const dopo = [...ferme].filter(j => pos[j] > pos[i]).sort((a, b) => pos[a] - pos[b])[0];
+      const copia = copiaAccettata(voci[i], Rv);
+      if (dopo != null) voci[dopo].parentNode.insertBefore(copia, voci[dopo]);
+      else { const ultima = [...ferme].sort((a, b) => pos[b] - pos[a])[0]; voci[ultima].parentNode.insertBefore(copia, voci[ultima].nextSibling); }
+      Rv.cancellaParagrafo(voci[i]);
+    });
+    nota('fix', 'Bibliografia in ordine alfabetico: ' + spostare.length + (spostare.length === 1 ? ' voce spostata' : ' voci spostate') + ' (cancellate e reinserite al posto giusto, in revisione)', spostare.map(i => paraText(voci[i]).slice(0, 60)).join(' · '));
+  }
+  /* v.201: sentence case del titolo (testata e How to cite) e keywords con la sola prima lettera maiuscola */
+  function testataSentenceCase(tbl, Rv, nota) {
+    const ps = desc(tbl, 'p'), stile = p => wv(kid(kid(p, 'pPr', W) || p, 'pStyle', W), 'val');
+    const cambiati = [];
+    ps.forEach((p, i) => {
+      const t = paraText(p);
+      if (stile(p) === 'Papertitle' && t.trim() && !/\(style|x{4}/i.test(t)) { const nt = sentenceCase(t); if (nt !== t && Rv.cambiaTesto(p, nt)) cambiati.push('titolo'); }
+      const m = t.match(/^(.*?\((?:\d{4}|x{4})\)\.\s)(.+?)(\.\s*TeMA\b.*)$/);
+      if (m && /how to cite/i.test(ps.slice(Math.max(0, i - 3), i).map(paraText).join(' ') + ' ' + t)) { const nt = m[1] + sentenceCase(m[2]) + m[3]; if (nt !== t && Rv.cambiaTesto(p, nt)) cambiati.push('How to cite'); }
+    });
+    // keywords: dopo l'etichetta "Keywords" (o sulla stessa riga)
+    let dopoEtichetta = false;
+    ps.forEach(p => {
+      const t = paraText(p), tt = t.trim();
+      const mk = tt.match(/^keywords?\s*(?::|\.|$)\s*(.*)$/i);
+      let corpo = null, pref = '';
+      if (mk) { if (mk[1]) { corpo = mk[1]; pref = t.slice(0, t.length - mk[1].length); } else { dopoEtichetta = true; return; } }
+      else if (dopoEtichetta && tt) { corpo = t; dopoEtichetta = false; }
+      if (corpo == null) return;
+      const kw = corpo.split(/\s*[;,]\s*/).filter(Boolean).map(k => { const s = sentenceCase(k.trim()); return s.charAt(0).toUpperCase() + s.slice(1); });
+      const nt = pref + kw.join('; ');
+      if (nt !== t && Rv.cambiaTesto(p, nt)) cambiati.push('keywords');
+    });
+    if (cambiati.length) nota('fix', 'Sentence case in revisione: ' + [...new Set(cambiati)].join(', '));
+  }
   function tabellaSulFile(t, Rv, conta) {
     const righe = kids(t, 'tr', W);
     const soloImmagini = righe.length <= 2 && desc(t, 'drawing').length > 0;
@@ -1156,9 +1229,9 @@
         const voluti = formula ? { top: 0, left: 0, bottom: 0, right: 0 } : ri === 0 ? { top: 0, left: 0, bottom: 1, right: 0 } : ri === righe.length - 1 ? { top: 1, left: 0, bottom: 1, right: 0 } : { top: 1, left: 0, bottom: 0, right: 0 };
         const tcPr0 = kid(tc, 'tcPr', W), tb0 = tcPr0 && kid(tcPr0, 'tcBorders', W), va0 = tcPr0 && kid(tcPr0, 'vAlign', W), sh0 = tcPr0 && kid(tcPr0, 'shd', W);
         const lato = n => { const b = tb0 && kid(tb0, n, W); if (!b) return null; return /^(nil|none)$/.test(wv(b, 'val')) ? 0 : 1; };
-        const ok = tb0 && Object.keys(voluti).every(n => { const v = lato(n); return v === null ? voluti[n] === 0 : v === voluti[n]; }) && va0 && wv(va0, 'val') === 'center' && (!sh0 || /^(auto|FFFFFF)$/i.test(wv(sh0, 'fill')));
+        const ok = tb0 && Object.keys(voluti).every(n => { const v = lato(n); return v === null ? voluti[n] === 0 : v === voluti[n]; }) && va0 && wv(va0, 'val') === 'center';   // v.201: l'ombreggiatura originale delle celle resta
         if (!ok) Rv.cambiaProp(tc, 'tcPr', tcPr => {
-          ['tcBorders', 'shd', 'vAlign'].forEach(n => kids(tcPr, n, W).forEach(x => tcPr.removeChild(x)));
+          ['tcBorders', 'vAlign'].forEach(n => kids(tcPr, n, W).forEach(x => tcPr.removeChild(x)));
           const b = formula ? ['top', 'left', 'bottom', 'right'].map(nessuno)
             : ri === 0 ? [nessuno('top'), nessuno('left'), bordi('bottom'), nessuno('right')]
               : ri === righe.length - 1 ? [bordi('top'), nessuno('left'), bordi('bottom'), nessuno('right')]
@@ -1168,16 +1241,19 @@
         kids(tc, 'p', W).forEach(p => {
           const voluto = formula ? null : (ri === 0 ? 'Table1' : 'Table2'), jcV = formula || ci > 0 ? 'center' : 'left';
           const pPr0 = kid(p, 'pPr', W), st0 = wv(pPr0 && kid(pPr0, 'pStyle', W), 'val');
-          if (voluto && st0 === voluto) {                  // stile già giusto: solo l'allineamento, se serve
+          // v.201: nelle celle niente spaziatura prima/dopo (lo stile Table1/Table2 ne ha)
+          const sp0 = pPr0 && kid(pPr0, 'spacing', W), spOk = sp0 && wv(sp0, 'before') === '0' && wv(sp0, 'after') === '0' && !wv(sp0, 'beforeLines') && !wv(sp0, 'afterLines');
+          if (voluto && st0 === voluto) {                  // stile già giusto: solo allineamento e spaziatura, se serve
             const jc0 = pPr0 && kid(pPr0, 'jc', W), eff = jc0 ? wv(jc0, 'val') : JC_STILE[voluto];
-            if (eff !== jcV) Rv.cambiaPPr(p, pPr => { kids(pPr, 'jc', W).forEach(c => pPr.removeChild(c)); if (JC_STILE[voluto] !== jcV) pPr.appendChild(el('jc', { val: jcV })); });
+            if (eff !== jcV || !spOk) Rv.cambiaPPr(p, pPr => { kids(pPr, 'jc', W).concat(kids(pPr, 'spacing', W)).forEach(c => pPr.removeChild(c)); pPr.appendChild(el('spacing', { before: '0', after: '0' })); if (JC_STILE[voluto] !== jcV) pPr.appendChild(el('jc', { val: jcV })); });
           } else Rv.cambiaPPr(p, pPr => {
             [...pPr.childNodes].forEach(c => { if (c.nodeType === 1 && !['rPr', 'sectPr', 'pPrChange'].includes(c.localName)) pPr.removeChild(c); });
             if (voluto) pPr.insertBefore(el('pStyle', { val: voluto }), pPr.firstChild);
+            if (voluto) pPr.appendChild(el('spacing', { before: '0', after: '0' }));
             if (formula) pPr.appendChild(el('spacing', { before: '120', after: '120' }));
             if (!voluto || JC_STILE[voluto] !== jcV) pPr.appendChild(el('jc', { val: jcV }));
           });
-          if (!formula) Rv.runsVisibili(p).forEach(r => Rv.cambiaRPr(r, rPr => [...rPr.childNodes].forEach(c => { if (c.nodeType !== 1 || !RPR_VIA.includes(c.localName)) return; const v = wv(c, 'val'); if (c.localName === 'rFonts' && /tahoma/i.test(wv(c, 'ascii'))) return; if ((c.localName === 'sz' || c.localName === 'szCs') && v === '16') return; if (c.localName === 'color' && /^(auto|000000|0D0D0D)$/i.test(v)) return; if (c.localName === 'shd' && /^(auto|FFFFFF)$/i.test(wv(c, 'fill'))) return; if (c.localName === 'rStyle' && /footnote|nota|Rimando/i.test(v)) return; rPr.removeChild(c); })));
+          if (!formula) Rv.runsVisibili(p).forEach(r => Rv.cambiaRPr(r, rPr => [...rPr.childNodes].forEach(c => { if (c.nodeType !== 1 || !RPR_VIA.includes(c.localName)) return; const v = wv(c, 'val'); if (c.localName === 'rFonts' && /tahoma/i.test(wv(c, 'ascii'))) return; if ((c.localName === 'sz' || c.localName === 'szCs') && v === '16') return; if (c.localName === 'color' || c.localName === 'shd') return; if (c.localName === 'rStyle' && /footnote|nota|Rimando/i.test(v)) return; rPr.removeChild(c); })));   // v.201: colori originali conservati
         });
       });
     });
@@ -1193,7 +1269,8 @@
     if (/\(style|x{4}/i.test(titolo)) titolo = '';
     autori = autori.filter(a => !/^name surname$|surname/i.test(a.trim()));
     const nomi = autori.map(sigla);
-    const chi = nomi.length > 2 ? nomi[0] + ' et al.' : nomi.join(', ');
+    const chi = nomi.length > 2 ? nomi[0] + ' et al.' : nomi.join(' & ');      // v.201: due autori uniti da &
+    if (titolo) titolo = sentenceCase(titolo);                                    // v.201: sentence case anche nell'intestazione
     if (titolo.length > 75 && titolo.includes(':')) titolo = titolo.split(':')[0].trim();
     for (const f of Object.keys(z.files).filter(n => /^word\/header\d+\.xml$/.test(n))) {
       const d = parse(await z.file(f).async('string')); OUT = d; let cambiato = false;
