@@ -269,6 +269,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 .btn{font-size:15px}
 .badge{font-size:13px;padding:3px 10px}
 .btn-p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn-p:hover{background:#163a69;color:#fff;opacity:1}
 @media(max-width:900px){
   .app{flex-direction:column}
   .side{width:auto;height:auto;position:static;border-right:0;border-bottom:1px solid var(--brd);padding:12px 14px}
@@ -313,7 +314,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.210 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.211 &middot; 25/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -664,7 +665,19 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
     </div>
   </div>
   <div class="fsl">Metriche citazionali</div>
-  <div style="margin-bottom:10px"><a href="https://temalabunina-cmyk.github.io/temaJournal/reference_analyzer_TeMA.html" target="_blank" rel="noopener" class="btn" style="font-size:var(--fs);display:inline-flex;align-items:center;gap:6px">&#128200; Analisi references e indicatori citazionali</a></div>
+  <div class="ra-box" style="margin-bottom:10px">
+    <button type="button" class="btn" onclick="raApri()" style="font-size:var(--fs)">Analizza le references e compila i campi</button>
+    <div id="raPanel" style="display:none;margin-top:10px;padding:12px;border:1px solid var(--brd);border-radius:var(--rl);background:var(--sur2)">
+      <div style="font-size:14px;color:var(--tx3);margin-bottom:6px">Incolla la bibliografia (una voce per riga o per paragrafo) oppure carica il .docx dell'articolo: le references vengono lette dalla sezione "References".</div>
+      <textarea id="raTesto" rows="6" style="width:100%;box-sizing:border-box;font-size:14px;font-family:inherit" placeholder="Incolla qui le references"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px">
+        <label class="btn" style="font-size:14px;cursor:pointer">Carica .docx<input type="file" id="raFile" accept=".docx" style="display:none" onchange="raDaDocx(this.files[0])"></label>
+        <button type="button" class="btn" onclick="raCompila()" style="font-size:14px;background:var(--acc);border-color:var(--acc);color:#fff">Calcola e compila</button>
+        <span id="raStato" style="font-size:14px;color:var(--tx3)"></span>
+      </div>
+      <div id="raEsito" style="margin-top:10px;font-size:14px"></div>
+    </div>
+  </div>
   <div class="g3">
     <div class="fr"><label>References totali</label><input id="fRefs" type="number" min="0"></div>
     <div class="fr"><label>Citazioni TeMA</label><input id="fCTeMA" type="number" min="0"></div>
@@ -3669,12 +3682,75 @@ function storicoAutoriRender() {
     righe.map(function (r) { return r.html; }).join('');
 }
 
+/* ===== v.211: analisi delle references integrata (dal Reference Analyzer TeMA) ===== */
+var RA_JCR = [/\btema\s*-\s*journal/i,/journal of land use,?\s*mobility\s*(?:and|&)\s*environment/i,/\burban studies\b/i,/\bcities\b/i,/\bhabitat international\b/i,/landscape and urban planning/i,/journal of the american planning association/i,/environment and planning\s*[a-d]/i,/regional studies\b/i,/economic geography/i,/built environment\b/i,/planning theory\b/i,/planning practice\s*(?:and|&)\s*research/i,/journal of urban planning and development/i,/sustainable cities and society/i,/land use policy/i,/city\s*(?:and|&)\s*community/i,/international journal of urban and regional research/i,/urban geography/i,/journal of planning education and research/i,/planning perspectives/i,/international planning studies/i,/european planning studies/i,/journal of housing and the built environment/i,/housing studies/i,/urban affairs review/i,/journal of urban affairs/i,/cityscape\b/i,/european urban and regional studies/i,/urban policy and research/i,/journal of urban technology/i,/international journal of urban sciences/i,/urban design international/i,/international development planning review/i,/town planning review/i,/progress in planning/i,/journal of planning literature/i,/geoforum\b/i,/applied geography/i,/political geography/i,/annals of the association of american geographers/i,/progress in human geography/i,/transactions of the institute of british geographers/i,/transportation research\s*(?:part\s*[a-e])?/i,/transportation research record/i,/transport policy/i,/transport reviews/i,/\btransportation\b/i,/journal of transport geography/i,/transportation science/i,/transportation planning and technology/i,/research in transportation economics/i,/international journal of sustainable transportation/i,/travel behaviour and society/i,/journal of transport and land use/i,/\bsustainability\b/i,/journal of cleaner production/i,/environmental impact assessment review/i,/ecological economics/i,/environmental research letters/i,/renewable and sustainable energy reviews/i,/energy policy/i,/applied energy/i,/environmental science\s*(?:and|&)\s*policy/i,/journal of environmental planning and management/i,/\bhydroresearch\b/i,/\bwater research\b/i,/journal of hydrology/i];
+var RA_TEMA = [/\btema\s*-\s*journal/i,/\btema\s*journal\b/i,/journal of land use,?\s*mobility\s*(?:and|&)\s*environment/i,/\btema\s*\(journal/i,/\btema\s*,?\s*vol/i,/\btema\s*\d+\s*\(/i];
+function raReset() { var p = document.getElementById('raPanel'); if (!p) return; p.style.display = 'none'; document.getElementById('raTesto').value = ''; document.getElementById('raEsito').innerHTML = ''; document.getElementById('raStato').textContent = ''; var f = document.getElementById('raFile'); if (f) f.value = ''; }
+function raApri() { var p = document.getElementById('raPanel'); p.style.display = p.style.display === 'none' ? 'block' : 'none'; }
+function raVoci(testo) {
+  var t = String(testo || '').replace(/\r/g, '');
+  var v = t.split(/\n\s*\n/); if (v.length <= 1) v = t.split('\n');
+  return v.map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(function (x) { return x.length > 20; });
+}
+function raAnno(r) { var m = r.match(/\((\d{4})[a-z]?\)/) || r.match(/\b(19[5-9]\d|20\d\d)\b/); return m ? parseInt(m[1], 10) : null; }
+function raAnalizza(voci, annoRif) {
+  var Y = annoRif || new Date().getFullYear();
+  var out = { tot: voci.length, tema: [], tema2226: [], jcr: [], jcr2y: [] };
+  voci.forEach(function (r) {
+    var y = raAnno(r);
+    if (RA_TEMA.some(function (re) { return re.test(r); })) { out.tema.push(r); if (y && y >= 2022 && y <= 2026) out.tema2226.push(r); }
+    var j = null; RA_JCR.some(function (re) { var m = r.match(re); if (m) { j = m[0]; return true; } return false; });
+    if (j) { out.jcr.push({ r: r, j: j, y: y }); if (y && y >= Y - 1 && y <= Y) out.jcr2y.push({ r: r, j: j, y: y }); }
+  });
+  out.Y = Y; return out;
+}
+function raCompila() {
+  var voci = raVoci(document.getElementById('raTesto').value);
+  if (!voci.length) { document.getElementById('raStato').textContent = 'Incolla le references o carica il .docx.'; return; }
+  var ds = (document.getElementById('fDataSottomissione') || {}).value || '';
+  var Y = ds ? new Date(ds).getFullYear() : new Date().getFullYear();
+  var a = raAnalizza(voci, isNaN(Y) ? null : Y);
+  var set = function (id, v) { var e = document.getElementById(id); if (e && !e.disabled && !e.readOnly) e.value = v; };
+  set('fRefs', a.tot); set('fCTeMA', a.tema.length); set('fCTeMA2226', a.tema2226.length); set('fCJCR', a.jcr.length); set('fCJCR2y', a.jcr2y.length);
+  var lista = function (arr, f) { return arr.length ? '<ul style="margin:4px 0 8px 18px;padding:0">' + arr.map(function (x) { return '<li style="margin-bottom:3px">' + f(x) + '</li>'; }).join('') + '</ul>' : '<div style="color:var(--tx3);margin:4px 0 8px">nessuna</div>'; };
+  document.getElementById('raStato').textContent = 'Campi compilati: ricordati di salvare l\'articolo.';
+  document.getElementById('raEsito').innerHTML =
+    '<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px"><b>References: ' + a.tot + '</b><span>TeMA: ' + a.tema.length + '</span><span>TeMA 2022–2026: ' + a.tema2226.length + '</span><span>JCR: ' + a.jcr.length + '</span><span>JCR ' + (a.Y - 1) + '–' + a.Y + ': ' + a.jcr2y.length + '</span></div>' +
+    '<details><summary style="cursor:pointer">Voci TeMA (' + a.tema.length + ')</summary>' + lista(a.tema, esc) + '</details>' +
+    '<details><summary style="cursor:pointer">Voci su riviste JCR (' + a.jcr.length + ')</summary>' + lista(a.jcr, function (x) { return '<b>' + esc(x.j) + '</b> · ' + esc(x.r); }) + '</details>' +
+    '<div style="color:var(--tx3);margin-top:6px">JCR degli ultimi 2 anni rispetto all\'anno di sottomissione (' + a.Y + '). L\'elenco delle riviste JCR è quello del Reference Analyzer: le riviste non in elenco non vengono contate.</div>';
+}
+function raCaricaJSZip(cb) {
+  if (window.JSZip) return cb();
+  var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+  sc.onload = cb; sc.onerror = function () { document.getElementById('raStato').textContent = 'Non riesco a caricare il lettore .docx: incolla le references.'; };
+  document.head.appendChild(sc);
+}
+function raDaDocx(f) {
+  if (!f) return;
+  document.getElementById('raStato').textContent = 'Lettura del file…';
+  raCaricaJSZip(function () {
+    JSZip.loadAsync(f).then(function (z) { return z.file('word/document.xml').async('string'); }).then(function (x) {
+      var d = new DOMParser().parseFromString(x, 'application/xml'), W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+      var ps = Array.prototype.slice.call(d.getElementsByTagNameNS(W, 'p')).map(function (p) {
+        var t = ''; Array.prototype.slice.call(p.getElementsByTagNameNS(W, 't')).forEach(function (n) { var a = n.parentNode; while (a && a !== p) { if (a.localName === 'del') return; a = a.parentNode; } t += n.textContent; }); return t.replace(/\s+/g, ' ').trim();
+      });
+      var i = -1; ps.forEach(function (t, k) { if (/^(\d+\.?\s*)?(references|bibliography|riferimenti bibliografici|bibliografia)\s*$/i.test(t)) i = k; });
+      if (i < 0) { document.getElementById('raStato').textContent = 'Sezione "References" non trovata nel file: incolla le references.'; return; }
+      var voci = [];
+      for (var k = i + 1; k < ps.length; k++) { var t = ps[k]; if (/^(image sources?|author'?s?'? profiles?|appendix|appendices|notes?)\s*$/i.test(t)) break; if (t.length > 20) voci.push(t); }
+      document.getElementById('raTesto').value = voci.join('\n\n');
+      raCompila();
+    }).catch(function (e) { document.getElementById('raStato').textContent = 'File non leggibile (' + e.message + ').'; });
+  });
+}
 function openNewArt() {
   editingArtId = null;
   document.getElementById('artModalTitle').textContent = 'Nuovo articolo';
   ['fId','fTitle','fAuthors','fAffil','fNat','fAbstract'].forEach(function(id){ document.getElementById(id).value=''; }); natSet('');
   storicoAutoriRender();
   ['fLen','fArtNum','fRefs','fCTeMA','fCTeMA2226','fCJCR','fCJCR2y','fSim','fAi'].forEach(function(id){ document.getElementById(id).value=''; });
+  raReset();
   document.getElementById('fDataSottomissione').value='';
   document.getElementById('fImpaginato').checked=false;
   document.getElementById('fNewNote').value='';
@@ -3796,7 +3872,7 @@ function openEditArt(id) {
   document.getElementById('fGk').value=a.gatekeeper||'';
   document.getElementById('fSim').value=(a.similarity!==null&&a.similarity!==undefined)?a.similarity:'';
   document.getElementById('fAi').value=(a.aiPercent!==null&&a.aiPercent!==undefined)?a.aiPercent:'';
-  document.getElementById('fRefs').value=a.refsTotal||'';
+  document.getElementById('fRefs').value=a.refsTotal||''; raReset();
   document.getElementById('fCTeMA').value=a.citeTeMA||'';
   document.getElementById('fCTeMA2226').value=a.citeTeMA2226||'';
   document.getElementById('fCJCR').value=a.citeJCR||'';
