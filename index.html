@@ -322,7 +322,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.218 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.219 &middot; 25/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -361,7 +361,6 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
     <button class="btn tb-btn" id="btnRicalcolaStep" onclick="ricalcolaStepTutti()" title="Ricalcola automaticamente lo step di tutti gli articoli in base ai dati presenti" style="display:none">Ricalcola step</button>
     <button class="btn tb-btn" id="btnConvertiEsiti" onclick="convertiEsitiFinali()" title="Trasferisce accettazioni e rifiuti registrati nei cicli di revisione nella nuova sezione Decisione finale" style="display:none">Converti decisioni finali</button>
     <button class="btn tb-btn" id="btnReportEditor" onclick="apriReportEditor()" title="Report degli avanzamenti della settimana da inviare al direttore e alla redazione" style="display:none">Report settimanale</button>
-    <button class="btn tb-btn" id="btnPreferitoOJS" onclick="apriPreferitoOJS()" title="Preferito del browser per importare i dati da OJS nel gestionale" style="display:none">Importa da OJS</button>
     <button class="btn tb-btn" id="btnControlloDati" onclick="controlloDati()" title="Elenca gli articoli a cui mancano dati obbligatori" style="display:none">Controllo dati</button>
     <select id="azioniSelect" class="tb-azioni" onchange="eseguiAzione(this)" aria-label="Altre azioni"></select>
     </div>
@@ -555,6 +554,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <div class="modal">
   <h3 id="artModalTitle">Nuovo articolo</h3>
   <div id="ojsSyncBox" style="display:none;margin:0 0 12px;padding:10px 12px;border:1px solid #9cc3ea;background:#eef6fd;border-radius:8px;font-size:15px"></div>
+  <div id="ojsAggWrap" style="display:none;margin:0 0 12px;align-items:center;gap:10px;flex-wrap:wrap"><button type="button" class="btn" onclick="ojsAggiornaScheda()" title="Apre l'articolo in OJS: lì clicca il preferito TeMA ← OJS per aggiornare questa scheda">Aggiorna da OJS</button><span style="font-size:14px;color:var(--tx3)">apre l'articolo in OJS; lì clicca il preferito <b>TeMA &larr; OJS</b> &middot; <a href="#" onclick="apriPreferitoOJS(false);return false">come installarlo</a></span></div>
   <div class="fsl first" style="display:flex;align-items:center;justify-content:space-between">Identificazione</div>
   <div class="g2">
     <div class="fr"><label>ID Manoscritto *</label><div style="display:flex;align-items:center;gap:6px"><input id="fId" style="flex:1" disabled><button type="button" class="btn" id="btnUnlockId" style="font-size:var(--fs);padding:2px 8px;flex-shrink:0">&#128274;</button></div></div>
@@ -820,14 +820,15 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   <ol style="font-size:15px;line-height:1.55;margin:0 0 12px;padding-left:20px">
     <li>Mostra la barra dei preferiti del browser (Chrome/Edge: <b>Ctrl+Maiusc+B</b>, Mac <b>Cmd+Maiusc+B</b>; Safari: Vista &rarr; Mostra barra dei preferiti).</li>
     <li>Trascina con il mouse il pulsante blu qui sotto nella barra dei preferiti (una volta sola).</li>
-    <li>In OJS apri un tuo articolo e clicca il preferito <b>&laquo;TeMA &larr; OJS&raquo;</b>: si apre il gestionale con la scheda dell'articolo aggiornata (revisori, stato delle revisioni, giudizi e dati mancanti). Controlla e premi <b>Salva</b>.</li>
+    <li>Nella scheda di un tuo articolo premi <b>Aggiorna da OJS</b>: si apre l'articolo in OJS. Lì clicca il preferito <b>&laquo;TeMA &larr; OJS&raquo;</b>: torni a questa scheda aggiornata (revisori, stato delle revisioni, giudizi e dati mancanti). Controlla e premi <b>Salva</b>.</li>
   </ol>
   <div style="text-align:center;margin:14px 0"><a id="bmLink" class="btn btn-p" style="font-size:16px;padding:10px 18px;cursor:grab" onclick="alert('Non cliccarlo qui: trascinalo nella barra dei preferiti, poi usalo dalle pagine di OJS.');return false" draggable="true">TeMA &larr; OJS</a></div>
   <p style="font-size:14px;color:var(--tx2);margin:0 0 8px">Se il trascinamento non funziona: crea un nuovo preferito qualsiasi, poi modificalo incollando nel campo indirizzo (URL) il codice copiato con il pulsante qui sotto.</p>
   <p style="font-size:14px;color:var(--tx2);margin:0 0 8px">Il preferito legge OJS soltanto, con il tuo accesso: non modifica nulla in OJS e nel gestionale non salva niente da solo.</p>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
     <button class="btn" type="button" onclick="copiaPreferitoOJS(this)">Copia il codice</button>
-    <button class="btn btn-p" type="button" onclick="document.getElementById('bmModal').classList.remove('open')">Chiudi</button>
+    <button class="btn" type="button" onclick="document.getElementById('bmModal').classList.remove('open')">Chiudi</button>
+    <button class="btn btn-p" type="button" id="bmApriOjs" style="display:none" onclick="try{localStorage.setItem('tema_preferitoOJS','1')}catch(e){}document.getElementById('bmModal').classList.remove('open');_ojsApriArticolo()">Ho installato il preferito: apri OJS</button>
   </div>
 </div>
 </div>
@@ -3874,9 +3875,20 @@ function ojsRender() {
    con i dati nell'indirizzo (#ojsimporta=...). Qui si aggiorna la scheda dell'articolo; si salva solo con "Salva". */
 var OJS_PREFERITO_UTENTI = ['Gerardo Carpentieri'];
 var OJS_PREFERITO_CODICE = "!async function(){var t=location.pathname.match(/^\\/[^\\/]+/);t=t?t[0]:\"/tema\";var e=location.href.match(/(?:workflow\\/(?:index|access)|submission|submissionId=)\\/?(\\d{4,6})/),i=e?e[1]:prompt(\"Importa da OJS nel gestionale TeMA\\nID dell'articolo:\");if(i&&/^\\d{4,6}$/.test(i.trim())){i=i.trim();var n=function(t){return t?\"string\"==typeof t?t:t.en_US||t.en||t.it_IT||t[Object.keys(t)[0]]||\"\":\"\"},a=async function(e){var i=await fetch(t+e,{credentials:\"include\"});if(!i.ok)throw new Error(e+\" \\u2192 \"+i.status);return i.json()};try{var r=await a(\"/api/v1/submissions/\"+i),o=r.publications||[];o=o[o.length-1]||{};var s=await a(\"/api/v1/submissions/\"+i+\"/publications/\"+o.id),c={};(r.reviewAssignments||[]).forEach(function(t){c[t.id]=t});var d=[];for(var u of r.reviewRounds||[])try{var l=await a(\"/$$$call$$$/grid/users/reviewer/reviewer-grid/fetch-grid?submissionId=\"+i+\"&stageId=\"+u.stageId+\"&reviewRoundId=\"+u.id),m=document.createElement(\"div\");m.innerHTML=l.content||\"\",m.querySelectorAll(\"tr\").forEach(function(t){var e=(t.id||\"\").match(/(\\d+)$/),i=t.querySelectorAll(\"td\");if(e&&!(i.length<2)){var n=c[e[1]]||{},a=function(t){return(t.innerText||t.textContent||\"\").replace(/\\s+/g,\" \").trim()};d.push({nome:a(i[0]).replace(/^Settings\\s*/i,\"\"),stato:a(i[1]),statusId:n.statusId,round:n.round||u.round,scadenza:n.due||\"\"})}})}catch(t){}var f={v:1,letto:(new Date).toISOString(),id:String(r.id),dataSottomissione:String(r.dateSubmitted||\"\").slice(0,10),titolo:n(s.fullTitle)||n(s.title),sezioneId:s.sectionId,autori:(s.authors||[]).map(function(t){return{nome:n(t.givenName).trim(),cognome:n(t.familyName).trim(),affiliazione:n(t.affiliation).trim(),paese:t.country||\"\"}}),abstract:n(s.abstract).replace(/<[^>]+>/g,\" \").replace(/&nbsp;/g,\" \").replace(/\\s+/g,\" \").trim(),references:String(s.citationsRaw||\"\"),revisori:d,fase:r.stageId},g=(new TextEncoder).encode(JSON.stringify(f)),p=\"\";g.forEach(function(t){p+=String.fromCharCode(t)}),window.open(\"https://temalabunina-cmyk.github.io/temaJournal/#ojsimporta=\"+encodeURIComponent(btoa(p)),\"temaGestionale\")}catch(t){alert(\"Importazione non riuscita: \"+t.message)}}}();";
-function apriPreferitoOJS() {
+function apriPreferitoOJS(conApri) {
   var a = document.getElementById('bmLink'); if (a) a.href = 'javascript:' + encodeURIComponent(OJS_PREFERITO_CODICE);
+  var b = document.getElementById('bmApriOjs'); if (b) b.style.display = conApri ? '' : 'none';
   document.getElementById('bmModal').classList.add('open');
+}
+/* v.219: dalla scheda dell'articolo. La finestra del gestionale si chiama "temaGestionale" così il preferito torna qui */
+try { if (!window.name) window.name = 'temaGestionale'; } catch (e) {}
+function _ojsApriArticolo() { if (editingArtId) window.open('https://serena.sharepress.it/tema/workflow/access/' + encodeURIComponent(editingArtId), '_blank'); }
+function ojsAggiornaScheda() {
+  if (!editingArtId) return;
+  if (!confirm('Si apre l\'articolo #' + editingArtId + ' in OJS: lì clicca il preferito "TeMA ← OJS".\n\nQuando torni, la scheda viene ricaricata con i dati di OJS: se hai modifiche non salvate, annulla e salva prima.')) return;
+  var ok = false; try { ok = localStorage.getItem('tema_preferitoOJS') === '1'; } catch (e) {}
+  if (!ok) { apriPreferitoOJS(true); return; }
+  _ojsApriArticolo();
 }
 function copiaPreferitoOJS(btn) {
   var t = 'javascript:' + encodeURIComponent(OJS_PREFERITO_CODICE);
@@ -4014,7 +4026,7 @@ function ojsImporta(id) {
   document.getElementById('artModalTitle').textContent = 'Nuovo articolo da OJS #' + x.id + ' — controlla e salva';
 }
 function openNewArt() {
-  _ojsBox('');
+  _ojsBox(''); var _ow0 = document.getElementById('ojsAggWrap'); if (_ow0) _ow0.style.display = 'none';
   editingArtId = null;
   document.getElementById('artModalTitle').textContent = 'Nuovo articolo';
   ['fId','fTitle','fAuthors','fAffil','fNat','fAbstract'].forEach(function(id){ document.getElementById(id).value=''; }); natSet('');
@@ -4088,6 +4100,7 @@ function openNewArt() {
 }
 function openEditArt(id) {
   _ojsBox('');
+  try { var _oa = articles.find(function(x){ return x.id===id; }); var _ow = document.getElementById('ojsAggWrap'); if (_ow) _ow.style.display = (_oa && OJS_PREFERITO_UTENTI.indexOf(currentUser) >= 0 && (_oa.editor || '') === currentUser) ? 'flex' : 'none'; } catch (e) {}   /* v.219 */
   var a = articles.find(function(x){ return x.id===id; });
   if (!a) return;
   editingArtId = id;
@@ -5251,7 +5264,6 @@ function bootApp() {
     if (userLbl) userLbl.textContent = currentUser;
     switchTab('lista');
   }
-  if (OJS_PREFERITO_UTENTI.indexOf(currentUser) >= 0) { var _bp = document.getElementById('btnPreferitoOJS'); if (_bp) _bp.style.display = ''; }   /* v.218 */
   loadData();
   document.getElementById('vDate').value=new Date().toISOString().slice(0,10);
 
