@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Revisore TeMA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* v.178: stessa grafica del gestionale (colori, carattere, schede, pulsanti) */
-:root{--bg:#f8f7f4;--sur:#fff;--sur2:#f2f0ec;--brd:#e0ddd8;--brd2:#ccc9c2;--tx:#1a1917;--tx3:#6b6862;
-  --blue:#1a56db;--blue-bg:#eef3fd;--green:#2d7a3a;--green-bg:#e8f5eb;--green-tx:#1a4a21;
+:root{--bg:#f4f6f9;--sur:#fff;--sur2:#f0f3f7;--brd:#dde3eb;--brd2:#c9d2de;--tx:#16202e;--tx3:#4f5d70;
+  --blue:#1f4e8c;--blue-bg:#e8eef7;--green:#2d7a3a;--green-bg:#e8f5eb;--green-tx:#1a4a21;
   --red:#c0392b;--red-bg:#fdecea;--red-tx:#7a1f17;--amber-bg:#fef3e2;--amber-tx:#7c3a00;
-  --r:8px;--rl:12px;--sh:0 1px 3px rgba(0,0,0,.08)}
+  --r:6px;--rl:8px;--sh:none}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.5 'Roboto',sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Inter,'Roboto',sans-serif;overflow-x:clip}
 header{padding:2px 0 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 h1{font-size:16px;font-weight:700;margin:0}
 h1 span{color:inherit}
@@ -23,7 +23,7 @@ main{padding:0 0 40px}
 #drop.over{background:var(--blue-bg);border-color:var(--blue)}
 #drop strong{font-size:20px;font-weight:600}
 #drop small{color:var(--tx3);font-size:15px}
-button{font:inherit;font-size:17px;min-height:40px;padding:7px 14px;border:1px solid var(--brd2);border-radius:var(--r);background:var(--tx);color:#fff;cursor:pointer}
+button{font:inherit;font-size:15px;min-height:40px;padding:7px 14px;border:1px solid var(--blue);border-radius:var(--r);background:var(--blue);color:#fff;cursor:pointer}
 button.ghost{background:var(--sur);color:var(--tx)}
 button.ghost:hover{background:var(--sur2)}
 button:focus-visible,#drop:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -93,8 +93,8 @@ button[disabled]{opacity:.45;cursor:default}
   <p class="legend">Le correzioni marcate <b>✓</b> diventano revisioni Word (autore "Revisore TeMA") da accettare o rifiutare. Le voci marcate <b style="color:var(--red)">!</b> vanno controllate a mano. Impaginazione, stili e formattazione non sono verificabili da qui.</p>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="impagina_TeMA.js?v=193"></script>
-<script src="prompt_impaginazione_TeMA.js?v=193"></script>
+<script src="impagina_TeMA.js?v=194"></script>
+<script src="prompt_impaginazione_TeMA.js?v=194"></script>
 <script>
 {
 const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -372,7 +372,7 @@ const idArticolo=()=>(($('#impId')&&$('#impId').value)||'').replace(/\D/g,'')||(
 $('#impGo').addEventListener('click',async()=>{
   if(!origAutore){progress('Carica prima il .docx degli autori.');return}
   const btn=$('#impGo');btn.disabled=true;btn.textContent='Impaginazione…';
-  try{const r=await fetch(window.TeMAImpagina.TEMPLATE+'?v=193');if(!r.ok)throw new Error('template non trovato ('+r.status+')');
+  try{const r=await fetch(window.TeMAImpagina.TEMPLATE+'?v=194');if(!r.ok)throw new Error('template non trovato ('+r.status+')');
     const meta={id:idArticolo()};
     const out=await window.TeMAImpagina.impaginaSulFile(origAutore,meta,await r.arrayBuffer());
     impNote=out.note.map(x=>Object.assign({},x,{sec:S.imp}));

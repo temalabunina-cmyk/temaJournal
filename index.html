@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TeMA Journal — Gestione Editoriale</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#f8f7f4;--sur:#fff;--sur2:#f2f0ec;--brd:#e0ddd8;--brd2:#ccc9c2;
-  --tx:#1a1917;--tx2:#1a1917;--tx3:#1a1917;
-  --blue:#1a56db;--blue-bg:#eef3fd;--blue-tx:#1a3a6b;
+  --bg:#f4f6f9;--sur:#fff;--sur2:#f0f3f7;--brd:#dde3eb;--brd2:#c9d2de;
+  --tx:#16202e;--tx2:#2c3a4d;--tx3:#4f5d70;
+  --blue:#1f4e8c;--blue-bg:#e8eef7;--blue-tx:#1a427a;
   --green:#2d7a3a;--green-bg:#e8f5eb;--green-tx:#1a4a21;
   --amber:#b45309;--amber-bg:#fef3e2;--amber-tx:#7c3a00;
   --red:#c0392b;--red-bg:#fdecea;--red-tx:#7a1f17;
@@ -21,26 +21,26 @@
   --orange:#c05621;--orange-bg:#fef0e6;--orange-tx:#7a3210;
   --pink:#9d2b6e;--pink-bg:#fce8f4;--pink-tx:#5e1840;
   --coral:#b03a1e;--coral-bg:#fce8e3;--coral-tx:#6b2010;
-  --r:8px;--rl:12px;--sh:0 1px 3px rgba(0,0,0,.08);
+  --r:6px;--rl:8px;--sh:none;--acc:#1f4e8c;--fs:16px;
 }
-body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-size:20px;min-height:100vh;padding:0 10%;box-sizing:border-box}
+body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-size:var(--fs);min-height:100vh;margin:0;padding:0;box-sizing:border-box}
 .app{padding:1.5rem 0}
 .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;gap:12px;flex-wrap:wrap;border-bottom:1.5px solid var(--brd);padding-bottom:1rem}
 .brand-name{font-size:24px;font-weight:700}
-.brand-sub{font-size:20px;color:var(--tx)}
+.brand-sub{font-size:var(--fs);color:var(--tx)}
 .app-ver{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600;vertical-align:middle;background:#eef2f7;color:#475569;border:1px solid #d5dde8;white-space:nowrap}
 .save-dot{width:8px;height:8px;border-radius:50%;background:#2d7a3a;display:inline-block;transition:background .3s}
 .save-dot.saving{background:#b45309;animation:pulse 1s infinite}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
-.save-lbl{font-size:20px;color:var(--tx)}
+.save-lbl{font-size:var(--fs);color:var(--tx)}
 .stats-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:1.5rem}
 .stat{background:var(--sur);border:1px solid var(--brd);border-radius:var(--rl);padding:1rem;text-align:center;box-shadow:var(--sh)}
 .stat-edit{outline:none;font-size:26px;font-weight:700;width:80px;text-align:center;border:none;border-bottom:1.5px dashed var(--brd2);background:transparent;color:var(--blue);cursor:text}
 .field-locked{pointer-events:none;opacity:.55;cursor:not-allowed}
 .field-locked select{background:var(--sur2)}
-.stat-lbl{font-size:20px;color:var(--tx2);margin-bottom:4px;line-height:1.3}
+.stat-lbl{font-size:var(--fs);color:var(--tx2);margin-bottom:4px;line-height:1.3}
 .stat-val{font-size:28px;font-weight:700}
-.stat-sub{font-size:20px;color:var(--tx3);margin-top:2px}
+.stat-sub{font-size:var(--fs);color:var(--tx3);margin-top:2px}
 /* Menu delle sezioni (v.180): barra a schede arrotondate con icona e conteggio */
 .tabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:1.5rem;padding:6px;background:var(--sur);border:1px solid var(--brd);border-radius:var(--rl);box-shadow:var(--sh)}
 .tab{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;cursor:pointer;border:1px solid transparent;border-radius:var(--r);background:none;font:inherit;font-size:17px;color:var(--tx);white-space:nowrap;line-height:1.2;transition:background .15s,border-color .15s}
@@ -58,7 +58,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 .tab-select{width:100%;font:inherit;font-size:17px;font-weight:600;padding:11px 40px 11px 14px;border:1px solid var(--brd2);border-radius:var(--rl);background:var(--sur) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%231a1917' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center;color:var(--tx);box-shadow:var(--sh);-webkit-appearance:none;appearance:none}
 .sec{display:none}.sec.active{display:block}
 .card{background:var(--sur);border:1px solid var(--brd);border-radius:var(--rl);padding:1rem 1.25rem;margin-bottom:12px;box-shadow:var(--sh)}
-.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:20px;font-weight:600}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:var(--fs);font-weight:600}
 .b-gk{background:var(--orange-bg);color:var(--orange-tx)}
 .b-sub{background:var(--sur2);color:var(--tx2)}
 .b-ref{background:var(--blue-bg);color:var(--blue-tx)}
@@ -73,7 +73,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 .b-purple{background:var(--purple-bg);color:var(--purple-tx)}
 .b-pink{background:var(--pink-bg);color:var(--pink-tx)}
 .b-coral{background:var(--coral-bg);color:var(--coral-tx)}
-.btn{padding:7px 14px;border:1px solid var(--brd2);border-radius:var(--r);background:var(--sur);color:var(--tx);font-size:20px;cursor:pointer}
+.btn{padding:7px 14px;border:1px solid var(--brd2);border-radius:var(--r);background:var(--sur);color:var(--tx);font-size:var(--fs);cursor:pointer}
 .btn:hover{background:var(--sur2)}
 /* Barra delle azioni (v.138): pulsanti tutti della stessa altezza */
 .tb-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-start;width:100%;border-top:1.5px solid var(--brd);padding-top:1rem}
@@ -147,36 +147,36 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 .btn-p:hover{opacity:.85}
 .btn-d{background:var(--red-bg);color:var(--red-tx);border-color:#f5b7b1}
 .toolbar{display:flex;gap:8px;margin-bottom:1rem;align-items:center;flex-wrap:wrap}
-.toolbar select,.toolbar input{font-size:20px;padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur);color:var(--tx)}
+.toolbar select,.toolbar input{font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur);color:var(--tx)}
 .srch{flex:1;min-width:160px}
-.note-box{background:var(--sur2);border-radius:var(--r);padding:10px 12px;font-size:20px;color:var(--tx);margin-top:8px;line-height:1.6}
+.note-box{background:var(--sur2);border-radius:var(--r);padding:10px 12px;font-size:var(--fs);color:var(--tx);margin-top:8px;line-height:1.6}
 .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;align-items:center;justify-content:center}
 .modal-bg.open{display:flex}
 .modal{background:var(--sur);border-radius:var(--rl);border:1px solid var(--brd);padding:1.5rem;width:80vw;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2)}
-.modal h3{font-size:20px;font-weight:700;margin-bottom:1rem}
-.fsl{font-size:20px;font-weight:700;color:var(--tx2);text-transform:uppercase;letter-spacing:.8px;margin:1rem 0 8px;padding-top:1rem;border-top:1px solid var(--brd)}
+.modal h3{font-size:var(--fs);font-weight:700;margin-bottom:1rem}
+.fsl{font-size:var(--fs);font-weight:700;color:var(--tx2);text-transform:uppercase;letter-spacing:.8px;margin:1rem 0 8px;padding-top:1rem;border-top:1px solid var(--brd)}
 .fsl.first{margin-top:0;border-top:none;padding-top:0}
 .fr{margin-bottom:10px}
-.fr label{display:block;font-size:20px;color:var(--tx);margin-bottom:3px}
-.fr input,.fr select,.fr textarea{width:100%;padding:8px 10px;border:1px solid var(--brd);border-radius:var(--r);font-size:20px;background:var(--sur);color:var(--tx)}
+.fr label{display:block;font-size:var(--fs);color:var(--tx);margin-bottom:3px}
+.fr input,.fr select,.fr textarea{width:100%;padding:8px 10px;border:1px solid var(--brd);border-radius:var(--r);font-size:var(--fs);background:var(--sur);color:var(--tx)}
 .fr textarea{resize:vertical}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 .g4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
 .mfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--brd)}
 .stt{position:relative;display:inline-block}
-.stag{display:inline-flex;align-items:center;background:var(--purple-bg);color:var(--purple-tx);font-size:20px;font-weight:600;padding:2px 8px;border-radius:20px;cursor:help}
-.spop{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--sur);border:1px solid var(--brd);border-radius:var(--r);padding:8px 12px;font-size:20px;white-space:nowrap;z-index:200;min-width:240px;color:var(--tx);line-height:1.5;box-shadow:var(--sh)}
+.stag{display:inline-flex;align-items:center;background:var(--purple-bg);color:var(--purple-tx);font-size:var(--fs);font-weight:600;padding:2px 8px;border-radius:20px;cursor:help}
+.spop{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--sur);border:1px solid var(--brd);border-radius:var(--r);padding:8px 12px;font-size:var(--fs);white-space:nowrap;z-index:200;min-width:240px;color:var(--tx);line-height:1.5;box-shadow:var(--sh)}
 .stt:hover .spop{display:block}
-.mm{font-size:20px;padding:3px 8px;border-radius:20px;background:var(--sur2);color:var(--tx)}
-.issh{font-size:20px;font-weight:700;color:var(--tx);text-transform:uppercase;letter-spacing:.6px;margin:12px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--brd)}
+.mm{font-size:var(--fs);padding:3px 8px;border-radius:20px;background:var(--sur2);color:var(--tx)}
+.issh{font-size:var(--fs);font-weight:700;color:var(--tx);text-transform:uppercase;letter-spacing:.6px;margin:12px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--brd)}
 .arow{display:grid;grid-template-columns:32px 1fr auto;gap:8px;align-items:start;padding:7px 0;border-bottom:1px solid var(--brd)}
 .arow:last-child{border-bottom:none}
-.anum{font-size:20px;font-weight:700;color:var(--tx2);text-align:right;font-family:monospace}
+.anum{font-size:var(--fs);font-weight:700;color:var(--tx2);text-align:right;font-family:monospace}
 .vform{background:var(--sur);border:1px solid var(--brd);border-radius:var(--rl);padding:1rem 1.25rem;margin-bottom:1rem;box-shadow:var(--sh)}
 .vprev{font-size:13px;line-height:1.6;color:#111;background:#fff;padding:2rem;border:1px solid var(--brd);border-radius:var(--rl)}
-.vprev h1{font-size:20px;font-weight:700;text-align:center;border-bottom:1.5px solid #333;padding-bottom:.5rem;margin-bottom:1rem}
-.vprev h2{font-size:20px;font-weight:700;margin:1.2rem 0 .4rem;border-bottom:.5px solid #aaa;padding-bottom:.2rem}
+.vprev h1{font-size:var(--fs);font-weight:700;text-align:center;border-bottom:1.5px solid #333;padding-bottom:.5rem;margin-bottom:1rem}
+.vprev h2{font-size:var(--fs);font-weight:700;margin:1.2rem 0 .4rem;border-bottom:.5px solid #aaa;padding-bottom:.2rem}
 .vprev p{margin:.3rem 0;font-size:12.5px}
 .vprev .ae{margin:.6rem 0 .8rem 1rem;border-left:2px solid #ccc;padding-left:.8rem}
 .vprev ul,.vprev li{font-size:inherit;line-height:inherit}
@@ -187,7 +187,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 .sim-ok{background:var(--green-bg);color:var(--green-tx)}
 .sim-warn{background:var(--amber-bg);color:var(--amber-tx)}
 .sim-danger{background:var(--red-bg);color:var(--red-tx)}
-.banner{background:#eef3fd;border:1px solid #c3d4f7;border-radius:var(--r);padding:8px 14px;font-size:20px;color:#1a3a6b;margin-bottom:1.25rem;display:flex;align-items:center;gap:8px}
+.banner{background:#eef3fd;border:1px solid #c3d4f7;border-radius:var(--r);padding:8px 14px;font-size:var(--fs);color:#1a3a6b;margin-bottom:1.25rem;display:flex;align-items:center;gap:8px}
 .rev-card{background:var(--sur2);border:1px solid var(--brd);border-radius:var(--r);padding:10px 12px;margin-bottom:8px}
 @media(max-width:900px){.stats-grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:600px){.stats-grid{grid-template-columns:repeat(2,1fr)};.g3,.g4{grid-template-columns:1fr 1fr}}
@@ -226,6 +226,58 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 .badge.b-storico{background:#fff7ed;color:#9a3412;border:1px solid #fdba74;white-space:nowrap;cursor:pointer}
 .storico-autori.sa-tip{position:absolute;z-index:3000;max-width:min(640px,calc(100vw - 16px));margin:0;box-shadow:0 8px 24px rgba(0,0,0,.18);border:1px solid #fdba74;border-left:4px solid #d97706;font-size:15px}
 .storico-autori{margin-top:8px}
+/* v.194: proposta B "Istituzionale" — barra laterale, palette blu, Inter */
+.app{display:flex;min-height:100vh;padding:0;align-items:stretch}
+.side{width:248px;flex:none;background:var(--sur);border-right:1px solid var(--brd);display:flex;flex-direction:column;gap:4px;padding:18px 12px;position:sticky;top:0;height:100vh;overflow-y:auto;box-sizing:border-box}
+.side-brand{display:flex;align-items:center;gap:10px;padding:0 8px 16px}
+.side-logo{width:38px;height:38px;flex:none;border-radius:8px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+.side .brand-name{font-size:16px;font-weight:700}
+.side .brand-sub{font-size:12px;color:var(--tx3);line-height:1.4}
+.side .app-ver{margin-left:0;font-size:11px;padding:1px 6px}
+.side .tabs{flex-direction:column;align-items:stretch;gap:2px;margin:0;padding:0;background:none;border:0;box-shadow:none;flex-wrap:nowrap}
+.side .tab{justify-content:space-between;width:100%;padding:9px 10px;font-size:15px;color:var(--tx2);border-radius:6px;white-space:normal;text-align:left}
+.side .tab:hover:not(.active){background:var(--sur2)}
+.side .tab.active{background:var(--blue-bg);color:var(--acc);font-weight:600}
+.side .tab-n{background:none;border:0;color:var(--tx3);font-weight:500;min-width:0;padding:0}
+.side .tab.active .tab-n{background:none;color:var(--acc)}
+.side .tab-red:not(.active){color:var(--tx2)}
+.tab-grp{display:block;font-size:11px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:1px;padding:14px 10px 4px}
+.side .tab-sep{display:none}
+.side .tb-user{margin:auto 0 0;padding:12px 6px 0;border-top:1px solid var(--brd);flex-wrap:wrap;gap:8px;width:auto}
+.side .tb-av{width:34px;height:34px;font-size:13px;background:#dfe6f0;color:var(--tx)}
+.side .tb-uinfo{text-align:left;flex:1;min-width:0}
+.side .tb-uinfo b{font-size:14px}
+.side .tb-vedi{width:100%;max-width:none}
+.side .tb-user .tb-btn{height:34px;font-size:13px}
+.main{flex:1;min-width:0;padding:0 28px 32px;box-sizing:border-box}
+.main>.topbar{position:sticky;top:0;z-index:20;background:var(--sur);margin:0 -28px 20px;padding:14px 28px;border-bottom:1px solid var(--brd);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sec-title{margin:0;font-size:20px;font-weight:700;flex:1;min-width:200px}
+.main>.topbar .tb-actions{width:auto;border:0;padding:0;justify-content:flex-end}
+.main>.topbar .tb-bar{background:none;border:0;box-shadow:none;padding:0;gap:8px}
+.main>.topbar .tb-bar .tb-btn{border:1px solid var(--brd2);background:var(--sur);font-size:14px;height:38px;padding:0 14px}
+.main>.topbar .tb-bar .tb-main{background:var(--acc);border-color:var(--acc);color:#fff}
+.main>.topbar .tb-bar .tb-main:hover{background:#163a69}
+.main>.topbar .save-lbl{font-size:13px;color:var(--tx3)}
+.riunione-bar{background:#fff8e6;border-color:#f0d58a;color:#5c4300;font-size:15px;border-radius:8px;padding:10px 14px}
+.riunione-bar .riu-mod{border-color:#e3c36a;color:#5c4300}
+.stats-grid{gap:16px}
+.stat{text-align:left;border-radius:8px;padding:14px 16px}
+.stat-lbl{font-size:13px;color:var(--tx3)}
+.stat-val{font-size:28px}
+.stat-sub{font-size:13px}
+.card{border-radius:8px}
+.btn{font-size:15px}
+.badge{font-size:13px;padding:3px 10px}
+.btn-p{background:var(--acc);border-color:var(--acc);color:#fff}
+@media(max-width:900px){
+  .app{flex-direction:column}
+  .side{width:auto;height:auto;position:static;border-right:0;border-bottom:1px solid var(--brd);padding:12px 14px}
+  .side .tabs{display:none}
+  .side .tab-select-wrap{display:block}
+  .side .tb-user{border-top:0;padding-top:8px}
+  .main{padding:0 14px 24px}
+  .main>.topbar{margin:0 -14px 16px;padding:12px 14px;position:static}
+}
 </style>
 </head>
 <body>
@@ -245,18 +297,39 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 </div>
 
 <div class="app" id="mainApp" style="display:none">
-<div class="topbar">
-  <div class="tb-brand">
-      <div class="brand-name">TeMA Journal</div>
-      <div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.193 &middot; 16/12/2026</span></div>
+<aside class="side">
+  <div class="side-brand">
+    <span class="side-logo" aria-hidden="true">T</span>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.194 &middot; 25/12/2026</span></div></div>
   </div>
+  <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
+  <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
+</label>
+  <div class="tabs" role="tablist" aria-label="Sezioni">
+  <span class="tab-grp" aria-hidden="true">Articoli</span>
+  <button class="tab active" data-tab="gatekeeper"><span class="tab-lbl">GateKeeper evaluation</span><span class="tab-n"></span></button>
+  <button class="tab" data-tab="lista"><span class="tab-lbl">Articoli in lavorazione</span><span class="tab-n"></span></button>
+  <button class="tab" data-tab="editori"><span class="tab-lbl">Assegnazioni</span></button>
+  <button class="tab" data-tab="revisori"><span class="tab-lbl">Revisori</span></button>
+  <button class="tab" data-tab="numeri"><span class="tab-lbl">Sommario</span><span class="tab-n"></span></button>
+  <button class="tab" data-tab="pubblicati"><span class="tab-lbl">Articoli pubblicati</span><span class="tab-n"></span></button>
+  <button class="tab" data-tab="rifiutati"><span class="tab-lbl">Rifiutati</span><span class="tab-n"></span></button>
+  <button class="tab" data-tab="tutti"><span class="tab-lbl">Tutti gli articoli</span><span class="tab-n"></span></button>
+  <span class="tab-sep" aria-hidden="true"></span><span class="tab-grp" aria-hidden="true">Redazione</span>
+  <button class="tab tab-red" data-tab="verbale"><span class="tab-lbl">Verbale PDF</span></button>
+  <button class="tab tab-red" data-tab="noteeditoriali" style="display:none"><span class="tab-lbl">Note editoriali</span></button>
+  <button class="tab tab-red" data-tab="revisore" style="display:none"><span class="tab-lbl">CopyEditing</span></button>
+</div>
   <div class="tb-user" id="tbUser" style="display:none">
     <span class="tb-av" id="tbAv"></span>
     <span class="tb-uinfo"><b id="tbUserName"></b><small id="tbUserRole"></small></span>
     <select id="vediCome" class="tb-vedi" style="display:none" onchange="vediCome(this.value)" title="Vedi e lavora come un altro account"></select>
     <button class="btn tb-btn" onclick="esci()" title="Chiude la sessione su questo browser">Esci</button>
   </div>
-  <div id="vediBanner" class="vedi-banner" style="display:none"></div>
+</aside>
+<div class="main">
+<div class="topbar">
+  <h1 class="sec-title" id="secTitle">GateKeeper evaluation</h1>
   <div class="tb-actions">
     <div class="tb-status"><span class="save-dot" id="saveDot"></span><span class="save-lbl" id="saveLbl">Dati salvati</span></div>
     <div class="tb-bar">
@@ -269,27 +342,11 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
     <select id="azioniSelect" class="tb-azioni" onchange="eseguiAzione(this)" aria-label="Altre azioni"></select>
     </div>
   </div>
+  <div id="vediBanner" class="vedi-banner" style="display:none"></div>
 </div>
 <input type="file" id="importFile" accept=".json" style="display:none">
 <div id="riunioneBar" class="riunione-bar" style="display:none"></div>
 <div class="stats-grid" id="statsGrid"></div>
-<label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
-  <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
-</label>
-<div class="tabs" role="tablist">
-  <button class="tab active" data-tab="gatekeeper"><span class="tab-lbl">GateKeeper evaluation</span><span class="tab-n"></span></button>
-  <button class="tab" data-tab="lista"><span class="tab-lbl">Articoli in lavorazione</span><span class="tab-n"></span></button>
-  <button class="tab" data-tab="editori"><span class="tab-lbl">Assegnazioni</span></button>
-  <button class="tab" data-tab="revisori"><span class="tab-lbl">Revisori</span></button>
-  <button class="tab" data-tab="numeri"><span class="tab-lbl">Sommario</span><span class="tab-n"></span></button>
-  <button class="tab" data-tab="pubblicati"><span class="tab-lbl">Articoli pubblicati</span><span class="tab-n"></span></button>
-  <button class="tab" data-tab="rifiutati"><span class="tab-lbl">Rifiutati</span><span class="tab-n"></span></button>
-  <button class="tab" data-tab="tutti"><span class="tab-lbl">Tutti gli articoli</span><span class="tab-n"></span></button>
-  <span class="tab-sep" aria-hidden="true"></span>
-  <button class="tab tab-red" data-tab="verbale"><span class="tab-lbl">Verbale PDF</span></button>
-  <button class="tab tab-red" data-tab="noteeditoriali" style="display:none"><span class="tab-lbl">Note editoriali</span></button>
-  <button class="tab tab-red" data-tab="revisore" style="display:none"><span class="tab-lbl">CopyEditing</span></button>
-</div>
 <div class="sec" id="sec-gatekeeper">
   <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:10px;gap:8px">
     <span id="gkCount" class="sec-conta"></span>
@@ -297,16 +354,16 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   </div>
   <div class="toolbar"><input class="srch" type="text" id="srchGk" placeholder="Cerca..."></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-    <select id="fGkStep" onchange="renderGk()" style="font-size:20px;padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutti gli step</option><option value="1">St.1</option><option value="2">St.2</option><option value="3">St.3</option><option value="3a">St.3a</option><option value="5">St.5</option></select>
-    <select id="fGkSec" onchange="renderGk()" style="font-size:20px;padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutte le sezioni</option><option>Focus</option><option>LUME</option><option>RNs</option><option>SI</option></select>
-    <select id="fGkIntl" onchange="renderGk()" style="font-size:20px;padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutti</option><option value="si">Internazionale</option><option value="no">Italia</option></select>
+    <select id="fGkStep" onchange="renderGk()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutti gli step</option><option value="1">St.1</option><option value="2">St.2</option><option value="3">St.3</option><option value="3a">St.3a</option><option value="5">St.5</option></select>
+    <select id="fGkSec" onchange="renderGk()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutte le sezioni</option><option>Focus</option><option>LUME</option><option>RNs</option><option>SI</option></select>
+    <select id="fGkIntl" onchange="renderGk()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutti</option><option value="si">Internazionale</option><option value="no">Italia</option></select>
   </div>
   <div id="gkEl"></div>
 </div>
 <div class="sec" id="sec-lista">
   <div class="toolbar">
     <input class="srch" type="text" id="srchLista" placeholder="Cerca titolo, autore, ID...">
-    <button id="btnSortLista" onclick="toggleSortLista()" style="font-size:20px;padding:6px 12px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur);cursor:pointer" title="Ordine step">St. ↑</button>
+    <button id="btnSortLista" onclick="toggleSortLista()" style="font-size:var(--fs);padding:6px 12px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur);cursor:pointer" title="Ordine step">St. ↑</button>
     <select id="fEd"></select>
     <select id="fSt"><option value="">Tutti gli step</option></select>
     <select id="fSec"><option value="">Tutte le sezioni</option><option>Focus</option><option>LUME</option><option>SI</option><option>RNs</option></select>
@@ -320,19 +377,19 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 <div class="sec" id="sec-revisori">
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
     <input id="srchRev" class="srch" type="text" placeholder="Cerca revisore..." oninput="renderRevisori()">
-    <select id="fRevStato" onchange="renderRevisori()" style="font-size:20px;padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)">
+    <select id="fRevStato" onchange="renderRevisori()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)">
       <option value="">Tutti gli stati</option>
       <option value="accettato">Accettato</option>
       <option value="rifiutato">Rifiutato</option>
       <option value="in attesa">In attesa</option>
       <option value="completato">Completato</option>
     </select>
-    <select id="fRevMin" onchange="renderRevisori()" style="font-size:20px;padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)">
+    <select id="fRevMin" onchange="renderRevisori()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)">
       <option value="1">Tutti (≥1 invito)</option>
       <option value="2">≥2 inviti</option>
       <option value="4">≥3 inviti</option>
     </select>
-    <select id="fRevAnno" onchange="renderRevisori()" style="font-size:20px;padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)">
+    <select id="fRevAnno" onchange="renderRevisori()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)">
       <option value="">Tutti gli anni</option>
     </select>
   </div>
@@ -388,7 +445,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
       <div class="fr"><label>Numero verbale</label><input id="vNum" placeholder="es. 8/26"></div>
       <div class="fr"><label>Data riunione</label><input id="vDate" type="date"></div>
       <div class="fr"><label>Fascicolo di riferimento</label><select id="vIss"></select></div>
-      <div class="fr"><button type="button" class="btn" onclick="switchTab('noteeditoriali')" style="display:inline-flex;align-items:center;gap:6px;font-size:20px;margin-top:22px">&#128221; Scrivi le note editoriali</button></div>
+      <div class="fr"><button type="button" class="btn" onclick="switchTab('noteeditoriali')" style="display:inline-flex;align-items:center;gap:6px;font-size:var(--fs);margin-top:22px">&#128221; Scrivi le note editoriali</button></div>
     </div>
   </div>
   <div id="verbalePreview"></div>
@@ -405,10 +462,10 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 
   <div style="border:1px solid var(--brd);border-radius:var(--r);margin-bottom:8px;overflow:hidden">
     <div onclick="toggleAccordion('acc-ref')" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;cursor:pointer;background:var(--sur2);user-select:none">
-      <span style="font-size:20px;font-weight:700;font-family:sans-serif">Rifiutato dal referaggio</span>
+      <span style="font-size:var(--fs);font-weight:700;font-family:sans-serif">Rifiutato dal referaggio</span>
       <div style="display:flex;align-items:center;gap:10px">
-        <span id="rifRefCount" style="font-size:20px;color:var(--tx2);font-family:sans-serif"></span>
-        <span id="acc-ref-icon" style="font-size:20px;color:var(--tx2)">&#9658;</span>
+        <span id="rifRefCount" style="font-size:var(--fs);color:var(--tx2);font-family:sans-serif"></span>
+        <span id="acc-ref-icon" style="font-size:var(--fs);color:var(--tx2)">&#9658;</span>
       </div>
     </div>
     <div id="acc-ref" style="padding:12px;display:none">
@@ -419,10 +476,10 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 
   <div style="border:1px solid var(--brd);border-radius:var(--r);margin-bottom:8px;overflow:hidden">
     <div onclick="toggleAccordion('acc-gk')" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;cursor:pointer;background:var(--sur2);user-select:none">
-      <span style="font-size:20px;font-weight:700;font-family:sans-serif">Rifiutato dal GateKeeper</span>
+      <span style="font-size:var(--fs);font-weight:700;font-family:sans-serif">Rifiutato dal GateKeeper</span>
       <div style="display:flex;align-items:center;gap:10px">
-        <span id="rifGkCount" style="font-size:20px;color:var(--tx2);font-family:sans-serif"></span>
-        <span id="acc-gk-icon" style="font-size:20px;color:var(--tx2)">&#9658;</span>
+        <span id="rifGkCount" style="font-size:var(--fs);color:var(--tx2);font-family:sans-serif"></span>
+        <span id="acc-gk-icon" style="font-size:var(--fs);color:var(--tx2)">&#9658;</span>
       </div>
     </div>
     <div id="acc-gk" style="padding:12px;display:none">
@@ -433,10 +490,10 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 
   <div style="border:1px solid var(--brd);border-radius:var(--r);margin-bottom:8px;overflow:hidden">
     <div onclick="toggleAccordion('acc-tur')" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;cursor:pointer;background:var(--sur2);user-select:none">
-      <span style="font-size:20px;font-weight:700;font-family:sans-serif">Rifiutati dal controllo Turnitin</span>
+      <span style="font-size:var(--fs);font-weight:700;font-family:sans-serif">Rifiutati dal controllo Turnitin</span>
       <div style="display:flex;align-items:center;gap:10px">
-        <span id="rifTurCount" style="font-size:20px;color:var(--tx2);font-family:sans-serif"></span>
-        <span id="acc-tur-icon" style="font-size:20px;color:var(--tx2)">&#9658;</span>
+        <span id="rifTurCount" style="font-size:var(--fs);color:var(--tx2);font-family:sans-serif"></span>
+        <span id="acc-tur-icon" style="font-size:var(--fs);color:var(--tx2)">&#9658;</span>
       </div>
     </div>
     <div id="acc-tur" style="padding:12px;display:none">
@@ -458,6 +515,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   </div>
   <div id="tuttiEl"></div>
 </div>
+</div><!-- /main -->
 </div>
 
 <!-- ARTICLE MODAL -->
@@ -466,7 +524,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   <h3 id="artModalTitle">Nuovo articolo</h3>
   <div class="fsl first" style="display:flex;align-items:center;justify-content:space-between">Identificazione</div>
   <div class="g2">
-    <div class="fr"><label>ID Manoscritto *</label><div style="display:flex;align-items:center;gap:6px"><input id="fId" style="flex:1" disabled><button type="button" class="btn" id="btnUnlockId" style="font-size:20px;padding:2px 8px;flex-shrink:0">&#128274;</button></div></div>
+    <div class="fr"><label>ID Manoscritto *</label><div style="display:flex;align-items:center;gap:6px"><input id="fId" style="flex:1" disabled><button type="button" class="btn" id="btnUnlockId" style="font-size:var(--fs);padding:2px 8px;flex-shrink:0">&#128274;</button></div></div>
     <div class="fr"><label>Data di sottomissione</label><div style="display:flex;align-items:center;gap:6px"><input type="date" id="fDataSottomissione" style="flex:1" disabled><button type="button" class="btn" id="btnUnlockDataSott" style="font-size:11px;padding:2px 8px;flex-shrink:0">&#128274;</button></div></div>
     <div class="fr">
       <label>Step editoriale <span class="stt"><span style="font-size:10px;background:var(--purple-bg);color:var(--purple-tx);padding:1px 6px;border-radius:20px;cursor:help;font-family:sans-serif">?</span><div class="spop" id="stepHint"></div></span></label>
@@ -519,7 +577,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   <div class="g2">
     <div class="fr"><label>Lunghezza (parole)</label><input id="fLen" type="number"></div>
     <div class="fr" style="display:flex;align-items:center;padding-top:22px">
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:20px;font-weight:600;color:var(--green-tx)">
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:var(--fs);font-weight:600;color:var(--green-tx)">
         <input type="checkbox" id="fImpaginato" style="width:auto;accent-color:var(--green);width:16px;height:16px">
         Articolo impaginato
       </label>
@@ -534,21 +592,21 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
         <a id="fOneDriveBtn" href="#" target="_blank" rel="noopener" class="btn" style="display:none;white-space:nowrap">&#128279; Full paper</a>
       </div>
     </div>
-  <div class="fsl" style="display:flex;align-items:center;justify-content:space-between">Antiplagio e AI<button type="button" class="btn" id="btnUnlockAnti" style="font-size:20px;padding:2px 8px">&#128274; Sblocca</button></div>
+  <div class="fsl" style="display:flex;align-items:center;justify-content:space-between">Antiplagio e AI<button type="button" class="btn" id="btnUnlockAnti" style="font-size:var(--fs);padding:2px 8px">&#128274; Sblocca</button></div>
   <div class="field-locked" id="antiGroup">
   <div class="g2">
     <div class="fr"><label>% Similarit&agrave; (Turnitin)</label><input id="fSim" type="number" min="0" max="100" step="0.1" oninput="checkAntiplagio()"></div>
     <div class="fr"><label>% Contenuto AI (Turnitin)</label><input id="fAi" type="number" min="0" max="100" step="0.1" oninput="checkAntiplagio()"></div>
   </div>
   <div id="antiplagioAlert" style="display:none;background:#fff5f5;border:1px solid #f5b7b1;border-radius:var(--r);padding:12px 14px;margin-top:8px">
-    <div style="font-size:20px;font-weight:700;color:var(--red);margin-bottom:10px;font-family:sans-serif">&#9888; Valori superiori al 30% — gestione comunicazione autori</div>
+    <div style="font-size:var(--fs);font-weight:700;color:var(--red);margin-bottom:10px;font-family:sans-serif">&#9888; Valori superiori al 30% — gestione comunicazione autori</div>
     <div class="g2">
       <div class="fr">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:6px">
           <input type="checkbox" id="fComunicazioneInviata" style="width:auto;accent-color:var(--red)">
           <span>Comunicazione inviata agli autori</span>
         </label>
-        <label style="font-size:20px;color:var(--tx2);font-family:sans-serif">Data invio comunicazione</label>
+        <label style="font-size:var(--fs);color:var(--tx2);font-family:sans-serif">Data invio comunicazione</label>
         <input type="date" id="fDataComunicazione">
       </div>
       <div class="fr"><label>Risposta degli autori</label>
@@ -562,7 +620,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
     </div>
   </div>
   </div>
-  <div class="fsl" style="display:flex;align-items:center;justify-content:space-between">Processo editoriale<button type="button" class="btn" id="btnUnlockProc" style="font-size:20px;padding:2px 8px">&#128274; Sblocca</button></div>
+  <div class="fsl" style="display:flex;align-items:center;justify-content:space-between">Processo editoriale<button type="button" class="btn" id="btnUnlockProc" style="font-size:var(--fs);padding:2px 8px">&#128274; Sblocca</button></div>
   <input type="hidden" id="fStatus" value="Sottomesso">
   <input type="hidden" id="fDead" value="">
   <div class="g3 field-locked" id="procGroup">
@@ -593,7 +651,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
     </div>
   </div>
   <div class="fsl">Metriche citazionali</div>
-  <div style="margin-bottom:10px"><a href="https://temalabunina-cmyk.github.io/temaJournal/reference_analyzer_TeMA.html" target="_blank" rel="noopener" class="btn" style="font-size:20px;display:inline-flex;align-items:center;gap:6px">&#128200; Analisi references e indicatori citazionali</a></div>
+  <div style="margin-bottom:10px"><a href="https://temalabunina-cmyk.github.io/temaJournal/reference_analyzer_TeMA.html" target="_blank" rel="noopener" class="btn" style="font-size:var(--fs);display:inline-flex;align-items:center;gap:6px">&#128200; Analisi references e indicatori citazionali</a></div>
   <div class="g3">
     <div class="fr"><label>References totali</label><input id="fRefs" type="number" min="0"></div>
     <div class="fr"><label>Citazioni TeMA</label><input id="fCTeMA" type="number" min="0"></div>
@@ -605,7 +663,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   </div>
   <div class="fsl">Processo di revisione</div>
   <div id="revList"></div>
-  <button class="btn" id="btnAddRev" style="margin-bottom:10px;font-size:20px">+ Aggiungi revisore</button>
+  <button class="btn" id="btnAddRev" style="margin-bottom:10px;font-size:var(--fs)">+ Aggiungi revisore</button>
   <div class="g2" style="margin-top:6px;margin-bottom:12px;align-items:end">
     <div class="fr" style="margin-bottom:0"><label>Decisione dell'editor</label><select id="fDecisioneEditor" onchange="checkDecisioneEditor()"><option value="">&#8212;</option><option value="Revisions required">Revisions required</option><option value="Resubmit for Review">Resubmit for Review</option><option value="Resubmit Elsewhere">Resubmit Elsewhere</option><option value="Decline submission">Decline submission</option></select></div>
     <div class="fr" id="fDataRevisioneWrap" style="margin-bottom:0;display:none"><label>Data consegna versione revisionata</label><input type="date" id="fDataRevisione"></div>
@@ -614,7 +672,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   <div id="rev2Section" style="display:none;border-top:1.5px dashed var(--brd);padding-top:1rem;margin-top:.5rem">
     <div class="fsl" style="margin-top:0;border-top:none;padding-top:0">Processo di revisione 2</div>
     <div id="revList2"></div>
-    <button class="btn" id="btnAddRev2" style="margin-bottom:10px;font-size:20px">+ Aggiungi revisore (2° round)</button>
+    <button class="btn" id="btnAddRev2" style="margin-bottom:10px;font-size:var(--fs)">+ Aggiungi revisore (2° round)</button>
     <div class="g2" style="margin-top:6px;align-items:end">
       <div class="fr" style="margin-bottom:0"><label>Decisione dell'editor (2° round)</label><select id="fDecisioneEditor2" onchange="checkDecisioneEditor2()"><option value="">&#8212;</option><option value="Revisions required">Revisions required</option><option value="Resubmit for Review">Resubmit for Review</option><option value="Resubmit Elsewhere">Resubmit Elsewhere</option><option value="Decline submission">Decline submission</option></select></div>
       <div class="fr" id="fDataRevisione2Wrap" style="margin-bottom:0;display:none"><label>Data consegna versione revisionata (2°)</label><input type="date" id="fDataRevisione2"></div>
@@ -636,7 +694,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
       <div id="fNotesLog" style="max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:4px"></div>
     </div>
   </div>
-  <div class="fsl" style="display:flex;align-items:center;justify-content:space-between">Pubblicazione<button type="button" class="btn" id="btnUnlockPub" style="font-size:20px;padding:2px 8px">&#128274; Sblocca</button></div>
+  <div class="fsl" style="display:flex;align-items:center;justify-content:space-between">Pubblicazione<button type="button" class="btn" id="btnUnlockPub" style="font-size:var(--fs);padding:2px 8px">&#128274; Sblocca</button></div>
   <div class="field-locked" id="pubGroup">
   <div class="g3">
     <div class="fr"><label>Fascicolo</label><select id="fIssArt"></select></div>
@@ -684,7 +742,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 
 <div class="modal-bg" id="riuModal">
 <div class="modal" style="max-width:440px">
-  <h3 style="margin:0 0 .5rem;font-size:20px">&#128197; Prossima riunione di TeMA</h3>
+  <h3 style="margin:0 0 .5rem;font-size:var(--fs)">&#128197; Prossima riunione di TeMA</h3>
   <p id="riuIntro" style="font-size:15px;color:var(--tx2);margin:0 0 12px">L'ultima riunione si è conclusa: indica data e ora della prossima. Tutti gli utenti la vedranno nella scritta in alto.</p>
   <div class="g2">
     <div class="fr"><label>Data</label><input type="date" id="riuData"></div>
@@ -701,7 +759,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 
 <div class="modal-bg" id="vmModal">
 <div class="modal" style="max-width:560px">
-  <h3 style="margin:0 0 .4rem;font-size:20px">&#9993; Invia il verbale per email</h3>
+  <h3 style="margin:0 0 .4rem;font-size:var(--fs)">&#9993; Invia il verbale per email</h3>
   <p style="font-size:15px;color:var(--tx2);margin:0 0 10px">Il verbale viene allegato in PDF, così com'è nell'anteprima. I destinatari ricevono l'email in copia nascosta; le risposte arrivano a chi invia.</p>
   <div id="vmTitolo" style="font-weight:700;margin-bottom:8px"></div>
   <div style="display:flex;gap:10px;align-items:center;margin-bottom:6px;font-size:15px">
@@ -721,7 +779,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
 
 <div class="modal-bg" id="csModal">
 <div class="modal" style="max-width:520px">
-  <h3 style="margin:0 0 .4rem;font-size:20px">&#9998; CiteScore</h3>
+  <h3 style="margin:0 0 .4rem;font-size:var(--fs)">&#9998; CiteScore</h3>
   <p style="font-size:15px;color:var(--tx2);margin:0 0 10px">Titoli e valori dei due riquadri CiteScore. Le modifiche le vedono subito tutti gli utenti.</p>
   <div class="fsl first">Primo riquadro</div>
   <div class="g2">
@@ -758,7 +816,7 @@ body{font-family:'Roboto',sans-serif;background:var(--bg);color:var(--tx);font-s
   <div class="fr"><label>Note</label><textarea id="iNotes" rows="2"></textarea></div>
   <div class="fr" style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--brd);margin-top:4px">
     <input type="checkbox" id="iPub" style="width:auto;accent-color:var(--green)">
-    <label for="iPub" style="font-size:20px;font-weight:600;color:var(--green-tx);cursor:pointer;margin:0;font-family:sans-serif">Fascicolo pubblicato &mdash; sposta tutti gli articoli in Pubblicati</label>
+    <label for="iPub" style="font-size:var(--fs);font-weight:600;color:var(--green-tx);cursor:pointer;margin:0;font-family:sans-serif">Fascicolo pubblicato &mdash; sposta tutti gli articoli in Pubblicati</label>
   </div>
   <div class="mfoot">
     <button class="btn btn-d" id="btnDelIss" style="margin-right:auto;display:none">Elimina fascicolo</button>
@@ -1674,7 +1732,7 @@ function artCard(a, showEdit, showAllNotes) {
     metaHtml += '</div>';
   }
 
-  var editBtn = showEdit ? '<button class="btn" style="flex-shrink:0;font-size:20px" onclick="openEditArt(this.dataset.id)" data-id="'+esc(a.id)+'">' + 'Modifica</button>' : '';
+  var editBtn = showEdit ? '<button class="btn" style="flex-shrink:0;font-size:var(--fs)" onclick="openEditArt(this.dataset.id)" data-id="'+esc(a.id)+'">' + 'Modifica</button>' : '';
 
   // Step badge color based on status
   var stepBadgeCls = a.status ? (SC[a.status] || 'b-gray') : 'b-gray';
@@ -1691,15 +1749,15 @@ function artCard(a, showEdit, showAllNotes) {
         (_lmTxt ? '<div style="font-size:11px;color:#111;margin-bottom:3px">Ultima modifica: '+_lmTxt+'</div>' : '') +
         // Line 1: ID + Step per esteso (sigla + testo) + Editor + GateKeeper
         '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">' +
-          '<span style="font-size:20px;font-weight:700;color:var(--tx3);font-family:monospace">#'+esc(a.id)+'</span>' +
-          (a.step ? '<span style="font-size:20px;color:var(--purple-tx);font-weight:600">'+stepFull(a.step)+'</span>' : '') +
+          '<span style="font-size:var(--fs);font-weight:700;color:var(--tx3);font-family:monospace">#'+esc(a.id)+'</span>' +
+          (a.step ? '<span style="font-size:var(--fs);color:var(--purple-tx);font-weight:600">'+stepFull(a.step)+'</span>' : '') +
           (a.editor ? '<span class="badge b-blue">'+esc(a.editor)+'</span>' : '') +
           (a.gatekeeper && (!a.editor || a.editor === '') ? '<span class="badge b-pink">'+esc(a.gatekeeper)+'</span>' : '') +
         '</div>' +
         // Title + authors
-        '<div style="font-size:20px;font-weight:600;line-height:1.4">'+esc(a.title)+'</div>' +
-        '<div style="font-size:20px;color:var(--tx2);margin-top:2px">'+esc(a.authors)+(a.affiliation?' &middot; '+esc(a.affiliation):'')+'</div>' +
-        (a.nationality ? '<div style="font-size:20px;color:var(--tx3)">Nazione: '+esc(a.nationality)+'</div>' : '') +
+        '<div style="font-size:var(--fs);font-weight:600;line-height:1.4">'+esc(a.title)+'</div>' +
+        '<div style="font-size:var(--fs);color:var(--tx2);margin-top:2px">'+esc(a.authors)+(a.affiliation?' &middot; '+esc(a.affiliation):'')+'</div>' +
+        (a.nationality ? '<div style="font-size:var(--fs);color:var(--tx3)">Nazione: '+esc(a.nationality)+'</div>' : '') +
         // Line 2: Fascicolo + Sezione + Internazionale
         '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px">' +
           (isslbl ? '<span class="badge b-amber">'+esc(isslbl.label)+(a.articleNum?' &middot; n.'+a.articleNum:'')+'</span>' : '') +
@@ -1734,7 +1792,7 @@ function artCard(a, showEdit, showAllNotes) {
       if (_ef.esito === 'Accettato') info.push('<strong style="color:var(--green-tx)">✓ Accettato'+(_ef.data?' il:':'')+'</strong> '+(_ef.data?new Date(_ef.data).toLocaleDateString('it-IT'):''));
       if (_ef.esito === 'Rifiutato') info.push('<strong style="color:var(--red-tx)">✗ Rifiutato'+(_ef.data?' il:':'')+'</strong> '+(_ef.data?new Date(_ef.data).toLocaleDateString('it-IT'):''));
       if (!info.length) return '';
-      return '<div style="font-size:20px;margin-top:6px;padding:5px 10px;background:var(--sur2);border-radius:var(--r);display:flex;flex-wrap:wrap;gap:10px">'+info.join(' &middot; ')+'</div>';
+      return '<div style="font-size:var(--fs);margin-top:6px;padding:5px 10px;background:var(--sur2);border-radius:var(--r);display:flex;flex-wrap:wrap;gap:10px">'+info.join(' &middot; ')+'</div>';
     })() +
     antiplagiCountdown(a) +
 
@@ -1871,7 +1929,7 @@ function gkCard(a) {
         else countdown = ' &middot; Scaduto';
       }
       if (a.rispostaAutori && a.rispostaAutori !== '') countdown = ' &middot; Risposta: ' + esc(a.rispostaAutori);
-      return '<div style="margin-top:5px;font-size:20px;color:var(--red)">' + txt + countdown + '</div>';
+      return '<div style="margin-top:5px;font-size:var(--fs);color:var(--red)">' + txt + countdown + '</div>';
     })();
   // Remove any existing metaHtml row (sim/AI badges already generated by artCard)
   // and replace with our unified row
@@ -2556,11 +2614,11 @@ function renderTeam() {
     a.status !== 'Rifiutato' && a.status !== 'Pubblicato' &&
     (a.step === '1' || a.step === '2'); });
   h += '<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:'+(gk.length?'10px':'0')+'">' +
-    '<div style="font-size:20px;font-weight:700">Lilli Gargiulo</div>' +
-    '<span style="font-size:20px;font-weight:600;color:var(--orange)">'+gk.length+' articoli in valutazione</span>' +
+    '<div style="font-size:var(--fs);font-weight:700">Lilli Gargiulo</div>' +
+    '<span style="font-size:var(--fs);font-weight:600;color:var(--orange)">'+gk.length+' articoli in valutazione</span>' +
     '</div>' +
     (gk.length ? '<div>'+gk.map(function(a){
-      return '<div style="font-size:20px;padding:4px 0;border-bottom:1px solid var(--brd);display:flex;gap:8px;align-items:center">' +
+      return '<div style="font-size:var(--fs);padding:4px 0;border-bottom:1px solid var(--brd);display:flex;gap:8px;align-items:center">' +
         '<span style="font-family:monospace;color:var(--tx3);font-size:16px;flex-shrink:0">#'+esc(a.id)+'</span>' +
         '<span style="flex:1;line-height:1.4">'+esc(a.title.length>70?a.title.slice(0,70)+'...':a.title)+'</span>' +
         '<span class="badge b-gk" style="white-space:nowrap">'+sl(a.step||'1')+'</span>' +
@@ -2574,9 +2632,9 @@ function renderTeam() {
   if (daAssegnare.length) {
     h += '<div style="font-size:16px;font-weight:700;margin:1.5rem 0 1rem;color:var(--green)">Da assegnare</div>';
     h += '<div class="card" style="border-color:#2f855a">';
-    h += '<div style="font-size:20px;font-weight:600;color:var(--green);margin-bottom:8px">'+daAssegnare.length+' articol'+(daAssegnare.length===1?'o':'i')+' in attesa di assegnazione</div>';
+    h += '<div style="font-size:var(--fs);font-weight:600;color:var(--green);margin-bottom:8px">'+daAssegnare.length+' articol'+(daAssegnare.length===1?'o':'i')+' in attesa di assegnazione</div>';
     h += '<div>'+daAssegnare.map(function(a){
-      return '<div style="font-size:20px;padding:5px 0;border-bottom:1px solid var(--brd);display:flex;gap:8px;align-items:center">'
+      return '<div style="font-size:var(--fs);padding:5px 0;border-bottom:1px solid var(--brd);display:flex;gap:8px;align-items:center">'
         + '<span style="font-family:monospace;color:var(--tx3);font-size:16px;flex-shrink:0">#'+esc(a.id)+'</span>'
         + '<span style="flex:1;line-height:1.4">'+esc(a.title.length>65?a.title.slice(0,65)+'...':a.title)+'</span>'
         + ''
@@ -2591,11 +2649,11 @@ function renderTeam() {
       return sb - sa;
     });
     h += '<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:'+(mine.length?'10px':'0')+'">' +
-      '<div style="font-size:20px;font-weight:700">'+esc(ed)+'</div>' +
-      '<span style="font-size:20px;font-weight:600;color:var(--blue)">'+mine.length+' in lavorazione</span>' +
+      '<div style="font-size:var(--fs);font-weight:700">'+esc(ed)+'</div>' +
+      '<span style="font-size:var(--fs);font-weight:600;color:var(--blue)">'+mine.length+' in lavorazione</span>' +
       '</div>' +
       (mine.length ? '<div>'+mine.map(function(a){
-        return '<div style="font-size:20px;padding:4px 0;border-bottom:1px solid var(--brd);display:flex;gap:8px">' +
+        return '<div style="font-size:var(--fs);padding:4px 0;border-bottom:1px solid var(--brd);display:flex;gap:8px">' +
           '<span style="font-family:monospace;color:var(--tx3);font-size:16px">#'+esc(a.id)+'</span>' +
           '<span style="flex:1">'+esc(a.title.length>65?a.title.slice(0,65)+'...':a.title)+'</span>' +
           '<span style="font-size:18px;color:var(--purple-tx);font-weight:600;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px;display:inline-block">'+stAbbr(a.step||'')+'</span>' +
@@ -2611,9 +2669,9 @@ function renderTeam() {
   });
   if (daCopy.length) {
     h += '<div class="card" style="border-color:var(--purple-tx);margin-bottom:12px">';
-    h += '<div style="font-size:20px;font-weight:600;color:var(--purple-tx);margin-bottom:8px">'+daCopy.length+' articol'+(daCopy.length===1?'o':'i')+' in attesa di assegnazione</div>';
+    h += '<div style="font-size:var(--fs);font-weight:600;color:var(--purple-tx);margin-bottom:8px">'+daCopy.length+' articol'+(daCopy.length===1?'o':'i')+' in attesa di assegnazione</div>';
     h += '<div>'+daCopy.map(function(a){
-      return '<div style="font-size:20px;padding:5px 0;border-bottom:1px solid var(--brd);display:flex;gap:8px;align-items:center">'
+      return '<div style="font-size:var(--fs);padding:5px 0;border-bottom:1px solid var(--brd);display:flex;gap:8px;align-items:center">'
         + '<span style="font-family:monospace;color:var(--tx3);font-size:16px;flex-shrink:0">#'+esc(a.id)+'</span>'
         + '<span style="flex:1;line-height:1.4">'+esc(a.title.length>65?a.title.slice(0,65)+'...':a.title)+'</span>'
         + (a.editor?'<span style="font-size:18px;color:var(--blue-tx);white-space:nowrap">'+esc(a.editor)+'</span>':'')
@@ -2626,15 +2684,15 @@ function renderTeam() {
     var mine = articles.filter(function(a){ return a.copyeditor===ce && a.status !== 'Rifiutato' && a.status !== 'Pubblicato'; });
     var artList = mine.map(function(a){
       var _rowBg = a.vistoRedazione ? 'background:#d1fae5;border-radius:4px;padding:4px 6px;' : 'padding:4px 0;';
-      return '<div style="font-size:20px;'+_rowBg+'border-bottom:1px solid var(--brd);display:flex;gap:8px;align-items:center">'
+      return '<div style="font-size:var(--fs);'+_rowBg+'border-bottom:1px solid var(--brd);display:flex;gap:8px;align-items:center">'
         + '<span style="font-family:monospace;color:var(--tx3);font-size:16px;flex-shrink:0">#'+esc(a.id)+'</span>'
         + '<span style="flex:1;line-height:1.4">'+esc(a.title.length>55?a.title.slice(0,55)+'...':a.title)+'</span>'
         + (a.editor?'<span style="font-size:18px;color:var(--blue-tx);white-space:nowrap;flex-shrink:0">'+esc(a.editor)+'</span>':'')
         + '</div>';
     }).join('');
     h += '<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:'+(mine.length?'10px':'0')+'">'
-      + '<div style="font-size:20px;font-weight:700">'+esc(ce)+'</div>'
-      + '<span style="font-size:20px;font-weight:600;color:var(--purple-tx)">'+mine.length+' assegnati</span>'
+      + '<div style="font-size:var(--fs);font-weight:700">'+esc(ce)+'</div>'
+      + '<span style="font-size:var(--fs);font-weight:600;color:var(--purple-tx)">'+mine.length+' assegnati</span>'
       + '</div>'
       + (mine.length ? '<div>'+artList+'</div>' : '')
       + '</div>';
@@ -2653,13 +2711,13 @@ function renderNumeri() {
         '<div>' +
           '<div style="display:flex;align-items:baseline;gap:6px;margin-bottom:2px">' +
             '<span style="font-size:16px;font-weight:700;color:var(--tx3);font-family:monospace;flex-shrink:0">#'+esc(a.id)+'</span>' +
-            '<span style="font-size:20px;font-weight:600;line-height:1.4">'+esc(a.title.length>80?a.title.slice(0,80)+'...':a.title)+'</span>' +
+            '<span style="font-size:var(--fs);font-weight:600;line-height:1.4">'+esc(a.title.length>80?a.title.slice(0,80)+'...':a.title)+'</span>' +
           '</div>' +
-          '<div style="font-size:20px;color:var(--tx2);margin-top:2px">'+esc(a.authors)+(a.affiliation?' &middot; '+esc(a.affiliation):'')+'</div>' +
-          (a.editor ? '<div style="font-size:20px;color:var(--blue-tx);font-weight:600;margin-top:2px">'+esc(a.editor)+'</div>' : '') +
+          '<div style="font-size:var(--fs);color:var(--tx2);margin-top:2px">'+esc(a.authors)+(a.affiliation?' &middot; '+esc(a.affiliation):'')+'</div>' +
+          (a.editor ? '<div style="font-size:var(--fs);color:var(--blue-tx);font-weight:600;margin-top:2px">'+esc(a.editor)+'</div>' : '') +
         '</div>' +
         '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;padding-top:2px">' +
-          (a.step ? '<span style="font-size:20px;color:var(--purple-tx);font-weight:600;white-space:nowrap;text-align:right">'+stepFull(a.step)+'</span>' : '') +
+          (a.step ? '<span style="font-size:var(--fs);color:var(--purple-tx);font-weight:600;white-space:nowrap;text-align:right">'+stepFull(a.step)+'</span>' : '') +
           bandiereHtml(a) +
         '</div>' +
       '</div>';
@@ -2672,11 +2730,11 @@ function renderNumeri() {
     var dl = iss.deadline ? new Date(iss.deadline).toLocaleDateString('it-IT',{day:'2-digit',month:'short',year:'numeric'}) : 'TBD';
     return '<div class="card">' +
       '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px">' +
-        '<div><div style="font-size:20px;font-weight:700">'+esc(iss.label)+(iss.pubblicato?'&nbsp;<span class="badge b-ok">Pubblicato</span>':'')+'</div>' +
-        (iss.theme?'<div style="font-size:20px;color:var(--tx2);margin-top:2px">'+esc(iss.theme)+'</div>':'')+'</div>' +
+        '<div><div style="font-size:var(--fs);font-weight:700">'+esc(iss.label)+(iss.pubblicato?'&nbsp;<span class="badge b-ok">Pubblicato</span>':'')+'</div>' +
+        (iss.theme?'<div style="font-size:var(--fs);color:var(--tx2);margin-top:2px">'+esc(iss.theme)+'</div>':'')+'</div>' +
         '<div style="display:flex;gap:6px;align-items:center;flex-shrink:0">' +
           '<span class="badge '+(iss.type==='si'?'b-coral':'b-amber')+'" style="white-space:nowrap">'+(iss.type==='si'?'SI &middot; ':'')+esc(dl)+'</span>' +
-          '<button class="btn" style="font-size:20px" onclick="openEditIss(this.dataset.key)" data-key="'+esc(iss.key)+'">' + 'Modifica</button>' +
+          '<button class="btn" style="font-size:var(--fs)" onclick="openEditIss(this.dataset.key)" data-key="'+esc(iss.key)+'">' + 'Modifica</button>' +
         '</div>' +
       '</div>' +
       (iss.note?'<div class="note-box">'+esc(iss.note)+'</div>':'') +
@@ -2684,23 +2742,23 @@ function renderNumeri() {
       (lume.length ?'<div class="issh">LUME</div>' +lume.map(artRow).join('') :'') +
       (rns.length  ?'<div class="issh">RNs</div>'  +rns.map(artRow).join('')  :'') +
       (other.length?'<div class="issh">Altro</div>'+other.map(artRow).join(''):'') +
-      (!ia.length?'<div style="font-size:20px;color:var(--tx2);padding:8px 0">Nessun articolo assegnato.</div>':'') +
+      (!ia.length?'<div style="font-size:var(--fs);color:var(--tx2);padding:8px 0">Nessun articolo assegnato.</div>':'') +
     '</div>';
 
   }
 
   var activeHtml = activeIssues.length
     ? activeIssues.map(issCard).join('')
-    : '<div style="font-size:20px;color:var(--tx2);padding:1rem">Nessun fascicolo attivo.</div>';
+    : '<div style="font-size:var(--fs);color:var(--tx2);padding:1rem">Nessun fascicolo attivo.</div>';
 
   var pubHtml = '';
   if (pubIssues.length) {
     pubHtml = '<div style="border:1px solid var(--brd);border-radius:var(--r);margin-top:1.5rem;overflow:hidden">' +
       '<div onclick="toggleAccordion(\'acc-pub-issues\')" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;cursor:pointer;background:var(--sur2);user-select:none">' +
-        '<span style="font-size:20px;font-weight:700">Fascicoli pubblicati</span>' +
+        '<span style="font-size:var(--fs);font-weight:700">Fascicoli pubblicati</span>' +
         '<div style="display:flex;align-items:center;gap:10px">' +
-          '<span style="font-size:20px;color:var(--tx2)">'+pubIssues.length+' fascicol'+(pubIssues.length===1?'o':'i')+'</span>' +
-          '<span id="acc-pub-issues-icon" style="font-size:20px;color:var(--tx2)">&#9658;</span>' +
+          '<span style="font-size:var(--fs);color:var(--tx2)">'+pubIssues.length+' fascicol'+(pubIssues.length===1?'o':'i')+'</span>' +
+          '<span id="acc-pub-issues-icon" style="font-size:var(--fs);color:var(--tx2)">&#9658;</span>' +
         '</div>' +
       '</div>' +
       '<div id="acc-pub-issues" style="padding:12px;display:none">' +
@@ -3184,7 +3242,7 @@ function renderRevList2() {
   var c = document.getElementById('revList2');
   if (!c) return;
   if (!currentRevisori2.length) {
-    c.innerHTML = '<div style="font-size:20px;color:var(--tx3);padding:4px 0">Nessun revisore inserito.</div>';
+    c.innerHTML = '<div style="font-size:var(--fs);color:var(--tx3);padding:4px 0">Nessun revisore inserito.</div>';
     return;
   }
   var revKnown2 = buildRevMap();
@@ -3195,8 +3253,8 @@ function renderRevList2() {
   currentRevisori2.forEach(function(r, i) {
     h += '<div class="rev-card">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">' +
-        '<span style="font-size:20px;font-weight:700">Revisore '+(i+1)+'</span>' +
-        '<button class="btn" style="font-size:20px;padding:2px 8px;color:var(--red)" onclick="removeRev2('+i+')">Rimuovi</button>' +
+        '<span style="font-size:var(--fs);font-weight:700">Revisore '+(i+1)+'</span>' +
+        '<button class="btn" style="font-size:var(--fs);padding:2px 8px;color:var(--red)" onclick="removeRev2('+i+')">Rimuovi</button>' +
       '</div>' +
       '<div class="g2" style="gap:8px">' +
         '<div class="fr" style="margin-bottom:6px"><label>Nome e Cognome</label>' +
@@ -3274,7 +3332,7 @@ function autoFillRevAff(i, nome, round) {
 function renderRevList() {
   var c = document.getElementById('revList');
   if (!currentRevisori.length) {
-    c.innerHTML = '<div style="font-size:20px;color:var(--tx3);padding:4px 0">Nessun revisore inserito.</div>';
+    c.innerHTML = '<div style="font-size:var(--fs);color:var(--tx3);padding:4px 0">Nessun revisore inserito.</div>';
     return;
   }
   var revKnown = buildRevMap();
@@ -3287,8 +3345,8 @@ function renderRevList() {
   currentRevisori.forEach(function(r, i) {
     h += '<div class="rev-card">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">' +
-        '<span style="font-size:20px;font-weight:700">Revisore '+(i+1)+'</span>' +
-        '<button class="btn" style="font-size:20px;padding:2px 8px;color:var(--red)" onclick="removeRev('+i+')">Rimuovi</button>' +
+        '<span style="font-size:var(--fs);font-weight:700">Revisore '+(i+1)+'</span>' +
+        '<button class="btn" style="font-size:var(--fs);padding:2px 8px;color:var(--red)" onclick="removeRev('+i+')">Rimuovi</button>' +
       '</div>' +
       '<div class="g2" style="gap:8px">' +
         '<div class="fr" style="margin-bottom:6px"><label>Nome e Cognome</label>' +
@@ -4367,6 +4425,7 @@ function switchTab(name) {
   updateTabCounts();
   document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('active',t.dataset.tab===name); });
   syncTabSelect();
+  try { var _ta = document.querySelector('.tab.active .tab-lbl'); var _st = document.getElementById('secTitle'); if (_ta && _st) _st.textContent = _ta.textContent; } catch (e) {}
   try { var _at = document.querySelector('.tab.active'); var _tb = _at && _at.parentNode; if (_tb && _tb.scrollWidth > _tb.clientWidth) _tb.scrollLeft = Math.max(0, _at.offsetLeft - _tb.offsetLeft - 16); } catch (e) {}
   document.querySelectorAll('.sec').forEach(function(s){ s.classList.toggle('active',s.id==='sec-'+name); });
   if (name==='tutti')         renderTutti();
@@ -4376,7 +4435,7 @@ function switchTab(name) {
   if (name==='numeri')        renderNumeri();
   if (name==='verbale')       { rebuildIssFilters(); loadDriveText(); renderVerbale(); }
     if (name==='noteeditoriali') neCarica();
-  if (name==='revisore') { var _rf = document.getElementById('revisoreFrame'); if (_rf && !_rf.getAttribute('src') && currentUser === 'RedazioneTeMA') _rf.setAttribute('src', 'revisore_TeMA.html?v=193'); }
+  if (name==='revisore') { var _rf = document.getElementById('revisoreFrame'); if (_rf && !_rf.getAttribute('src') && currentUser === 'RedazioneTeMA') _rf.setAttribute('src', 'revisore_TeMA.html?v=194'); }
   if (name==='pubblicati')    { rebuildIssFilters(); renderPub(); }
   if (name==='revisori')      renderRevisori();
     if (name==='rifiutati') { renderRifRef(); renderRifGk(); renderRifTur(); }
@@ -4436,7 +4495,7 @@ function controlloDati() {
   var p = document.createElement('div'); p.id = 'cdPanel';
   p.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center';
   p.innerHTML = '<div style="background:var(--bg);border-radius:12px;padding:20px 22px;width:min(820px,94vw);max-height:86vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)">' +
-    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div style="font-size:20px;font-weight:700">Controllo dati obbligatori</div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><div style="font-size:var(--fs);font-weight:700">Controllo dati obbligatori</div>' +
     '<button class="btn" onclick="document.getElementById(\'cdPanel\').remove()">Chiudi</button></div>' +
     (righe.length ? html : '<div style="font-size:15px">Nessun dato obbligatorio mancante.</div>') + '</div>';
   p.addEventListener('click', function(e){ if (e.target === p) p.remove(); });
@@ -4727,7 +4786,7 @@ function _entra(s, ricorda) {
   }
   _impostaVediCome(s);
   document.getElementById('loginScreen').style.display = 'none';
-  document.getElementById('mainApp').style.display = 'block';
+  document.getElementById('mainApp').style.display = 'flex';
   bootApp();
 }
 // (v.155) login con username e password eliminato: si entra solo con "Accedi con Google"
