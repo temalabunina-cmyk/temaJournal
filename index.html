@@ -322,7 +322,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.223 &middot; 26/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.224 &middot; 26/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -3899,7 +3899,7 @@ function copiaPreferitoOJS(btn) {
 function _ojsCatturaHash() {
   var m = location.hash.match(/^#ojsimporta=(.+)$/); if (!m) return false;
   try { sessionStorage.setItem('tema_ojsImporta', decodeURIComponent(m[1])); } catch (e) {}
-  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+  try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])ojs=\d+&?/, '$1').replace(/[?&]$/, '')); } catch (e) { location.hash = ''; }
   return true;
 }
 _ojsCatturaHash();
