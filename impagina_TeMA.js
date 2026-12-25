@@ -1109,7 +1109,7 @@
       if (eNome) {
         // v.207/209: nome e cognome nell'Author's profile: Tahoma 8 grassetto, interlinea 1,15, solo 8 pt dopo
         if (Rv.cambiaPPr(x.e, pPr => { ['pStyle', 'numPr', 'outlineLvl', 'pageBreakBefore', 'ind', 'tabs', 'spacing', 'jc'].forEach(n => kids(pPr, n, W).forEach(c => pPr.removeChild(c))); pPr.appendChild(el('spacing', { before: '0', after: '160', line: '276', lineRule: 'auto' })); })) conta.stili++;
-        Rv.runsVisibili(x.e).forEach(r => { if (Rv.cambiaRPr(r, rPr => { ['rFonts', 'sz', 'szCs', 'b', 'bCs', 'color', 'shd', 'highlight', 'caps', 'smallCaps', 'rStyle'].forEach(n => kids(rPr, n, W).forEach(c => rPr.removeChild(c))); rPr.appendChild(TAHOMA()); rPr.appendChild(el('b')); rPr.appendChild(el('sz', { val: '16' })); rPr.appendChild(el('szCs', { val: '16' }));   // v.209: 8 pt })) conta.fmt++; });
+        Rv.runsVisibili(x.e).forEach(r => { if (Rv.cambiaRPr(r, rPr => { ['rFonts', 'sz', 'szCs', 'b', 'bCs', 'color', 'shd', 'highlight', 'caps', 'smallCaps', 'rStyle'].forEach(n => kids(rPr, n, W).forEach(c => rPr.removeChild(c))); rPr.appendChild(TAHOMA()); rPr.appendChild(el('b')); rPr.appendChild(el('sz', { val: '16' })); rPr.appendChild(el('szCs', { val: '16' })); /* v.209: 8 pt */ })) conta.fmt++; });
         return;
       }
       if (dove === 'refs' || dove === 'img' || dove === 'prof') {
