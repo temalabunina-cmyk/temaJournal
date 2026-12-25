@@ -322,7 +322,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.222 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.223 &middot; 26/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -3986,9 +3986,12 @@ function ojsApplica(x, a) {
       }
       visti.push(loc);
       var c = [];
-      if ((loc.accettazione || 'in attesa') !== st) { c.push('stato ' + (loc.accettazione || 'in attesa') + ' → ' + st); loc.accettazione = st; }
+      var _rk = { 'in attesa': 0, 'accettato': 1, 'completato': 2 }, _st0 = loc.accettazione || 'in attesa';
+      /* v.223: mai far tornare indietro un revisore (es. completato nel gestionale, "overdue" in OJS): si segnala soltanto */
+      if (_st0 !== st && _st0 !== 'in attesa' && !(st in _rk && _rk[st] > (_rk[_st0] == null ? -1 : _rk[_st0]))) { diversi.push(loc.nome + tag + ': in OJS «' + st + '», qui «' + _st0 + '» (lasciato)'); }
+      else if (_st0 !== st) { c.push('stato ' + _st0 + ' → ' + st); loc.accettazione = st; }
       if (giud && loc.giudizio !== giud) { c.push('giudizio → ' + giud); loc.giudizio = giud; }
-      if (scad && st !== 'rifiutato' && loc.dataConsegna !== scad) { c.push('consegna → ' + scad.split('-').reverse().join('/')); loc.dataConsegna = scad; }
+      if (scad && loc.accettazione !== 'rifiutato' && loc.accettazione !== 'completato' && loc.dataConsegna !== scad) { c.push('consegna → ' + scad.split('-').reverse().join('/')); loc.dataConsegna = scad; }
       if (c.length) fatti.push(loc.nome + tag + ': ' + c.join(', '));
     });
     lista.forEach(function (q) { if (visti.indexOf(q) < 0 && (q.nome || '').trim()) soloQui.push(q.nome + (giro === 2 ? ' (2° ciclo)' : '')); });
@@ -4023,11 +4026,24 @@ function ojsApplica(x, a) {
     }
   } else if (x.v !== 2) diversi.push('decisioni ed esito non letti: reinstalla il preferito «TeMA ← OJS» (versione nuova)');
   renderRevList(); renderRevList2();
+  /* v.223: cosa manca per poter salvare (OJS non fornisce affiliazione e rating dei revisori) */
+  var _manca = [];
+  [[currentRevisori, ''], [currentRevisori2, ' (2° ciclo)']].forEach(function (g) {
+    (g[0] || []).forEach(function (r) {
+      if (!(r.nome || '').trim()) return; var m = [];
+      if (!(r.affiliazione || '').trim()) m.push('affiliazione');
+      if (!r.dataConsegna) m.push('data di consegna');
+      if (r.accettazione === 'completato' && !r.giudizio) m.push('giudizio');
+      if (r.accettazione === 'completato' && !r.rating) m.push('rating');
+      if (m.length) _manca.push(r.nome + g[1] + ': ' + m.join(', '));
+    });
+  });
   var li = function (arr) { return '<ul style="margin:4px 0 0;padding-left:18px">' + arr.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>'; };
   _ojsBox('<b>Dati letti da OJS</b> alle ' + esc(new Date(x.letto || Date.now()).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })) + ' — niente è salvato finché non premi <b>Salva</b>.' +
     (fatti.length ? li(fatti) : '<div style="margin-top:4px">Nessuna differenza: il gestionale è già allineato con OJS.</div>') +
     (diversi.length ? '<div style="margin-top:6px;color:#8a5a00">Diversi da OJS (non modificati): ' + esc(diversi.join(', ')) + '.</div>' : '') +
     (soloQui.length ? '<div style="margin-top:6px;color:#8a5a00">Revisori presenti solo nel gestionale (non trovati in OJS): ' + esc(soloQui.join(', ')) + '.</div>' : '') +
+    (_manca.length ? '<div style="margin-top:8px;padding:6px 8px;border:1px solid #dc2626;border-radius:6px;color:#b91c1c"><b>Prima di salvare completa nella sezione Revisori</b> (in OJS questi dati non ci sono):' + li(_manca) + '</div>' : '') +
     (fatti.length ? '<div style="margin-top:6px">Quando premi <b>Salva</b> ti chiederò di confermare queste modifiche.</div>' : ''));
   _ojsImportato = fatti.length ? { id: a.id, fatti: fatti.slice() } : null;
 }
