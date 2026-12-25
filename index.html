@@ -278,6 +278,10 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   .main{padding:0 14px 24px}
   .main>.topbar{margin:0 -14px 16px;padding:12px 14px;position:static}
 }
+/* v.196: la scheda dell'articolo ha la stessa larghezza dell'area delle schede (a destra della barra laterale) */
+#artModal{padding:0 28px 0 276px;box-sizing:border-box}
+#artModal .modal{width:100%;max-width:none}
+@media(max-width:900px){#artModal{padding:0 14px}#artModal .modal{width:100%}}
 </style>
 </head>
 <body>
@@ -300,7 +304,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.195 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.196 &middot; 25/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
