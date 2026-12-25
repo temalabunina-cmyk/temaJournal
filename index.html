@@ -314,7 +314,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.213 &middot; 25/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.214 &middot; 25/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -364,9 +364,9 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <div class="stats-grid" id="statsGrid"></div>
 <div class="sec" id="sec-ojs">
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-    <span id="ojsStato" style="font-size:14px;color:var(--tx3);margin-right:auto">Articoli sottomessi in OJS e non ancora presenti nel gestionale.</span>
+    <span id="ojsStato" style="font-size:14px;color:var(--tx3);margin-right:auto">Articoli sottomessi in OJS e non ancora presenti nel gestionale (elenco preparato da Claude).</span>
     <a href="https://serena.sharepress.it/tema/submissions" target="_blank" rel="noopener" class="btn" style="font-size:14px">Apri OJS</a>
-    <button class="btn btn-p" onclick="ojsCarica(true)" style="font-size:14px">Aggiorna da OJS</button>
+    <button class="btn btn-p" onclick="ojsCarica(true)" style="font-size:14px">Ricarica elenco</button>
   </div>
   <div id="ojsEl"></div>
 </div>
@@ -3763,19 +3763,20 @@ function ojsCarica(forza) {
   if (currentUser !== 'RedazioneTeMA') return;
   if (_ojsNuovi && !forza) { ojsRender(); return; }
   if (_ojsInCorso) return; _ojsInCorso = true;
-  var st = document.getElementById('ojsStato'); st.textContent = 'Lettura da OJS in corso…';
+  var st = document.getElementById('ojsStato'); st.textContent = 'Caricamento dell\'elenco…';
   _api('dati.ojsNuovi').then(function (r) {
     _ojsInCorso = false;
     if (!r || !r.ok) {
-      st.textContent = (r && r.chiaveMancante) ? 'Manca la chiave API di OJS nello script (Proprietà script: OJS_API_KEY).' :
-        (r && /azione|sconosciut|non valida/i.test(r.errore || '') ? 'Per questa funzione va aggiornato Dati.gs (e fatta una Nuova versione del deployment).' : 'OJS non raggiungibile: ' + ((r && r.errore) || 'errore'));
+      st.textContent = (r && (r.chiaveMancante || /azione|sconosciut|non valida|OJS_API_KEY/i.test(r.errore || ''))) ? 'Per questa funzione va aggiornato Dati.gs (e fatta una Nuova versione del deployment).' : 'Elenco non disponibile: ' + ((r && r.errore) || 'errore');
       document.getElementById('ojsEl').innerHTML = ''; return;
     }
     _ojsNuovi = r.nuovi || []; ojsRender();
-    st.textContent = 'Aggiornato alle ' + new Date(r.alle || Date.now()).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + ' · articoli sottomessi in OJS e non ancora presenti nel gestionale';
-  }).catch(function (e) { _ojsInCorso = false; st.textContent = 'OJS non raggiungibile: ' + e.message; });
+    var _al = r.alle ? new Date(r.alle) : null;
+    st.textContent = (_al && !isNaN(_al) ? 'Elenco preparato da Claude il ' + _al.toLocaleDateString('it-IT') + ' alle ' + _al.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : 'Elenco preparato da Claude') + ' · articoli sottomessi in OJS e non ancora presenti nel gestionale';
+  }).catch(function (e) { _ojsInCorso = false; st.textContent = 'Elenco non disponibile: ' + e.message; });
 }
 function _ojsPaesi(x) {
+  if (x.nazioni && x.nazioni.length) return x.nazioni.slice();   /* v.214: nazionalità già ricavate da Claude */
   var out = [];
   (x.autori || []).forEach(function (a) {
     var cod = a.paese && _NOMI_PAESI[a.paese] ? a.paese : null;
@@ -3789,7 +3790,7 @@ function ojsRender() {
   var el = document.getElementById('ojsEl'), v = _ojsVisibili();
   if (!v.length) { el.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--tx2)">Nessun nuovo articolo da importare.</div>'; return; }
   el.innerHTML = v.map(function (x) {
-    var refs = raVoci(x.references).length, paesi = _ojsPaesi(x);
+    var refs = x.references ? raVoci(x.references).length : (x.metriche ? x.metriche.refs : 0), paesi = _ojsPaesi(x);
     return '<div class="card"><div class="card-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">' +
       '<div class="card-txt" style="flex:1;min-width:0">' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:4px"><span style="font-weight:700;color:var(--tx3);font-family:monospace">#' + esc(x.id) + '</span>' +
@@ -3797,9 +3798,10 @@ function ojsRender() {
           (x.sezione ? '<span class="badge b-gray">' + esc(x.sezione) + '</span>' : '') +
           (paesi.length ? '<span class="badge ' + (paesi.every(function (n) { return n === 'Italia'; }) ? 'b-gray' : 'b-teal') + '">' + esc(paesi.join(', ')) + '</span>' : '') + '</div>' +
         '<div style="font-weight:600;line-height:1.4">' + esc(x.titolo) + (x.sottotitolo ? ': ' + esc(x.sottotitolo) : '') + '</div>' +
-        '<div style="color:var(--tx2);margin-top:2px">' + esc((x.autori || []).map(function (a) { return a.nome + ' ' + a.cognome; }).join(', ')) + '</div>' +
-        '<div style="color:var(--tx3);font-size:14px">' + esc(Array.from(new Set((x.autori || []).map(function (a) { return a.affiliazione; }).filter(Boolean))).join('; ')) + '</div>' +
+        '<div style="color:var(--tx2);margin-top:2px">' + esc((x.autori || []).map(function (a) { return ((a.nome || '') + ' ' + (a.cognome || '')).trim(); }).join(', ')) + '</div>' +
+        '<div style="color:var(--tx3);font-size:14px">' + esc(x.affiliazioni != null ? x.affiliazioni : Array.from(new Set((x.autori || []).map(function (a) { return a.affiliazione; }).filter(Boolean))).join('; ')) + '</div>' +
         (x.keywords && x.keywords.length ? '<div style="color:var(--tx3);font-size:14px;margin-top:2px">Keywords: ' + esc(x.keywords.join('; ')) + '</div>' : '') +
+        (x.daVerificare ? '<div style="font-size:14px;margin-top:4px;padding:4px 8px;border-radius:6px;background:#fff7e0;color:#8a5a00">Da verificare: ' + esc(x.daVerificare) + '</div>' : '') +
         '<div style="color:var(--tx3);font-size:14px;margin-top:2px">References in OJS: ' + refs + (x.urlOJS ? ' · <a href="' + esc(x.urlOJS) + '" target="_blank" rel="noopener">apri in OJS</a>' : '') + '</div>' +
       '</div>' +
       '<button class="btn btn-p" style="flex:none;font-size:14px" onclick="ojsImporta(\'' + esc(x.id) + '\')">Importa nel gestionale</button>' +
@@ -3813,7 +3815,7 @@ function ojsImporta(id) {
   set('fId', x.id);
   set('fTitle', x.titolo + (x.sottotitolo ? ': ' + x.sottotitolo : ''));
   set('fAuthors', (x.autori || []).map(function (a) { return (a.nome + ' ' + a.cognome).trim(); }).join(', '));
-  set('fAffil', Array.from(new Set((x.autori || []).map(function (a) { return a.affiliazione; }).filter(Boolean))).join('; '));
+  set('fAffil', x.affiliazioni != null ? x.affiliazioni : Array.from(new Set((x.autori || []).map(function (a) { return a.affiliazione; }).filter(Boolean))).join('; '));
   var paesi = _ojsPaesi(x); natSet(paesi.join('; '));
   if (paesi.length) set('fIntlArt', paesi.every(function (n) { return n === 'Italia'; }) ? 'no' : 'si');
   set('fAbstract', x.abstract || '');
@@ -3824,6 +3826,7 @@ function ojsImporta(id) {
   try { storicoAutoriRender(); } catch (e) {}
   // metriche citazionali dalle references depositate in OJS
   if (x.references && raVoci(x.references).length) { document.getElementById('raTesto').value = raVoci(x.references).join('\n\n'); raCompila(); document.getElementById('raPanel').style.display = 'block'; }
+  else if (x.metriche) { set('fRefs', x.metriche.refs); set('fCTeMA', x.metriche.tema); set('fCTeMA2226', x.metriche.tema2427); set('fCJCR', x.metriche.jcr); set('fCJCR2y', x.metriche.jcr2627); }
   document.getElementById('artModalTitle').textContent = 'Nuovo articolo da OJS #' + x.id + ' — controlla e salva';
 }
 function openNewArt() {
