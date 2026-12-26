@@ -301,6 +301,39 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   .card-head>.btn,.card-head>button{align-self:flex-end}
 }
 #artModal.art-ro #revList, #artModal.art-ro #revList2, #artModal.art-ro .rev-card{pointer-events:none}
+/* v.227 Dashboard della Redazione */
+#sec-dash{--db-1:#1f4e8c;--db-2:#e0702c;--db-n:#a9b4c2}
+.db-sez{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tx3);margin:22px 0 10px}
+.db-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px}
+.db-tile{background:var(--sur);border:1px solid var(--brd);border-radius:8px;padding:14px 16px}
+.db-tv{font-size:28px;font-weight:700;color:var(--tx);line-height:1.1}
+.db-tl{font-size:14px;color:var(--tx2);margin-top:4px;font-weight:600}
+.db-ts{font-size:13px;color:var(--tx3);margin-top:4px;line-height:1.35}
+.db-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:12px}
+.db-card{background:var(--sur);border:1px solid var(--brd);border-radius:8px;padding:14px 16px;min-width:0}
+.db-ch{font-size:15px;font-weight:700;color:var(--tx);margin-bottom:12px}
+.db-nota{font-size:13px;color:var(--tx3);margin-top:10px}
+.db-vuoto{font-size:14px;color:var(--tx3);padding:10px 0}
+.db-hb{display:flex;flex-direction:column;gap:6px}
+.db-hr{display:grid;grid-template-columns:minmax(120px,38%) 1fr auto;align-items:center;gap:10px;padding:2px 0;cursor:default}
+.db-hr:hover .db-hl{color:var(--tx)}
+.db-hl{font-size:14px;color:var(--tx2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.db-ht{height:12px;background:var(--sur2);border-radius:4px}
+.db-hf{height:100%;border-radius:0 4px 4px 0}
+.db-hv{font-size:14px;color:var(--tx);font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
+.db-cols{display:flex;align-items:flex-end;gap:6px;height:190px;padding-top:6px}
+.db-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;min-width:0;cursor:default}
+.db-cv{font-size:12px;color:var(--tx2);height:16px;font-variant-numeric:tabular-nums}
+.db-cb{flex:1;width:100%;max-width:34px;display:flex;align-items:flex-end;border-bottom:1px solid var(--brd2)}
+.db-cf{width:100%;background:var(--db-1);border-radius:4px 4px 0 0}
+.db-col:hover .db-cf{filter:brightness(1.25)}
+.db-cl{font-size:12px;color:var(--tx3);margin-top:4px;white-space:nowrap}
+.db-tab{width:100%;border-collapse:collapse;font-size:14px}
+.db-tab th{text-align:left;font-weight:600;color:var(--tx3);border-bottom:1px solid var(--brd);padding:6px 8px 6px 0}
+.db-tab td{border-bottom:1px solid var(--sur2);padding:6px 8px 6px 0;color:var(--tx2);font-variant-numeric:tabular-nums}
+.db-tab th:not(:first-child),.db-tab td:not(:first-child){text-align:right}
+.db-tip{position:fixed;z-index:9999;display:none;max-width:320px;background:#16202e;color:#fff;font-size:13px;line-height:1.4;padding:6px 9px;border-radius:6px;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+@media(max-width:700px){.db-grid{grid-template-columns:1fr}.db-hr{grid-template-columns:minmax(90px,42%) 1fr auto}}
 </style>
 </head>
 <body>
@@ -323,7 +356,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.226 &middot; 26/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.227 &middot; 26/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -340,6 +373,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   <button class="tab" data-tab="tutti"><span class="tab-lbl">Tutti gli articoli</span><span class="tab-n"></span></button>
   <span class="tab-sep" aria-hidden="true"></span><button type="button" class="tab-grp tab-grp-btn" id="grpRed" aria-expanded="false" onclick="toggleRedazione()" title="Mostra o nascondi le voci della Redazione"><span class="grp-car">&#9654;</span>Redazione<span class="tab-n" id="grpRedN"></span></button>
   <button class="tab tab-red" data-tab="ojs" style="display:none"><span class="tab-lbl">Nuovi da OJS</span><span class="tab-n"></span></button>
+  <button class="tab tab-red" data-tab="dash" style="display:none"><span class="tab-lbl">Dashboard</span><span class="tab-n"></span></button>
   <button class="tab tab-red" data-tab="verbale"><span class="tab-lbl">Verbale PDF</span></button>
   <button class="tab tab-red" data-tab="noteeditoriali" style="display:none"><span class="tab-lbl">Note editoriali</span></button>
   <button class="tab tab-red" data-tab="revisore" style="display:none"><span class="tab-lbl">CopyEditing</span></button>
@@ -378,6 +412,14 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
     <button class="btn btn-p" onclick="ojsCarica(true)" style="font-size:14px">Ricarica elenco</button>
   </div>
   <div id="ojsEl"></div>
+</div>
+<div class="sec" id="sec-dash">
+  <div class="toolbar" style="align-items:center">
+    <label for="dbPeriodo" style="font-size:var(--fs);color:var(--tx3)">Periodo</label>
+    <select id="dbPeriodo" onchange="_dbPeriodo=this.value;renderDashboard()"></select>
+    <span style="font-size:14px;color:var(--tx3)">Articoli selezionati in base alla data di sottomissione</span>
+  </div>
+  <div id="dashEl"></div>
 </div>
 <div class="sec" id="sec-gatekeeper">
   <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:10px;gap:8px">
@@ -4914,6 +4956,218 @@ function toggleRedazione(apri) {   /* v.217 */
   var aperta = (apri === undefined) ? t.classList.contains('red-chiusa') : !!apri;
   t.classList.toggle('red-chiusa', !aperta); b.setAttribute('aria-expanded', aperta ? 'true' : 'false');
 }
+/* ── v.227: Dashboard della Redazione (solo account RedazioneTeMA) ──
+   Riassume i dati degli articoli del gestionale: flusso ed esiti, tempi, internazionalizzazione, revisori, citazioni.
+   Tutto calcolato nel browser dagli articoli già caricati; nessuna scrittura. */
+var _dbPeriodo = null;
+function _dbOggi() { return new Date(); }
+function _dbData(s) { if (!s) return null; var d = new Date(String(s).length === 10 ? s + 'T12:00:00' : s); return isNaN(d.getTime()) ? null : d; }
+function _dbGiorni(a, b) { return Math.round((b - a) / 86400000); }
+function _dbMediana(v) { if (!v.length) return null; v = v.slice().sort(function (x, y) { return x - y; }); var m = Math.floor(v.length / 2); return v.length % 2 ? v[m] : Math.round((v[m - 1] + v[m]) / 2); }
+function _dbPct(n, d) { return d ? Math.round(n * 100 / d) : 0; }
+var _DB_MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+/* esito di un articolo: accettato, rifiuto GateKeeper, Turnitin, desk dell'editor (step legacy 7b), dopo referaggio, in lavorazione */
+function _dbEsito(a) {
+  var e = esitoFinaleDi(a).esito;
+  if (a.status === 'Pubblicato' || a.step === '18' || e === 'Accettato') return 'acc';
+  if (a.step === '4') return 'gk';
+  if (a.step === '6') return 'tur';
+  if (a.status === 'Rifiutato' && a.step === '7b') return 'desk';
+  if (a.status === 'Rifiutato' || e === 'Rifiutato') return 'ref';
+  return 'lav';
+}
+var _DB_ESITI = { acc: 'Accettati', ref: 'Rifiutati dopo il referaggio', gk: 'Rifiutati dal GateKeeper', tur: 'Rifiutati per Turnitin', desk: 'Rifiutati dall\'editor (desk)', lav: 'In lavorazione' };
+function _dbAnni() {
+  var s = {}; (articles || []).forEach(function (a) { var y = String(a.dataSottomissione || '').slice(0, 4); if (/^\d{4}$/.test(y)) s[y] = 1; });
+  return Object.keys(s).sort().reverse();
+}
+function _dbNelPeriodo(a, p) {
+  var d = _dbData(a.dataSottomissione); if (!d) return p === 'tutti';
+  if (p === 'tutti') return true;
+  if (p === '12m') { var o = _dbOggi(), da = new Date(o.getFullYear(), o.getMonth() - 11, 1); return d >= da; }
+  return String(d.getFullYear()) === p;
+}
+/* barre orizzontali: righe [{l, v, tip}] — un solo colore, valori scritti a destra */
+function _dbBarre(righe, opt) {
+  opt = opt || {}; var max = Math.max.apply(null, righe.map(function (r) { return r.v; }).concat([1]));
+  if (!righe.length) return '<div class="db-vuoto">Nessun dato nel periodo.</div>';
+  return '<div class="db-hb">' + righe.map(function (r) {
+    var w = r.v ? Math.max(2, r.v * 100 / max) : 0;
+    return '<div class="db-hr" data-tip="' + esc(r.tip || (r.l + ': ' + r.v)) + '"><div class="db-hl">' + esc(r.l) + '</div><div class="db-ht"><div class="db-hf" style="width:' + w + '%;background:' + (r.c || 'var(--db-1)') + '"></div></div><div class="db-hv">' + esc(String(r.txt != null ? r.txt : r.v)) + '</div></div>';
+  }).join('') + '</div>';
+}
+/* colonne verticali per l'andamento nel tempo: [{l, v, tip}] */
+function _dbColonne(col) {
+  var max = Math.max.apply(null, col.map(function (c) { return c.v; }).concat([1]));
+  return '<div class="db-cols">' + col.map(function (c) {
+    var h = c.v ? Math.max(2, c.v * 100 / max) : 0;
+    return '<div class="db-col" data-tip="' + esc(c.tip || (c.l + ': ' + c.v)) + '"><div class="db-cv">' + (c.v || '') + '</div><div class="db-cb"><div class="db-cf" style="height:' + h + '%"></div></div><div class="db-cl">' + esc(c.l) + '</div></div>';
+  }).join('') + '</div>';
+}
+function _dbTile(val, lbl, sub) { return '<div class="db-tile"><div class="db-tv">' + val + '</div><div class="db-tl">' + esc(lbl) + '</div>' + (sub ? '<div class="db-ts">' + sub + '</div>' : '') + '</div>'; }
+function _dbCard(titolo, corpo, nota) { return '<div class="db-card"><div class="db-ch">' + esc(titolo) + '</div>' + corpo + (nota ? '<div class="db-nota">' + nota + '</div>' : '') + '</div>'; }
+
+function renderDashboard() {
+  var el = document.getElementById('dashEl'); if (!el) return;
+  var anni = _dbAnni();
+  if (!_dbPeriodo) _dbPeriodo = anni.indexOf(String(_dbOggi().getFullYear())) >= 0 ? String(_dbOggi().getFullYear()) : 'tutti';
+  var sel = document.getElementById('dbPeriodo');
+  if (sel) {
+    sel.innerHTML = '<option value="tutti">Tutti gli anni</option><option value="12m">Ultimi 12 mesi</option>' + anni.map(function (y) { return '<option value="' + y + '">' + y + '</option>'; }).join('');
+    sel.value = _dbPeriodo;
+  }
+  var P = _dbPeriodo, A = (articles || []).filter(function (a) { return _dbNelPeriodo(a, P); });
+  var oggi = _dbOggi(), cnt = { acc: 0, ref: 0, gk: 0, tur: 0, desk: 0, lav: 0 };
+  A.forEach(function (a) { cnt[_dbEsito(a)]++; });
+  var rif = cnt.ref + cnt.gk + cnt.tur + cnt.desk, decisi = cnt.acc + rif;
+  var intl = A.filter(function (a) { return a.intl === 'si'; }).length;
+  /* confronto con l'anno precedente */
+  var conf = '';
+  if (/^\d{4}$/.test(P)) {
+    var prec = String(+P - 1), Ap = (articles || []).filter(function (a) { return _dbNelPeriodo(a, prec); });
+    if (Ap.length) {
+      var dt = A.length - Ap.length, fino = '';
+      if (P === String(oggi.getFullYear())) { /* stesso periodo dell'anno prima, fino a oggi */
+        var lim = new Date(+prec, oggi.getMonth(), oggi.getDate(), 23, 59);
+        var nSP = Ap.filter(function (a) { var d = _dbData(a.dataSottomissione); return d && d <= lim; }).length;
+        fino = ' (fino al ' + oggi.getDate() + ' ' + _DB_MESI[oggi.getMonth()] + ': ' + nSP + ')';
+      }
+      conf = 'nel ' + prec + ': ' + Ap.length + fino;
+    }
+  }
+  var h = '';
+  /* ── KPI ── */
+  h += '<div class="db-tiles">' +
+    _dbTile(A.length, 'Articoli sottomessi', conf) +
+    _dbTile(cnt.acc, 'Accettati', cnt.acc ? _dbPct(cnt.acc, A.length) + '% dei sottomessi' : '') +
+    _dbTile(rif, 'Rifiutati', rif ? _dbPct(rif, A.length) + '% dei sottomessi' : '') +
+    _dbTile(decisi ? _dbPct(cnt.acc, decisi) + '%' : '—', 'Tasso di accettazione', decisi ? cnt.acc + ' su ' + decisi + ' articoli con decisione' : 'nessuna decisione') +
+    _dbTile(cnt.lav, 'In lavorazione', '') +
+    _dbTile(A.length ? _dbPct(intl, A.length) + '%' : '—', 'Articoli internazionali', intl + ' su ' + A.length) +
+    '</div>';
+
+  /* ── 1. Flusso ed esiti ── */
+  var col = [];
+  var cTip = function (lab, xs) { var c = { acc: 0, rif: 0, lav: 0 }; xs.forEach(function (a) { var e = _dbEsito(a); c[e === 'acc' ? 'acc' : e === 'lav' ? 'lav' : 'rif']++; }); return lab + ': ' + xs.length + ' sottomessi · ' + c.acc + ' accettati · ' + c.rif + ' rifiutati · ' + c.lav + ' in lavorazione'; };
+  if (P === 'tutti') {
+    anni.slice().reverse().forEach(function (y) { var xs = (articles || []).filter(function (a) { return _dbNelPeriodo(a, y); }); col.push({ l: y, v: xs.length, tip: cTip(y, xs) }); });
+  } else {
+    var mesi = [];
+    if (P === '12m') for (var i = 11; i >= 0; i--) { var d0 = new Date(oggi.getFullYear(), oggi.getMonth() - i, 1); mesi.push([d0.getFullYear(), d0.getMonth()]); }
+    else for (var m = 0; m < 12; m++) mesi.push([+P, m]);
+    mesi.forEach(function (ym) {
+      var xs = A.filter(function (a) { var d = _dbData(a.dataSottomissione); return d && d.getFullYear() === ym[0] && d.getMonth() === ym[1]; });
+      var lab = _DB_MESI[ym[1]] + (P === '12m' ? ' ' + String(ym[0]).slice(2) : '');
+      col.push({ l: lab, v: xs.length, tip: cTip(_DB_MESI[ym[1]] + ' ' + ym[0], xs) });
+    });
+  }
+  var es = ['acc', 'ref', 'gk', 'tur', 'desk', 'lav'].filter(function (k) { return cnt[k] || k !== 'desk'; }).map(function (k) { return { l: _DB_ESITI[k], v: cnt[k], txt: cnt[k] + (A.length ? ' · ' + _dbPct(cnt[k], A.length) + '%' : ''), c: k === 'acc' ? 'var(--db-1)' : k === 'lav' ? 'var(--db-n)' : 'var(--db-2)' }; });
+  var sez = {}; A.forEach(function (a) { var s = (a.section && a.section !== '—') ? a.section : 'Senza sezione'; var e = _dbEsito(a); sez[s] = sez[s] || { n: 0, acc: 0, rif: 0 }; sez[s].n++; if (e === 'acc') sez[s].acc++; else if (e !== 'lav') sez[s].rif++; });
+  var tabSez = '<table class="db-tab"><thead><tr><th>Sezione</th><th>Sottomessi</th><th>Accettati</th><th>Rifiutati</th><th>Tasso di accettazione</th></tr></thead><tbody>' +
+    Object.keys(sez).sort(function (x, y) { return sez[y].n - sez[x].n; }).map(function (s) { var z = sez[s]; return '<tr><td>' + esc(s) + '</td><td>' + z.n + '</td><td>' + z.acc + '</td><td>' + z.rif + '</td><td>' + ((z.acc + z.rif) ? _dbPct(z.acc, z.acc + z.rif) + '%' : '—') + '</td></tr>'; }).join('') + '</tbody></table>';
+  var st = {}; A.filter(function (a) { return _dbEsito(a) === 'lav'; }).forEach(function (a) { var k = a.step || '?'; st[k] = (st[k] || 0) + 1; });
+  var stR = STEP_ORDINE.filter(function (k) { return st[k]; }).map(function (k) { return { l: (STEPS[k] || ('St.' + k)).replace(/^St\.?\s*/, 'St.'), v: st[k] }; });
+  Object.keys(st).filter(function (k) { return STEP_ORDINE.indexOf(k) < 0; }).forEach(function (k) { stR.push({ l: 'St.' + k, v: st[k] }); });
+  h += '<div class="db-sez">Flusso ed esiti</div><div class="db-grid">' +
+    _dbCard(P === 'tutti' ? 'Sottomissioni per anno' : 'Sottomissioni per mese', _dbColonne(col), 'Passa sulle colonne per vedere accettati, rifiutati e in lavorazione.') +
+    _dbCard('Esito degli articoli sottomessi nel periodo', _dbBarre(es), 'Il tasso di accettazione conta solo gli articoli con una decisione (accettati + rifiutati).') +
+    _dbCard('Per sezione', tabSez) +
+    _dbCard('Articoli ancora in lavorazione, per step', _dbBarre(stR)) +
+    '</div>';
+
+  /* ── 2. Tempi editoriali ── */
+  var tAcc = [], tDesk = [], tRef = [];
+  A.forEach(function (a) {
+    var d0 = _dbData(a.dataSottomissione); if (!d0) return; var e = _dbEsito(a);
+    if (e === 'acc') { var da = _dbData(esitoFinaleDi(a).data); if (da && da >= d0) tAcc.push(_dbGiorni(d0, da)); }
+    else if (e === 'gk' || e === 'tur' || e === 'desk') { var t = _dataRif(a); if (t && t >= d0.getTime()) tDesk.push(_dbGiorni(d0, new Date(t))); }
+    else if (e === 'ref') { var t2 = _dataRif(a); if (t2 && t2 >= d0.getTime()) tRef.push(_dbGiorni(d0, new Date(t2))); }
+  });
+  var tt = function (v) { var m = _dbMediana(v); return m == null ? '—' : m + ' gg'; };
+  var tsub = function (v) { return v.length ? 'mediana su ' + v.length + ' articoli · da ' + Math.min.apply(null, v) + ' a ' + Math.max.apply(null, v) + ' gg' : 'nessun articolo con le date'; };
+  var lav = A.filter(function (a) { return _dbEsito(a) === 'lav'; });
+  var eta = lav.map(function (a) { var d = _dbData(a.dataSottomissione); return d ? _dbGiorni(d, oggi) : null; }).filter(function (x) { return x != null; });
+  var fasce = [['meno di 1 mese', 0, 30], ['1–3 mesi', 31, 90], ['3–6 mesi', 91, 180], ['6–12 mesi', 181, 365], ['oltre 1 anno', 366, 1e9]];
+  var etaR = fasce.map(function (f) { return { l: f[0], v: eta.filter(function (g) { return g >= f[1] && g <= f[2]; }).length }; });
+  var fermi = lav.filter(function (a) { var d = _dbData(a.lastModified); return d && _dbGiorni(d, oggi) > 30; }).sort(function (x, y) { return _dbData(x.lastModified) - _dbData(y.lastModified); });
+  var fermiH = fermi.length ? '<table class="db-tab"><thead><tr><th>ID</th><th>Step</th><th>Editor</th><th>Ultima modifica</th></tr></thead><tbody>' + fermi.slice(0, 12).map(function (a) { var d = _dbData(a.lastModified); return '<tr><td><a href="#" onclick="openEditArt(\'' + esc(a.id) + '\');return false">#' + esc(a.id) + '</a></td><td>St.' + esc(a.step || '?') + '</td><td>' + esc(a.editor || '—') + '</td><td>' + _dbGiorni(d, oggi) + ' gg fa</td></tr>'; }).join('') + '</tbody></table>' + (fermi.length > 12 ? '<div class="db-nota">… e altri ' + (fermi.length - 12) + '.</div>' : '') : '<div class="db-vuoto">Nessun articolo fermo da oltre 30 giorni.</div>';
+  h += '<div class="db-sez">Tempi editoriali</div><div class="db-tiles">' +
+    _dbTile(tt(tDesk), 'Dalla sottomissione al rifiuto preliminare', tsub(tDesk) + '<br>(GateKeeper, Turnitin, desk)') +
+    _dbTile(tt(tRef), 'Dalla sottomissione al rifiuto dopo referaggio', tsub(tRef)) +
+    _dbTile(tt(tAcc), 'Dalla sottomissione all\'accettazione', tsub(tAcc)) +
+    _dbTile(fermi.length, 'Fermi da oltre 30 giorni', 'articoli in lavorazione senza modifiche') +
+    '</div><div class="db-grid">' +
+    _dbCard('Da quanto tempo sono in lavorazione', _dbBarre(etaR), 'Giorni dalla data di sottomissione a oggi, per gli articoli ancora aperti.') +
+    _dbCard('Articoli fermi (nessuna modifica da oltre 30 giorni)', fermiH) +
+    '</div>';
+
+  /* ── 3. Internazionalizzazione ── */
+  var paesi = {};
+  A.forEach(function (a) { var e = _dbEsito(a), visti = {}; _paesiDi(a).forEach(function (p) { var k = p.cod ? (_NOMI_PAESI[p.cod] || p.nome) : p.nome; if (visti[k]) return; visti[k] = 1; paesi[k] = paesi[k] || { n: 0, acc: 0 }; paesi[k].n++; if (e === 'acc') paesi[k].acc++; }); });
+  var pR = Object.keys(paesi).sort(function (x, y) { return paesi[y].n - paesi[x].n || x.localeCompare(y); });
+  var nPaesi = pR.length; pR = pR.slice(0, 12).map(function (k) { return { l: k, v: paesi[k].n, tip: k + ': ' + paesi[k].n + ' articoli sottomessi, ' + paesi[k].acc + ' accettati' }; });
+  var accA = A.filter(function (a) { return _dbEsito(a) === 'acc'; }), intlAcc = accA.filter(function (a) { return a.intl === 'si'; }).length;
+  var anniI = anni.slice().reverse().map(function (y) { var xs = (articles || []).filter(function (a) { return _dbNelPeriodo(a, y); }); return { l: y, v: _dbPct(xs.filter(function (a) { return a.intl === 'si'; }).length, xs.length), txt: _dbPct(xs.filter(function (a) { return a.intl === 'si'; }).length, xs.length) + '% (' + xs.length + ')', tip: y + ': ' + xs.filter(function (a) { return a.intl === 'si'; }).length + ' internazionali su ' + xs.length }; });
+  h += '<div class="db-sez">Internazionalizzazione</div><div class="db-tiles">' +
+    _dbTile(A.length ? _dbPct(intl, A.length) + '%' : '—', 'Internazionali tra i sottomessi', intl + ' su ' + A.length) +
+    _dbTile(accA.length ? _dbPct(intlAcc, accA.length) + '%' : '—', 'Internazionali tra gli accettati', intlAcc + ' su ' + accA.length) +
+    _dbTile(nPaesi, 'Paesi rappresentati', 'dalla nazionalità degli autori') +
+    '</div><div class="db-grid">' +
+    _dbCard('Paesi più presenti (articoli sottomessi)', _dbBarre(pR), 'Un articolo con autori di più paesi conta per ciascun paese.') +
+    _dbCard('Quota di articoli internazionali per anno', _dbBarre(anniI), 'Tra parentesi il numero di articoli sottomessi nell\'anno.') +
+    '</div>';
+
+  /* ── 4. Revisori ── */
+  var inv = [], perArt = [];
+  A.forEach(function (a) { var r = (a.revisori || []).concat(a.revisori2 || []).filter(function (x) { return (x.nome || '').trim(); }); if (r.length) perArt.push(r.length); r.forEach(function (x) { inv.push(x); }); });
+  var rc = { completato: 0, accettato: 0, 'in attesa': 0, rifiutato: 0 };
+  inv.forEach(function (x) { var k = x.accettazione || 'in attesa'; if (k in rc) rc[k]++; });
+  var risposto = rc.completato + rc.accettato + rc.rifiutato;
+  var scadute = inv.filter(function (x) { var d = _dbData(x.dataConsegna); return (x.accettazione === 'accettato' || x.accettazione === 'in attesa' || !x.accettazione) && d && d < oggi; }).length;
+  var giu = {}; inv.forEach(function (x) { if (x.accettazione === 'completato' && x.giudizio) giu[x.giudizio] = (giu[x.giudizio] || 0) + 1; });
+  var giuR = Object.keys(giu).sort(function (x, y) { return giu[y] - giu[x]; }).map(function (k) { return { l: k, v: giu[k] }; });
+  var rcR = [['completato', 'Revisione completata'], ['accettato', 'Invito accettato, revisione in corso'], ['in attesa', 'Invito senza risposta'], ['rifiutato', 'Invito rifiutato']].map(function (k) { return { l: k[1], v: rc[k[0]], txt: rc[k[0]] + (inv.length ? ' · ' + _dbPct(rc[k[0]], inv.length) + '%' : ''), c: k[0] === 'rifiutato' ? 'var(--db-2)' : k[0] === 'in attesa' ? 'var(--db-n)' : 'var(--db-1)' }; });
+  h += '<div class="db-sez">Revisori</div><div class="db-tiles">' +
+    _dbTile(inv.length, 'Inviti ai revisori', perArt.length ? 'su ' + perArt.length + ' articoli · in media ' + (Math.round(inv.length * 10 / perArt.length) / 10) + ' per articolo' : '') +
+    _dbTile(risposto ? _dbPct(rc.completato + rc.accettato, risposto) + '%' : '—', 'Inviti accettati', 'tra quelli con una risposta (' + risposto + ')') +
+    _dbTile(rc.completato, 'Revisioni completate', '') +
+    _dbTile(scadute, 'Revisioni oltre la scadenza', 'invito senza risposta o in corso, con data di consegna passata') +
+    '</div><div class="db-grid">' +
+    _dbCard('Stato degli inviti', _dbBarre(rcR)) +
+    _dbCard('Giudizi delle revisioni completate', _dbBarre(giuR)) +
+    '</div>';
+
+  /* ── 5. Citazioni nelle references ── */
+  var conR = A.filter(function (a) { return (+a.refsTotal || 0) > 0; }), accR = conR.filter(function (a) { return _dbEsito(a) === 'acc'; });
+  var med = function (xs, k) { if (!xs.length) return '—'; var s = 0; xs.forEach(function (a) { s += (+a[k] || 0); }); return (Math.round(s * 10 / xs.length) / 10).toLocaleString('it-IT'); };
+  var quota = function (xs, k) { var n = 0, t = 0; xs.forEach(function (a) { n += (+a[k] || 0); t += (+a.refsTotal || 0); }); return t ? (Math.round(n * 1000 / t) / 10).toLocaleString('it-IT') + '%' : '—'; };
+  var righe = [['refsTotal', 'References per articolo'], ['citeTeMA', 'Citazioni di TeMA'], ['citeTeMA2226', 'Citazioni di TeMA 2024-27'], ['citeJCR', 'Citazioni di riviste JCR'], ['citeJCR2y', 'Citazioni JCR 2026-27']];
+  var tabC = '<table class="db-tab"><thead><tr><th>Media per articolo</th><th>Tutti (' + conR.length + ')</th><th>Accettati (' + accR.length + ')</th><th>Quota sulle references (tutti)</th></tr></thead><tbody>' +
+    righe.map(function (r) { return '<tr><td>' + r[1] + '</td><td>' + med(conR, r[0]) + '</td><td>' + med(accR, r[0]) + '</td><td>' + (r[0] === 'refsTotal' ? '—' : quota(conR, r[0])) + '</td></tr>'; }).join('') + '</tbody></table>';
+  var citaTema = conR.filter(function (a) { return (+a.citeTeMA || 0) > 0; }).length;
+  h += '<div class="db-sez">Citazioni nelle references</div><div class="db-tiles">' +
+    _dbTile(med(conR, 'citeTeMA2226'), 'Citazioni medie di TeMA 2024-27', 'per articolo con references (' + conR.length + ')') +
+    _dbTile(conR.length ? _dbPct(citaTema, conR.length) + '%' : '—', 'Articoli che citano TeMA', citaTema + ' su ' + conR.length) +
+    _dbTile(quota(conR, 'citeJCR'), 'References su riviste JCR', '') +
+    '</div><div class="db-grid">' + _dbCard('Metriche citazionali', tabC, 'Solo gli articoli con il numero di references compilato. Periodi come nel resto del gestionale (TeMA 2024-27, JCR 2026-27).') + '</div>';
+
+  h += '<div class="db-nota" style="margin-top:14px">Periodo: articoli con data di sottomissione ' + (P === 'tutti' ? 'in qualsiasi anno' : P === '12m' ? 'negli ultimi 12 mesi' : 'nel ' + P) + ' (' + A.length + ' su ' + (articles || []).length + '). Gli esiti sono quelli registrati oggi nel gestionale.</div>';
+  el.innerHTML = h;
+}
+function _dbTipInit() {
+  var sec = document.getElementById('sec-dash'); if (!sec || sec._tip) return; sec._tip = 1;
+  var tip = document.createElement('div'); tip.className = 'db-tip'; document.body.appendChild(tip);
+  sec.addEventListener('mousemove', function (e) {
+    var t = e.target.closest && e.target.closest('[data-tip]');
+    if (!t) { tip.style.display = 'none'; return; }
+    tip.textContent = t.getAttribute('data-tip'); tip.style.display = 'block';
+    var x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8), y = e.clientY + 16;
+    if (y + tip.offsetHeight > window.innerHeight - 8) y = e.clientY - tip.offsetHeight - 10;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+  });
+  sec.addEventListener('mouseleave', function () { tip.style.display = 'none'; });
+}
+
 function switchTab(name) {
   try { var _bt = document.querySelector('.tab[data-tab="' + name + '"]'); if (_bt && _bt.classList.contains('tab-red')) toggleRedazione(true); } catch (e) {}
   updateTabCounts();
@@ -4923,6 +5177,7 @@ function switchTab(name) {
   try { var _at = document.querySelector('.tab.active'); var _tb = _at && _at.parentNode; if (_tb && _tb.scrollWidth > _tb.clientWidth) _tb.scrollLeft = Math.max(0, _at.offsetLeft - _tb.offsetLeft - 16); } catch (e) {}
   document.querySelectorAll('.sec').forEach(function(s){ s.classList.toggle('active',s.id==='sec-'+name); });
   if (name==='ojs')           ojsCarica(false);
+  if (name==='dash')          { _dbTipInit(); renderDashboard(); }   /* v.227 */
   if (name==='tutti')         renderTutti();
   if (name==='gatekeeper')    renderGk();
   if (name==='lista')         renderLista();
@@ -5340,7 +5595,8 @@ function bootApp() {
   }
   if (currentUser === 'RedazioneTeMA') {                         // v.172: Revisione redazionale solo per la Redazione
     var _rvB = document.querySelector('.tab[data-tab="revisore"]'); if (_rvB) _rvB.style.display = '';
-    var _ojB = document.querySelector('.tab[data-tab="ojs"]'); if (_ojB) _ojB.style.display = ''; try { setTimeout(function () { ojsCarica(false); }, 1500); } catch (e) {}   /* v.217: conteggio anche con Redazione chiusa */   // v.213: nuovi articoli da OJS
+    var _ojB = document.querySelector('.tab[data-tab="ojs"]'); if (_ojB) _ojB.style.display = '';
+    var _dbB = document.querySelector('.tab[data-tab="dash"]'); if (_dbB) _dbB.style.display = '';   /* v.227: Dashboard solo per la Redazione */ try { setTimeout(function () { ojsCarica(false); }, 1500); } catch (e) {}   /* v.217: conteggio anche con Redazione chiusa */   // v.213: nuovi articoli da OJS
   }
   {                                                            // v.167: Note editoriali visibili a tutti (modifica solo Redazione e Direttore)
     var _neB = document.querySelector('.tab[data-tab="noteeditoriali"]'); if (_neB) _neB.style.display = '';
