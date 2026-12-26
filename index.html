@@ -356,7 +356,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.227 &middot; 26/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.228 &middot; 26/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -4967,16 +4967,18 @@ function _dbMediana(v) { if (!v.length) return null; v = v.slice().sort(function
 function _dbPct(n, d) { return d ? Math.round(n * 100 / d) : 0; }
 var _DB_MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 /* esito di un articolo: accettato, rifiuto GateKeeper, Turnitin, desk dell'editor (step legacy 7b), dopo referaggio, in lavorazione */
+/* v.228: stesse regole della scheda Rifiutati (Turnitin = risposta degli autori registrata e similarity o AI oltre il 30%) */
+function _dbTurnitin(a) { var sim = parseFloat(a.similarity), ai = parseFloat(a.aiPercent); return !!(a.rispostaAutori && a.rispostaAutori !== '') && (sim > 30 || ai > 30); }
 function _dbEsito(a) {
   var e = esitoFinaleDi(a).esito;
   if (a.status === 'Pubblicato' || a.step === '18' || e === 'Accettato') return 'acc';
+  if (a.step === '6' || (a.status === 'Rifiutato' && _dbTurnitin(a))) return 'tur';
   if (a.step === '4') return 'gk';
-  if (a.step === '6') return 'tur';
-  if (a.status === 'Rifiutato' && a.step === '7b') return 'desk';
-  if (a.status === 'Rifiutato' || e === 'Rifiutato') return 'ref';
+  if (e === 'Rifiutato' || (a.status === 'Rifiutato' && a.step === '13')) return 'ref';
+  if (a.status === 'Rifiutato') return 'desk';
   return 'lav';
 }
-var _DB_ESITI = { acc: 'Accettati', ref: 'Rifiutati dopo il referaggio', gk: 'Rifiutati dal GateKeeper', tur: 'Rifiutati per Turnitin', desk: 'Rifiutati dall\'editor (desk)', lav: 'In lavorazione' };
+var _DB_ESITI = { acc: 'Accettati', ref: 'Rifiutati dopo il referaggio', gk: 'Rifiutati dal GateKeeper', tur: 'Rifiutati per Turnitin', desk: 'Altri rifiuti prima del referaggio', lav: 'In lavorazione' };
 function _dbAnni() {
   var s = {}; (articles || []).forEach(function (a) { var y = String(a.dataSottomissione || '').slice(0, 4); if (/^\d{4}$/.test(y)) s[y] = 1; });
   return Object.keys(s).sort().reverse();
