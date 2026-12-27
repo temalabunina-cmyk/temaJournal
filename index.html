@@ -357,7 +357,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.231 &middot; 27/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.232 &middot; 27/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -3929,7 +3929,9 @@ function ojsRender() {
 /* ===== v.218: preferito "TeMA ← OJS" (in prova solo per gli account in OJS_PREFERITO_UTENTI) =====
    Il preferito gira dentro OJS con la sessione dell'editor, legge (solo GET) articolo e revisori e apre il gestionale
    con i dati nell'indirizzo (#ojsimporta=...). Qui si aggiorna la scheda dell'articolo; si salva solo con "Salva". */
-var OJS_PREFERITO_UTENTI = ['Gerardo Carpentieri'];
+var OJS_PREFERITO_UTENTI = ['Gerardo Carpentieri', 'RedazioneTeMA'];   /* v.232: abilitata anche la Redazione */
+var OJS_PREFERITO_TUTTI = ['RedazioneTeMA'];   /* v.232: account che possono aggiornare da OJS qualsiasi articolo (gli altri solo i propri) */
+function _ojsPuoAggiornare(a) { return !!a && OJS_PREFERITO_UTENTI.indexOf(currentUser) >= 0 && (OJS_PREFERITO_TUTTI.indexOf(currentUser) >= 0 || (a.editor || '') === currentUser); }
 var OJS_PREFERITO_CODICE = "(function(){var s=document.createElement('script');s.src='https://temalabunina-cmyk.github.io/temaJournal/ojs_preferito.js?t='+Date.now();s.onerror=function(){alert('Preferito TeMA: impossibile caricare ojs_preferito.js')};document.head.appendChild(s)})()";   /* v.221: il preferito carica ojs_preferito.js dal sito, cosi' gli aggiornamenti non richiedono di reinstallarlo */
 function apriPreferitoOJS(conApri) {
   var a = document.getElementById('bmLink'); if (a) a.href = 'javascript:' + encodeURIComponent(OJS_PREFERITO_CODICE);
@@ -3982,10 +3984,10 @@ function ojsImportaDaHash() {
   var b64 = null; try { b64 = sessionStorage.getItem('tema_ojsImporta'); sessionStorage.removeItem('tema_ojsImporta'); } catch (e) {}
   if (!b64) return;
   var x; try { var bin = atob(b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); x = JSON.parse(new TextDecoder().decode(u8)); } catch (e) { ssShow('\u26a0\ufe0f', 'Importa da OJS', 'Dati da OJS non leggibili: riprova dal preferito.', true, '#d97706'); return; }
-  if (OJS_PREFERITO_UTENTI.indexOf(currentUser) < 0) { ssShow('\u2139\ufe0f', 'Importa da OJS', 'Questa funzione per ora è in prova solo per l\'account Gerardo Carpentieri.', true, '#d97706'); return; }
+  if (OJS_PREFERITO_UTENTI.indexOf(currentUser) < 0) { ssShow('\u2139\ufe0f', 'Importa da OJS', 'Questa funzione per ora è in prova solo per gli account ' + OJS_PREFERITO_UTENTI.join(' e ') + '.', true, '#d97706'); return; }
   var a = (articles || []).filter(function (y) { return String(y.id) === String(x.id); })[0];
   if (!a) { ssShow('\u2139\ufe0f', 'Importa da OJS', 'L\'articolo #' + x.id + ' non è ancora nel gestionale: lo inserisce la Redazione.', true, '#d97706'); return; }
-  if ((a.editor || '') !== currentUser) { ssShow('\u2139\ufe0f', 'Importa da OJS', 'L\'articolo #' + x.id + ' non è assegnato a te nel gestionale (editor: ' + (a.editor || 'nessuno') + ').', true, '#d97706'); return; }
+  if (!_ojsPuoAggiornare(a)) { ssShow('\u2139\ufe0f', 'Importa da OJS', 'L\'articolo #' + x.id + ' non è assegnato a te nel gestionale (editor: ' + (a.editor || 'nessuno') + ').', true, '#d97706'); return; }
   openEditArt(a.id);
   ojsApplica(x, a);
 }
@@ -4236,7 +4238,7 @@ function openNewArt() {
 function openEditArt(id) {
   _artSolaLetturaReset();   /* v.226 */
   _ojsBox('');
-  try { var _oa = articles.find(function(x){ return x.id===id; }); var _ow = document.getElementById('ojsAggWrap'); if (_ow) _ow.style.display = (_oa && OJS_PREFERITO_UTENTI.indexOf(currentUser) >= 0 && (_oa.editor || '') === currentUser) ? 'flex' : 'none'; } catch (e) {}   /* v.219 */
+  try { var _oa = articles.find(function(x){ return x.id===id; }); var _ow = document.getElementById('ojsAggWrap'); if (_ow) _ow.style.display = _ojsPuoAggiornare(_oa) ? 'flex' : 'none'; } catch (e) {}   /* v.219 */
   var a = articles.find(function(x){ return x.id===id; });
   if (!a) return;
   editingArtId = id;
@@ -4619,7 +4621,7 @@ function saveArt() {
     var _fl = _ojsImportato.fatti, _mx = 25;
     var _msg = 'Stai salvando dati importati da OJS per l\'articolo #' + editingArtId + '.\n\nModifiche importate (' + _fl.length + '):\n' +
       _fl.slice(0, _mx).map(function (t) { return '• ' + t; }).join('\n') + (_fl.length > _mx ? '\n… e altre ' + (_fl.length - _mx) + ' (le trovi nel riquadro in cima alla scheda)' : '') +
-      '\n\nCome Editor confermi queste modifiche e vuoi salvare?\n(Annulla: la scheda resta aperta e non salvo nulla)';
+      '\n\nConfermi queste modifiche e vuoi salvare?\n(Annulla: la scheda resta aperta e non salvo nulla)';
     if (!confirm(_msg)) return;
     _ojsImportato = null;
   }
