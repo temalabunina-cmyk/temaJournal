@@ -357,7 +357,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.230 &middot; 27/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.231 &middot; 27/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -1326,7 +1326,7 @@ async function loadDriveText() {
 // all'inizio arriva dal vecchio Google Doc, che non viene più modificato. Compare in apertura del verbale.
 var _ne = { caricate: false, base: '', testoBase: '', supportato: false, inCorso: false };
 function _neEl(id) { return document.getElementById(id); }
-function nePuoModificare() { var r = _sessione && _sessione.ruolo; return r === 'admin' || r === 'direttore'; }
+function nePuoModificare() { var r = (typeof _vistaCome !== 'undefined' && _vistaCome && _vistaCome.ruolo) || (_sessione && _sessione.ruolo); return r === 'admin' || r === 'direttore'; }   /* v.231: con «Vedi come» vale il ruolo dell'account scelto */
 function neSporco() { var t = _neEl('neTesto'); return !!(t && _ne.supportato && nePuoModificare() && t.value !== _ne.testoBase); }
 function neAggiornaStato(msg, colore) {
   var st = _neEl('neStato'); if (!st) return;
@@ -4897,6 +4897,7 @@ function eseguiAzione(sel) {
   sel.value = ''; if (b) b.click();
 }
 function syncTabSelect() {
+  try { var _gr = document.getElementById('grpRed'); if (_gr) { var _vis = [].some.call(document.querySelectorAll('.tab.tab-red'), function (t) { return t.style.display !== 'none'; }); _gr.style.display = _vis ? '' : 'none'; var _sp = _gr.previousElementSibling; if (_sp && _sp.classList.contains('tab-sep')) _sp.style.display = _vis ? '' : 'none'; } } catch (e) {}   /* v.231: gruppo Redazione nascosto se non ha voci */
   syncAzioni();
   var sel = document.getElementById('tabSelect'); if (!sel) return;
   var html = '', attiva = '', primoStrumento = true;
