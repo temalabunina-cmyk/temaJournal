@@ -357,7 +357,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.234 &middot; 30/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.235 &middot; 30/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -412,6 +412,23 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
     <span id="ojsStato" style="font-size:14px;color:var(--tx3);margin-right:auto">Articoli sottomessi in OJS e non ancora presenti nel gestionale (elenco preparato da Claude).</span>
     <a href="https://serena.sharepress.it/tema/submissions" target="_blank" rel="noopener" class="btn" style="font-size:14px">Apri OJS</a>
     <button class="btn btn-p" onclick="ojsCarica(true)" style="font-size:14px">Ricarica elenco</button>
+  </div>
+  <div class="toolbar" id="ojsBarra" style="align-items:center">
+    <input class="srch" type="text" id="ojsCerca" style="flex:1 1 280px;min-width:240px" placeholder="Cerca ID, titolo, autore, affiliazione, paese..." oninput="ojsRender()">
+    <select id="ojsOrd" onchange="ojsRender()" title="Ordina">
+      <option value="data-desc">Più recenti prima</option><option value="data-asc">Meno recenti prima</option>
+      <option value="id-desc">ID decrescente</option><option value="id-asc">ID crescente</option>
+      <option value="titolo">Titolo A→Z</option><option value="refs-desc">Più references</option><option value="tema-desc">Più citazioni TeMA</option>
+    </select>
+    <select id="ojsSez" onchange="ojsRender()"><option value="">Tutte le sezioni</option><option>LUME</option><option>Focus</option><option>RNs</option><option value="-">Senza sezione</option></select>
+    <select id="ojsProv" onchange="ojsRender()"><option value="">Nazionali e internazionali</option><option value="no">Solo nazionali</option><option value="si">Solo internazionali</option></select>
+    <select id="ojsPaese" onchange="ojsRender()"><option value="">Tutti i paesi</option></select>
+    <select id="ojsVer" onchange="ojsRender()"><option value="">Con e senza note</option><option value="si">Solo «Da verificare»</option><option value="no">Senza note</option></select>
+    <button class="btn" onclick="ojsAzzeraFiltri()" style="font-size:14px">Azzera</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px">
+    <span id="ojsConteggio" style="font-size:14px;color:var(--tx3);margin-right:auto"></span>
+    <button class="btn btn-p" id="ojsTuttiGk" onclick="ojsSpostaTuttiGk()" style="font-size:14px">Sposta in GateKeeper evaluation (Lilli Gargiulo)</button>
   </div>
   <div id="ojsEl"></div>
 </div>
@@ -3900,10 +3917,49 @@ function _ojsPaesi(x) {
   });
   return out;
 }
+/* v.235 (richiesta dell'utente): cerca, ordina e filtra nel pannello; spostamento di tutti gli articoli mostrati in GateKeeper evaluation */
+var OJS_GK_PREDEFINITO = 'Lilli Gargiulo';
+function _ojsTesto(x) { return [x.id, x.titolo, x.sottotitolo, (x.autori || []).map(function (a) { return (a.nome || '') + ' ' + (a.cognome || ''); }).join(' '), x.affiliazioni, _ojsPaesi(x).join(' '), (x.keywords || []).join(' ')].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function _ojsIntl(x) { var p = _ojsPaesi(x); return !p.length ? '' : (p.every(function (n) { return n === 'Italia'; }) ? 'no' : 'si'); }
+function _ojsRefs(x) { return x.references ? raVoci(x.references).length : (x.metriche ? (+x.metriche.refs || 0) : 0); }
+function ojsAzzeraFiltri() { ['ojsCerca', 'ojsSez', 'ojsProv', 'ojsPaese', 'ojsVer'].forEach(function (k) { var e = document.getElementById(k); if (e) e.value = ''; }); var o = document.getElementById('ojsOrd'); if (o) o.value = 'data-desc'; ojsRender(); }
+function _ojsFiltrati() {
+  var v = _ojsVisibili(), val = function (k) { var e = document.getElementById(k); return e ? e.value : ''; };
+  var q = val('ojsCerca').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(), sez = val('ojsSez'), prov = val('ojsProv'), pa = val('ojsPaese'), ver = val('ojsVer'), ord = val('ojsOrd') || 'data-desc';
+  var f = v.filter(function (x) {
+    if (q && q.split(/\s+/).some(function (t) { return _ojsTesto(x).indexOf(t) < 0; })) return false;
+    if (sez === '-' ? !!x.sezione : (sez && x.sezione !== sez)) return false;
+    if (prov && _ojsIntl(x) !== prov) return false;
+    if (pa && _ojsPaesi(x).indexOf(pa) < 0) return false;
+    if (ver === 'si' && !x.daVerificare) return false;
+    if (ver === 'no' && x.daVerificare) return false;
+    return true;
+  });
+  var cmp = {
+    'data-desc': function (a, b) { return String(b.dataSottomissione || '').localeCompare(String(a.dataSottomissione || '')) || (+b.id - +a.id); },
+    'data-asc': function (a, b) { return String(a.dataSottomissione || '').localeCompare(String(b.dataSottomissione || '')) || (+a.id - +b.id); },
+    'id-desc': function (a, b) { return +b.id - +a.id; }, 'id-asc': function (a, b) { return +a.id - +b.id; },
+    'titolo': function (a, b) { return String(a.titolo || '').localeCompare(String(b.titolo || ''), 'it', { sensitivity: 'base' }); },
+    'refs-desc': function (a, b) { return _ojsRefs(b) - _ojsRefs(a) || (+b.id - +a.id); },
+    'tema-desc': function (a, b) { return ((b.metriche && +b.metriche.tema) || 0) - ((a.metriche && +a.metriche.tema) || 0) || (+b.id - +a.id); }
+  }[ord];
+  if (cmp) f.sort(cmp);
+  return { tutti: v, filtrati: f };
+}
+function _ojsAggiornaPaesi(v) {
+  var sel = document.getElementById('ojsPaese'); if (!sel) return;
+  var cur = sel.value, ps = {}; v.forEach(function (x) { _ojsPaesi(x).forEach(function (n) { ps[n] = (ps[n] || 0) + 1; }); });
+  sel.innerHTML = '<option value="">Tutti i paesi</option>' + Object.keys(ps).sort(function (a, b) { return a.localeCompare(b, 'it'); }).map(function (n) { return '<option value="' + esc(n) + '">' + esc(n) + ' (' + ps[n] + ')</option>'; }).join('');
+  sel.value = ps[cur] ? cur : '';
+}
 function ojsRender() {
   _ojsConta();
-  var el = document.getElementById('ojsEl'), v = _ojsVisibili();
-  if (!v.length) { el.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--tx2)">Nessun nuovo articolo da importare.</div>'; return; }
+  var el = document.getElementById('ojsEl'), R = _ojsFiltrati(); _ojsAggiornaPaesi(R.tutti); R = _ojsFiltrati();
+  var v = R.filtrati, cont = document.getElementById('ojsConteggio'), btn = document.getElementById('ojsTuttiGk');
+  if (cont) cont.textContent = R.tutti.length ? (v.length === R.tutti.length ? v.length + ' articol' + (v.length === 1 ? 'o' : 'i') : v.length + ' di ' + R.tutti.length + ' articoli (filtri attivi)') : '';
+  if (btn) { btn.style.display = v.length ? '' : 'none'; btn.textContent = 'Sposta ' + (v.length === R.tutti.length ? 'tutti' : 'i ' + v.length + ' mostrati') + ' in GateKeeper evaluation (' + OJS_GK_PREDEFINITO + ')'; }
+  if (!R.tutti.length) { el.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--tx2)">Nessun nuovo articolo da importare.</div>'; return; }
+  if (!v.length) { el.innerHTML = '<div style="text-align:center;padding:3rem;color:var(--tx2)">Nessun articolo corrisponde alla ricerca o ai filtri.</div>'; return; }
   el.innerHTML = v.map(function (x) {
     var refs = x.references ? raVoci(x.references).length : (x.metriche ? x.metriche.refs : 0), paesi = _ojsPaesi(x);
     return '<div class="card"><div class="card-head" style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">' +
@@ -4172,6 +4228,37 @@ function ojsAggiungiAlPannello(x) {
     ssShow('\u2705', 'Nuovi da OJS', 'Articolo #' + voce.id + (j.aggiornata ? ' aggiornato' : ' aggiunto') + ' nel pannello «Nuovi da OJS». Da lì lo controlli e lo importi nel gestionale.', true);
     try { _ojsNuovi = null; switchTab('ojs'); } catch (e) {}
   }).catch(function (e) { ssShow('\u26a0\ufe0f', 'Nuovi da OJS', 'Non riuscito: ' + e.message, true, '#d97706'); });
+}
+/* v.235: crea nel gestionale gli articoli mostrati nel pannello, con GateKeeper assegnato (step 2 → GateKeeper evaluation) */
+function _ojsArticoloDaVoce(x, gk) {
+  var paesi = _ojsPaesi(x), m = x.metriche || {};
+  if (x.references && raVoci(x.references).length) { try { var o = raAnalizza(raVoci(x.references)); m = { refs: o.tot, tema: o.tema.length, tema2427: o.tema2226.length, jcr: o.jcr.length, jcr2627: o.jcr2y.length }; } catch (e) {} }
+  var a = {
+    id: String(x.id), dataSottomissione: x.dataSottomissione || '', title: (x.titolo || '') + (x.sottotitolo ? ': ' + x.sottotitolo : ''),
+    authors: (x.autori || []).map(function (y) { return ((y.nome || '') + ' ' + (y.cognome || '')).trim(); }).filter(Boolean).join(', '),
+    affiliation: x.affiliazioni != null ? x.affiliazioni : Array.from(new Set((x.autori || []).map(function (y) { return y.affiliazione; }).filter(Boolean))).join('; '),
+    nationality: paesi.join('; '), intl: _ojsIntl(x), abstract: x.abstract || '', length: 0, impaginato: false, notesLog: [], highlight: false, oneDrive: '',
+    section: x.sezione || 'LUME', status: 'Sottomesso', dataRifiuto: '', step: '1', lastModified: new Date().toISOString(),
+    issue: '', articleNum: null, deadline: '', editor: '', copyeditor: '', gatekeeper: gk, similarity: null, aiPercent: null,
+    refsTotal: +m.refs || 0, citeTeMA: +m.tema || 0, citeTeMA2226: +m.tema2427 || 0, citeJCR: +m.jcr || 0, citeJCR2y: +m.jcr2627 || 0,
+    comunicazioneInviata: false, dataComunicazione: '', rispostaAutori: '', revisori: [], revisori2: [], decisioneEditor: '', decisioneEditor2: '',
+    dataRevisione: '', dataRevisione2: '', dataAccettazione: '', dataAccettazione2: '', esitoFinale: '', dataEsitoFinale: '', vistoRedazione: false
+  };
+  return autoStep(a);
+}
+function ojsSpostaTuttiGk() {
+  if (currentUser !== 'RedazioneTeMA') return;
+  var R = _ojsFiltrati(), v = R.filtrati.filter(function (x) { return !articles.some(function (a) { return String(a.id) === String(x.id); }); });
+  if (!v.length) return;
+  var senza = v.filter(function (x) { return !x.dataSottomissione; }).map(function (x) { return '#' + x.id; });
+  var msg = 'Sposto ' + v.length + ' articol' + (v.length === 1 ? 'o' : 'i') + (v.length < R.tutti.length ? ' (quelli mostrati con i filtri attuali, su ' + R.tutti.length + ')' : '') +
+    ' nel gestionale, con GateKeeper ' + OJS_GK_PREDEFINITO + ': andranno in «GateKeeper evaluation» (St.2).\n\n' +
+    v.slice(0, 15).map(function (x) { return '#' + x.id + ' ' + String(x.titolo || '').slice(0, 70); }).join('\n') + (v.length > 15 ? '\n… e altri ' + (v.length - 15) : '') +
+    (senza.length ? '\n\nAttenzione: senza data di sottomissione ' + senza.join(', ') + '.' : '') + '\n\nProcedo?';
+  if (!confirm(msg)) return;
+  v.forEach(function (x) { var a = _ojsArticoloDaVoce(x, OJS_GK_PREDEFINITO); articles.push(a); _lastSavedArtId = a.id; schedSave(); });
+  ssShow('\u2705', 'Nuovi da OJS', v.length + ' articol' + (v.length === 1 ? 'o spostato' : 'i spostati') + ' in GateKeeper evaluation e assegnat' + (v.length === 1 ? 'o' : 'i') + ' a ' + OJS_GK_PREDEFINITO + '. Il salvataggio prosegue un articolo alla volta: attendi «Salvato e verificato».', true);
+  refresh();
 }
 function ojsImportaVoce(x) {
   openNewArt();
