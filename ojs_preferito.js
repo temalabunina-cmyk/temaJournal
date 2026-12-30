@@ -53,7 +53,8 @@
     var sj = form.querySelector('input[name="subject"]');
     if (sj) { sj.value = pl.s || ''; sj.dispatchEvent(new Event('input', { bubbles: true })); sj.dispatchEvent(new Event('change', { bubbles: true })); fatti.push('oggetto'); } else manca.push('oggetto');
     var ta = form.querySelector('textarea[name="comment"]');
-    var html = String(pl.c).split(/\n/).map(function (r) { return '<p>' + r.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</p>'; }).join('');
+    var html = pl.h ? String(pl.h).replace(/<(?!\/?(p|a)\b)[^>]*>/gi, '').replace(/<a\b(?![^>]*href="https:\/\/)[^>]*>/gi, '<a>') :   /* v.241: HTML con il link al template; solo <p> e <a href="https://…"> */
+      String(pl.c).split(/\n/).map(function (r) { return '<p>' + r.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</p>'; }).join('');
     if (ta) {
       var ed = await ASPETTA(function () { return window.tinymce && ta.id && window.tinymce.get(ta.id); }, 6000);
       if (ed) ed.setContent(html); else ta.value = pl.c;

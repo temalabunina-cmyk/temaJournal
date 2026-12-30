@@ -357,7 +357,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.240 &middot; 30/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.241 &middot; 30/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -3688,7 +3688,15 @@ function checkAntiplagio() {
 /* v.236 (richiesta dell'utente): comunicazione agli autori quando AI > 30%.
    Il testo si incolla in OJS > Pre-Review Discussions con il report Turnitin allegato. */
 /* v.239 (richiesta dell'utente): se l'articolo non è impaginato nel template, l'email chiede anche di adeguarlo */
-var TEMA_TEMPLATE_URL = 'https://temalabunina-cmyk.github.io/temaJournal/Format_TeMA_paper_2026.docx';
+/* v.241 (indicazione dell'utente): link Dropbox al template, ancorato al testo «TeMA Journal Format» (non l'URL per esteso) */
+var TEMA_TEMPLATE_URL = 'https://www.dropbox.com/scl/fi/qkeuaf0b6bipg5ncb0soe/Format_TeMA_paper_2026.docx?rlkey=ifhalvpac8hpwwvgof28n8qzl&st=26rz3zyp&dl=0';
+var TEMA_TEMPLATE_TESTO = 'TeMA Journal Format';
+/* testo → HTML con il link ancorato (per OJS e per la copia formattata) */
+function _aiComHtml(t) {
+  return String(t).split(/\n/).map(function (r) {
+    return '<p>' + esc(r).split(TEMA_TEMPLATE_TESTO).join('<a href="' + esc(TEMA_TEMPLATE_URL) + '">' + TEMA_TEMPLATE_TESTO + '</a>') + '</p>';
+  }).join('');
+}
 function _aiComTesto() {
   var formato = !document.getElementById('fImpaginato').checked;   /* v.240: si usa il campo «Articolo impaginato» della scheda */
   var g = function(id){ var e=document.getElementById(id); return e ? String(e.value||'').trim() : ''; };
@@ -3702,7 +3710,7 @@ function _aiComTesto() {
     'TeMA Journal of Land Use, Mobility and Environment publishes research, applications and contributions that take an integrated approach to spatial planning and mobility.\n' +
     'Before starting the review process, we conduct a preliminary assessment of each submitted manuscript to determine its alignment with the journal\'s objectives and scientific content.\n' +
     'We regret to inform you that, following this evaluation, your manuscript does not meet our AI evaluation criteria: the share of text identified as AI-generated is ' + ai + '%, above the 30% threshold. We have attached the AI report obtained with Turnitin.\n' +
-    (formato ? 'In addition, the manuscript has not been prepared using the TeMA Journal template. Please revise it according to the journal\'s format (template available at ' + TEMA_TEMPLATE_URL + '), including the title page, headings, figure and table captions and references.\n' : '') +
+    (formato ? 'In addition, the manuscript has not been prepared using the TeMA Journal template. Please revise it according to the ' + TEMA_TEMPLATE_TESTO + ', including the title page, headings, figure and table captions and references.\n' : '') +
     'We would like to highlight that AI detection tools, including Turnitin, have inherent limitations. The reported score should be considered indicative rather than definitive, as false positives and false negatives may occur. These tools do not assess the originality or scientific quality of the content, and their accuracy can vary depending on language and writing style. The results of this check should therefore be regarded as preliminary indicators.\n' +
     'We kindly ask you to address ' + (formato ? 'these issues' : 'this issue') + ' before the review process formally begins.\n' +
     'Please confirm that you have received this email and that you can complete the requested modifications within two weeks (by ' + scad + ').\n' +
@@ -3735,7 +3743,10 @@ function aiComRigenera() {
 function aiComCopia(quale) {
   var el = document.getElementById(quale === 'oggetto' ? 'aiComOggetto' : 'aiComCorpo');
   var ok = function(){ document.getElementById('aiComEsito').textContent = (quale === 'oggetto' ? 'Oggetto' : 'Testo') + ' copiato.'; };
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(el.value).then(ok, function(){ el.select(); document.execCommand('copy'); ok(); });
+  if (quale !== 'oggetto' && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+    /* v.241: testo copiato anche formattato, così «TeMA Journal Format» resta un link quando si incolla in OJS */
+    navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([_aiComHtml(el.value)], { type: 'text/html' }), 'text/plain': new Blob([el.value], { type: 'text/plain' }) })]).then(ok, function(){ el.select(); document.execCommand('copy'); ok(); });
+  } else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(el.value).then(ok, function(){ el.select(); document.execCommand('copy'); ok(); });
   else { el.select(); document.execCommand('copy'); ok(); }
 }
 /* v.237: passa oggetto e testo (anche modificati qui) al preferito in OJS tramite l'indirizzo (#temaAiCom=...) */
@@ -3743,7 +3754,7 @@ function aiComOjs() {
   if (!editingArtId) return;
   var ok = false; try { ok = localStorage.getItem('tema_preferitoOJS2') === '1'; } catch (e) {}
   if (!ok) { window._bmDopo = function () { document.getElementById('aiComModal').classList.add('open'); aiComOjs(); }; document.getElementById('aiComModal').classList.remove('open'); apriPreferitoOJS(true); return; }
-  var pl = { id: String(editingArtId), s: document.getElementById('aiComOggetto').value, c: document.getElementById('aiComCorpo').value };
+  var pl = { id: String(editingArtId), s: document.getElementById('aiComOggetto').value, c: document.getElementById('aiComCorpo').value, h: _aiComHtml(document.getElementById('aiComCorpo').value) };
   var u8 = new TextEncoder().encode(JSON.stringify(pl)), bs = ''; u8.forEach(function (c) { bs += String.fromCharCode(c); });
   window.open('https://serena.sharepress.it/tema/workflow/index/' + encodeURIComponent(editingArtId) + '/1#temaAiCom=' + encodeURIComponent(btoa(bs)), '_blank');
   document.getElementById('aiComEsito').innerHTML = 'Aperto OJS: clicca il preferito <b>«TeMA ← OJS»</b>, allega il report e premi OK. Poi torna qui e premi «Segna come inviata».';
