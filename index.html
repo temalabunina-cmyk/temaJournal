@@ -357,7 +357,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.239 &middot; 30/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.240 &middot; 30/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -975,8 +975,8 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   <h3 style="margin:0 0 .4rem;font-size:var(--fs)">&#9993; Comunicazione AI &gt; 30% agli autori</h3>
   <p style="font-size:15px;color:var(--tx2);margin:0 0 10px"><b>Prepara in OJS</b> apre l'articolo in OJS: clicca il preferito <b>«TeMA ← OJS»</b> e la discussione (Pre-Review Discussions &rarr; Add discussion) si compila con autori, oggetto e testo. Tu <b>alleghi il report AI di Turnitin</b> e premi OK. Senza preferito: copia oggetto e testo e incollali a mano.</p>
   <div style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:0 0 10px;padding:8px 12px;background:var(--sur2);border-radius:var(--r);font-size:15px">
-    <span id="aiComImp"></span>
-    <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="aiComFormato" style="width:auto" onchange="aiComRigenera()"> Chiedi di adeguare il manoscritto al template TeMA</label>
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="aiComImpaginato" style="width:auto" onchange="aiComImpCambia()"> <b>Articolo impaginato</b></label>
+    <span id="aiComImpNota" style="color:var(--tx2)"></span>
   </div>
   <div class="fr"><label>Oggetto</label><div style="display:flex;gap:6px"><input id="aiComOggetto" style="flex:1"><button type="button" class="btn" onclick="aiComCopia('oggetto')">Copia</button></div></div>
   <div class="fr"><label>Testo</label><textarea id="aiComCorpo" rows="16" style="font-size:14px;line-height:1.45"></textarea></div>
@@ -3690,7 +3690,7 @@ function checkAntiplagio() {
 /* v.239 (richiesta dell'utente): se l'articolo non è impaginato nel template, l'email chiede anche di adeguarlo */
 var TEMA_TEMPLATE_URL = 'https://temalabunina-cmyk.github.io/temaJournal/Format_TeMA_paper_2026.docx';
 function _aiComTesto() {
-  var fc = document.getElementById('aiComFormato'), formato = !!(fc && fc.checked);
+  var formato = !document.getElementById('fImpaginato').checked;   /* v.240: si usa il campo «Articolo impaginato» della scheda */
   var g = function(id){ var e=document.getElementById(id); return e ? String(e.value||'').trim() : ''; };
   var titolo = g('fTitle').replace(/\s+/g,' '), id = g('fId') || editingArtId || '', ai = g('fAi');
   var d = new Date(); d.setDate(d.getDate()+14);
@@ -3711,12 +3711,18 @@ function _aiComTesto() {
   return { oggetto: oggetto, corpo: corpo };
 }
 function aiComApri() {
-  var imp = !!document.getElementById('fImpaginato').checked;
-  document.getElementById('aiComImp').innerHTML = 'Articolo impaginato nel template TeMA (dalla scheda): <b>' + (imp ? 'sì' : 'no') + '</b>';
-  document.getElementById('aiComFormato').checked = !imp;
+  var fi = document.getElementById('fImpaginato'), ci = document.getElementById('aiComImpaginato');
+  ci.checked = fi.checked; ci.disabled = fi.disabled || !!fi.closest('.field-locked');
+  aiComRigenera();
+}
+/* v.240: la casella della finestra è lo stesso campo «Articolo impaginato» della scheda (si salva con Salva) */
+function aiComImpCambia() {
+  document.getElementById('fImpaginato').checked = document.getElementById('aiComImpaginato').checked;
   aiComRigenera();
 }
 function aiComRigenera() {
+  var imp = document.getElementById('fImpaginato').checked;
+  document.getElementById('aiComImpNota').textContent = imp ? '— il testo non parla del template' : '— il testo chiede di adeguare il manoscritto al template TeMA';
   var t = _aiComTesto();
   document.getElementById('aiComOggetto').value = t.oggetto;
   document.getElementById('aiComCorpo').value = t.corpo;
