@@ -357,7 +357,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.232 &middot; 27/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.233 &middot; 30/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -3986,7 +3986,14 @@ function ojsImportaDaHash() {
   var x; try { var bin = atob(b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); x = JSON.parse(new TextDecoder().decode(u8)); } catch (e) { ssShow('\u26a0\ufe0f', 'Importa da OJS', 'Dati da OJS non leggibili: riprova dal preferito.', true, '#d97706'); return; }
   if (OJS_PREFERITO_UTENTI.indexOf(currentUser) < 0) { ssShow('\u2139\ufe0f', 'Importa da OJS', 'Questa funzione per ora è in prova solo per gli account ' + OJS_PREFERITO_UTENTI.join(' e ') + '.', true, '#d97706'); return; }
   var a = (articles || []).filter(function (y) { return String(y.id) === String(x.id); })[0];
-  if (!a) { ssShow('\u2139\ufe0f', 'Importa da OJS', 'L\'articolo #' + x.id + ' non è ancora nel gestionale: lo inserisce la Redazione.', true, '#d97706'); return; }
+  if (!a) {
+    /* v.233: la Redazione può inserire direttamente un articolo nuovo dal preferito, come dal pannello «Nuovi da OJS» */
+    if (OJS_PREFERITO_TUTTI.indexOf(currentUser) < 0) { ssShow('\u2139\ufe0f', 'Importa da OJS', 'L\'articolo #' + x.id + ' non è ancora nel gestionale: lo inserisce la Redazione.', true, '#d97706'); return; }
+    if (!x.sezione) x.sezione = { '37': 'LUME', '38': 'Focus', '231': 'RNs' }[String(x.sezioneId || '')] || '';
+    ojsImportaVoce(x);
+    _ojsBox('<b>Nuovo articolo letto da OJS</b> — controlla i dati (titolo, autori, affiliazioni, nazionalità, sezione, metriche) e premi <b>Salva</b>: entra nel gestionale allo step 1.');
+    return;
+  }
   if (!_ojsPuoAggiornare(a)) { ssShow('\u2139\ufe0f', 'Importa da OJS', 'L\'articolo #' + x.id + ' non è assegnato a te nel gestionale (editor: ' + (a.editor || 'nessuno') + ').', true, '#d97706'); return; }
   openEditArt(a.id);
   ojsApplica(x, a);
@@ -4142,6 +4149,10 @@ function ojsSalvaVoce() {
 }
 function ojsImporta(id) {
   var x = (_ojsNuovi || []).filter(function (y) { return String(y.id) === String(id); })[0]; if (!x) return;
+  ojsImportaVoce(x);
+}
+/* v.233: apre «Nuovo articolo» precompilato da una voce (pannello Nuovi da OJS o preferito TeMA ← OJS) */
+function ojsImportaVoce(x) {
   openNewArt();
   var set = function (k, v) { var e = document.getElementById(k); if (e) e.value = v; };
   set('fId', x.id);
