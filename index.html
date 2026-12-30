@@ -357,7 +357,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.238 &middot; 30/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.239 &middot; 30/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -974,6 +974,10 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <div class="modal" style="max-width:760px">
   <h3 style="margin:0 0 .4rem;font-size:var(--fs)">&#9993; Comunicazione AI &gt; 30% agli autori</h3>
   <p style="font-size:15px;color:var(--tx2);margin:0 0 10px"><b>Prepara in OJS</b> apre l'articolo in OJS: clicca il preferito <b>«TeMA ← OJS»</b> e la discussione (Pre-Review Discussions &rarr; Add discussion) si compila con autori, oggetto e testo. Tu <b>alleghi il report AI di Turnitin</b> e premi OK. Senza preferito: copia oggetto e testo e incollali a mano.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:0 0 10px;padding:8px 12px;background:var(--sur2);border-radius:var(--r);font-size:15px">
+    <span id="aiComImp"></span>
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="aiComFormato" style="width:auto" onchange="aiComRigenera()"> Chiedi di adeguare il manoscritto al template TeMA</label>
+  </div>
   <div class="fr"><label>Oggetto</label><div style="display:flex;gap:6px"><input id="aiComOggetto" style="flex:1"><button type="button" class="btn" onclick="aiComCopia('oggetto')">Copia</button></div></div>
   <div class="fr"><label>Testo</label><textarea id="aiComCorpo" rows="16" style="font-size:14px;line-height:1.45"></textarea></div>
   <div id="aiComEsito" style="color:var(--grn,#1b7f3b);font-size:14px;min-height:18px"></div>
@@ -3683,7 +3687,10 @@ function checkAntiplagio() {
 
 /* v.236 (richiesta dell'utente): comunicazione agli autori quando AI > 30%.
    Il testo si incolla in OJS > Pre-Review Discussions con il report Turnitin allegato. */
+/* v.239 (richiesta dell'utente): se l'articolo non è impaginato nel template, l'email chiede anche di adeguarlo */
+var TEMA_TEMPLATE_URL = 'https://temalabunina-cmyk.github.io/temaJournal/Format_TeMA_paper_2026.docx';
 function _aiComTesto() {
+  var fc = document.getElementById('aiComFormato'), formato = !!(fc && fc.checked);
   var g = function(id){ var e=document.getElementById(id); return e ? String(e.value||'').trim() : ''; };
   var titolo = g('fTitle').replace(/\s+/g,' '), id = g('fId') || editingArtId || '', ai = g('fAi');
   var d = new Date(); d.setDate(d.getDate()+14);
@@ -3695,14 +3702,21 @@ function _aiComTesto() {
     'TeMA Journal of Land Use, Mobility and Environment publishes research, applications and contributions that take an integrated approach to spatial planning and mobility.\n' +
     'Before starting the review process, we conduct a preliminary assessment of each submitted manuscript to determine its alignment with the journal\'s objectives and scientific content.\n' +
     'We regret to inform you that, following this evaluation, your manuscript does not meet our AI evaluation criteria: the share of text identified as AI-generated is ' + ai + '%, above the 30% threshold. We have attached the AI report obtained with Turnitin.\n' +
+    (formato ? 'In addition, the manuscript has not been prepared using the TeMA Journal template. Please revise it according to the journal\'s format (template available at ' + TEMA_TEMPLATE_URL + '), including the title page, headings, figure and table captions and references.\n' : '') +
     'We would like to highlight that AI detection tools, including Turnitin, have inherent limitations. The reported score should be considered indicative rather than definitive, as false positives and false negatives may occur. These tools do not assess the originality or scientific quality of the content, and their accuracy can vary depending on language and writing style. The results of this check should therefore be regarded as preliminary indicators.\n' +
-    'We kindly ask you to address this issue before the review process formally begins.\n' +
+    'We kindly ask you to address ' + (formato ? 'these issues' : 'this issue') + ' before the review process formally begins.\n' +
     'Please confirm that you have received this email and that you can complete the requested modifications within two weeks (by ' + scad + ').\n' +
     'Sincerely,\n' +
     'TeMA Journal Editorial Committee';
   return { oggetto: oggetto, corpo: corpo };
 }
 function aiComApri() {
+  var imp = !!document.getElementById('fImpaginato').checked;
+  document.getElementById('aiComImp').innerHTML = 'Articolo impaginato nel template TeMA (dalla scheda): <b>' + (imp ? 'sì' : 'no') + '</b>';
+  document.getElementById('aiComFormato').checked = !imp;
+  aiComRigenera();
+}
+function aiComRigenera() {
   var t = _aiComTesto();
   document.getElementById('aiComOggetto').value = t.oggetto;
   document.getElementById('aiComCorpo').value = t.corpo;
