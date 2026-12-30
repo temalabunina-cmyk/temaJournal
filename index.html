@@ -357,7 +357,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.236 &middot; 30/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.237 &middot; 30/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -903,7 +903,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
     <button class="btn" type="button" onclick="copiaPreferitoOJS(this)">Copia il codice</button>
     <button class="btn" type="button" onclick="document.getElementById('bmModal').classList.remove('open')">Chiudi</button>
-    <button class="btn btn-p" type="button" id="bmApriOjs" style="display:none" onclick="try{localStorage.setItem('tema_preferitoOJS2','1')}catch(e){}document.getElementById('bmModal').classList.remove('open');_ojsApriArticolo()">Ho installato il preferito: apri OJS</button>
+    <button class="btn btn-p" type="button" id="bmApriOjs" style="display:none" onclick="try{localStorage.setItem('tema_preferitoOJS2','1')}catch(e){}document.getElementById('bmModal').classList.remove('open');var f=window._bmDopo||_ojsApriArticolo;window._bmDopo=null;f()">Ho installato il preferito: apri OJS</button>
   </div>
 </div>
 </div>
@@ -972,14 +972,14 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <div class="modal-bg" id="aiComModal">
 <div class="modal" style="max-width:760px">
   <h3 style="margin:0 0 .4rem;font-size:var(--fs)">&#9993; Comunicazione AI &gt; 30% agli autori</h3>
-  <p style="font-size:15px;color:var(--tx2);margin:0 0 10px">In OJS apri l'articolo &rarr; <b>Pre-Review Discussions</b> &rarr; <b>Add discussion</b>: aggiungi gli autori, incolla oggetto e testo e <b>allega il report AI di Turnitin</b>.</p>
+  <p style="font-size:15px;color:var(--tx2);margin:0 0 10px"><b>Prepara in OJS</b> apre l'articolo in OJS: clicca il preferito <b>«TeMA ← OJS»</b> e la discussione (Pre-Review Discussions &rarr; Add discussion) si compila con autori, oggetto e testo. Tu <b>alleghi il report AI di Turnitin</b> e premi OK. Senza preferito: copia oggetto e testo e incollali a mano.</p>
   <div class="fr"><label>Oggetto</label><div style="display:flex;gap:6px"><input id="aiComOggetto" style="flex:1"><button type="button" class="btn" onclick="aiComCopia('oggetto')">Copia</button></div></div>
   <div class="fr"><label>Testo</label><textarea id="aiComCorpo" rows="16" style="font-size:14px;line-height:1.45"></textarea></div>
   <div id="aiComEsito" style="color:var(--grn,#1b7f3b);font-size:14px;min-height:18px"></div>
   <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px">
     <button class="btn" type="button" onclick="document.getElementById('aiComModal').classList.remove('open')">Chiudi</button>
     <button class="btn" type="button" onclick="aiComCopia('corpo')">Copia testo</button>
-    <button class="btn" type="button" onclick="_ojsApriArticolo()">Apri l'articolo in OJS</button>
+    <button class="btn" type="button" onclick="aiComOjs()" title="Apre la fase Submission in OJS: lì clicca il preferito «TeMA ← OJS» per compilare Add discussion">Prepara in OJS (preferito)</button>
     <button class="btn btn-p" type="button" id="aiComSegna" onclick="aiComSegna()">Segna come inviata</button>
   </div>
 </div>
@@ -3717,6 +3717,16 @@ function aiComCopia(quale) {
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(el.value).then(ok, function(){ el.select(); document.execCommand('copy'); ok(); });
   else { el.select(); document.execCommand('copy'); ok(); }
 }
+/* v.237: passa oggetto e testo (anche modificati qui) al preferito in OJS tramite l'indirizzo (#temaAiCom=...) */
+function aiComOjs() {
+  if (!editingArtId) return;
+  var ok = false; try { ok = localStorage.getItem('tema_preferitoOJS2') === '1'; } catch (e) {}
+  if (!ok) { window._bmDopo = function () { document.getElementById('aiComModal').classList.add('open'); aiComOjs(); }; document.getElementById('aiComModal').classList.remove('open'); apriPreferitoOJS(true); return; }
+  var pl = { id: String(editingArtId), s: document.getElementById('aiComOggetto').value, c: document.getElementById('aiComCorpo').value };
+  var u8 = new TextEncoder().encode(JSON.stringify(pl)), bs = ''; u8.forEach(function (c) { bs += String.fromCharCode(c); });
+  window.open('https://serena.sharepress.it/tema/workflow/index/' + encodeURIComponent(editingArtId) + '/1#temaAiCom=' + encodeURIComponent(btoa(bs)), '_blank');
+  document.getElementById('aiComEsito').innerHTML = 'Aperto OJS: clicca il preferito <b>«TeMA ← OJS»</b>, allega il report e premi OK. Poi torna qui e premi «Segna come inviata».';
+}
 function aiComSegna() {
   var cb = document.getElementById('fComunicazioneInviata');
   if (!cb || cb.disabled) return;
@@ -4076,6 +4086,7 @@ var OJS_PREFERITO_TUTTI = ['RedazioneTeMA'];   /* v.232: account che possono agg
 function _ojsPuoAggiornare(a) { return !!a && OJS_PREFERITO_UTENTI.indexOf(currentUser) >= 0 && (OJS_PREFERITO_TUTTI.indexOf(currentUser) >= 0 || (a.editor || '') === currentUser); }
 var OJS_PREFERITO_CODICE = "(function(){var s=document.createElement('script');s.src='https://temalabunina-cmyk.github.io/temaJournal/ojs_preferito.js?t='+Date.now();s.onerror=function(){alert('Preferito TeMA: impossibile caricare ojs_preferito.js')};document.head.appendChild(s)})()";   /* v.221: il preferito carica ojs_preferito.js dal sito, cosi' gli aggiornamenti non richiedono di reinstallarlo */
 function apriPreferitoOJS(conApri) {
+  if (!conApri) window._bmDopo = null;
   var a = document.getElementById('bmLink'); if (a) a.href = 'javascript:' + encodeURIComponent(OJS_PREFERITO_CODICE);
   var b = document.getElementById('bmApriOjs'); if (b) b.style.display = conApri ? '' : 'none';
   document.getElementById('bmModal').classList.add('open');
@@ -4087,7 +4098,7 @@ function ojsAggiornaScheda() {
   if (!editingArtId) return;
   if (!confirm('Si apre l\'articolo #' + editingArtId + ' in OJS: lì clicca il preferito "TeMA ← OJS".\n\nQuando torni, la scheda viene ricaricata con i dati di OJS: se hai modifiche non salvate, annulla e salva prima.')) return;
   var ok = false; try { ok = localStorage.getItem('tema_preferitoOJS2') === '1'; } catch (e) {}
-  if (!ok) { apriPreferitoOJS(true); return; }
+  if (!ok) { window._bmDopo = null; apriPreferitoOJS(true); return; }
   _ojsApriArticolo();
 }
 function copiaPreferitoOJS(btn) {
