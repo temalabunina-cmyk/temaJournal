@@ -357,7 +357,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.237 &middot; 30/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.238 &middot; 30/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -423,6 +423,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
     <select id="ojsSez" onchange="ojsRender()"><option value="">Tutte le sezioni</option><option>LUME</option><option>Focus</option><option>RNs</option><option value="-">Senza sezione</option></select>
     <select id="ojsProv" onchange="ojsRender()"><option value="">Nazionali e internazionali</option><option value="no">Solo nazionali</option><option value="si">Solo internazionali</option></select>
     <select id="ojsPaese" onchange="ojsRender()"><option value="">Tutti i paesi</option></select>
+    <select id="ojsTpl" onchange="ojsRender()"><option value="">Template: tutti</option><option value="si">Template TeMA: sì</option><option value="parziale">Template TeMA: parziale</option><option value="no">Template TeMA: no</option><option value="pdf">Solo PDF</option><option value="-">Non verificato</option></select>
     <select id="ojsVer" onchange="ojsRender()"><option value="">Con e senza note</option><option value="si">Solo «Da verificare»</option><option value="no">Senza note</option></select>
     <button class="btn" onclick="ojsAzzeraFiltri()" style="font-size:14px">Azzera</button>
   </div>
@@ -4018,10 +4019,10 @@ var OJS_GK_PREDEFINITO = 'Lilli Gargiulo';
 function _ojsTesto(x) { return [x.id, x.titolo, x.sottotitolo, (x.autori || []).map(function (a) { return (a.nome || '') + ' ' + (a.cognome || ''); }).join(' '), x.affiliazioni, _ojsPaesi(x).join(' '), (x.keywords || []).join(' ')].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 function _ojsIntl(x) { var p = _ojsPaesi(x); return !p.length ? '' : (p.every(function (n) { return n === 'Italia'; }) ? 'no' : 'si'); }
 function _ojsRefs(x) { return x.references ? raVoci(x.references).length : (x.metriche ? (+x.metriche.refs || 0) : 0); }
-function ojsAzzeraFiltri() { ['ojsCerca', 'ojsSez', 'ojsProv', 'ojsPaese', 'ojsVer'].forEach(function (k) { var e = document.getElementById(k); if (e) e.value = ''; }); var o = document.getElementById('ojsOrd'); if (o) o.value = 'data-desc'; ojsRender(); }
+function ojsAzzeraFiltri() { ['ojsCerca', 'ojsSez', 'ojsProv', 'ojsPaese', 'ojsVer', 'ojsTpl'].forEach(function (k) { var e = document.getElementById(k); if (e) e.value = ''; }); var o = document.getElementById('ojsOrd'); if (o) o.value = 'data-desc'; ojsRender(); }
 function _ojsFiltrati() {
   var v = _ojsVisibili(), val = function (k) { var e = document.getElementById(k); return e ? e.value : ''; };
-  var q = val('ojsCerca').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(), sez = val('ojsSez'), prov = val('ojsProv'), pa = val('ojsPaese'), ver = val('ojsVer'), ord = val('ojsOrd') || 'data-desc';
+  var q = val('ojsCerca').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(), sez = val('ojsSez'), prov = val('ojsProv'), pa = val('ojsPaese'), ver = val('ojsVer'), tpl = val('ojsTpl'), ord = val('ojsOrd') || 'data-desc';
   var f = v.filter(function (x) {
     if (q && q.split(/\s+/).some(function (t) { return _ojsTesto(x).indexOf(t) < 0; })) return false;
     if (sez === '-' ? !!x.sezione : (sez && x.sezione !== sez)) return false;
@@ -4029,6 +4030,8 @@ function _ojsFiltrati() {
     if (pa && _ojsPaesi(x).indexOf(pa) < 0) return false;
     if (ver === 'si' && !x.daVerificare) return false;
     if (ver === 'no' && x.daVerificare) return false;
+    var te = x.template && x.template.esito || '';
+    if (tpl === '-' ? !!te : (tpl && te !== tpl)) return false;
     return true;
   });
   var cmp = {
@@ -4062,7 +4065,7 @@ function ojsRender() {
       '<div class="card-txt" style="flex:1;min-width:0">' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:4px"><span style="font-weight:700;color:var(--tx3);font-family:monospace">#' + esc(x.id) + '</span>' +
           '<span style="color:var(--tx3);font-size:14px">sottomesso il ' + esc(x.dataSottomissione ? new Date(x.dataSottomissione).toLocaleDateString('it-IT') : '—') + '</span>' +
-          (x.sezione ? '<span class="badge b-gray">' + esc(x.sezione) + '</span>' : '') +
+          (x.sezione ? '<span class="badge b-gray">' + esc(x.sezione) + '</span>' : '') + _tplBadge(x.template) +
           (paesi.length ? '<span class="badge ' + (paesi.every(function (n) { return n === 'Italia'; }) ? 'b-gray' : 'b-teal') + '">' + esc(paesi.join(', ')) + '</span>' : '') + '</div>' +
         '<div style="font-weight:600;line-height:1.4">' + esc(x.titolo) + (x.sottotitolo ? ': ' + esc(x.sottotitolo) : '') + '</div>' +
         '<div style="color:var(--tx2);margin-top:2px">' + esc((x.autori || []).map(function (a) { return ((a.nome || '') + ' ' + (a.cognome || '')).trim(); }).join(', ')) + '</div>' +
@@ -4115,6 +4118,13 @@ function _ojsCatturaHash() {
 _ojsCatturaHash();
 window.addEventListener('hashchange', function () { if (_ojsCatturaHash() && typeof articles !== 'undefined' && articles && articles.length) ojsImportaDaHash(); });
 var OJS_IMPORTA_REVISORI = false;   /* v.225: revisori esclusi dall'importazione da OJS */
+/* v.238: verifica del template TeMA fatta dal preferito sul file dell'autore in OJS */
+var _TPL_ETI = { si: 'sì', parziale: 'parziale', no: 'no', pdf: 'non verificabile (PDF)' };
+function _tplBadge(t) {
+  if (!t || !t.esito) return '';
+  var c = { si: 'b-ok', parziale: 'b-amber', no: 'b-no', pdf: 'b-gray' }[t.esito] || 'b-gray';
+  return '<span class="badge ' + c + '" title="' + esc((t.dettaglio || '') + (t.file ? ' — file: ' + t.file : '') + (t.parole ? ' — ' + t.parole + ' parole' : '')) + '">Template TeMA: ' + esc(_TPL_ETI[t.esito] || t.esito) + '</span>';
+}
 var _ojsImportato = null;   /* v.222: modifiche importate da OJS in attesa dell'ok dell'Editor al Salva */
 function _ojsBox(html) { if (!html) _ojsImportato = null; var b = document.getElementById('ojsSyncBox'); if (!b) return; b.innerHTML = html || ''; b.style.display = html ? 'block' : 'none'; }
 function _ojsNomeChiave(n) { return String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 1; }).sort().join(' '); }
@@ -4188,6 +4198,13 @@ function ojsApplica(x, a) {
     var _m1 = ['fRefs', 'fCTeMA', 'fCTeMA2226', 'fCJCR', 'fCJCR2y'].map(function (k) { return val(k) || '0'; }).join('/');
     if (_m0 !== _m1) fatti.push('Metriche delle references ricalcolate (refs/TeMA/TeMA 24-27/JCR/JCR 26-27: ' + _m0 + ' → ' + _m1 + ')');
   }
+  /* v.238: template TeMA verificato sul file dell'autore */
+  var tp = x.template;
+  if (tp && (tp.esito === 'si' || tp.esito === 'no')) {
+    var ci = document.getElementById('fImpaginato'), vuole = tp.esito === 'si';
+    if (ci && ci.checked !== vuole) { ci.checked = vuole; fatti.push('Articolo impaginato: ' + (vuole ? 'sì' : 'no') + ' (template TeMA ' + (vuole ? 'usato' : 'non usato') + ' nel file ' + (tp.file || '') + ')'); }
+  } else if (tp && tp.esito) diversi.push('Template TeMA: ' + (_TPL_ETI[tp.esito] || tp.esito) + (tp.dettaglio ? ' — ' + tp.dettaglio : '') + ' («Articolo impaginato» non modificato)');
+  if (tp && +tp.caratteri) set('fLen', String(tp.caratteri), 'Lunghezza');
   /* revisori: aggiorna stato, giudizio e scadenza; aggiunge quelli mancanti; non cancella nulla */
   var mappa = buildRevMap();
   /* v.225 (decisione dell'utente): l'importazione da OJS NON tocca i revisori: si gestiscono solo a mano nel gestionale */
@@ -4313,7 +4330,9 @@ function ojsAggiungiAlPannello(x) {
     sezione: { '37': 'LUME', '38': 'Focus', '231': 'RNs' }[String(x.sezioneId || '')] || '',
     autori: (x.autori || []).map(function (a) { return { nome: ((a.nome || '') + ' ' + (a.cognome || '')).trim(), cognome: '' }; }),
     affiliazioni: aff, nazioni: _ojsPaesi({ autori: x.autori || [] }), abstract: x.abstract || '', metriche: met,
-    daVerificare: 'letto da OJS con il preferito: controlla affiliazioni e nazionalità'
+    daVerificare: 'letto da OJS con il preferito: controlla affiliazioni e nazionalità' +
+      (x.template && x.template.esito && x.template.esito !== 'si' ? '; template TeMA: ' + (_TPL_ETI[x.template.esito] || x.template.esito) + (x.template.dettaglio ? ' (' + x.template.dettaglio + ')' : '') : ''),
+    template: x.template || null
   };
   ssShow('\u23f3', 'Nuovi da OJS', 'Aggiungo l\'articolo #' + voce.id + ' al pannello…', false);
   _api('dati.ojsAggiungi', { voce: voce }).then(function (j) {
@@ -4334,7 +4353,7 @@ function _ojsArticoloDaVoce(x, gk) {
     id: String(x.id), dataSottomissione: x.dataSottomissione || '', title: (x.titolo || '') + (x.sottotitolo ? ': ' + x.sottotitolo : ''),
     authors: (x.autori || []).map(function (y) { return ((y.nome || '') + ' ' + (y.cognome || '')).trim(); }).filter(Boolean).join(', '),
     affiliation: x.affiliazioni != null ? x.affiliazioni : Array.from(new Set((x.autori || []).map(function (y) { return y.affiliazione; }).filter(Boolean))).join('; '),
-    nationality: paesi.join('; '), intl: _ojsIntl(x), abstract: x.abstract || '', length: 0, impaginato: false, notesLog: [], highlight: false, oneDrive: '',
+    nationality: paesi.join('; '), intl: _ojsIntl(x), abstract: x.abstract || '', length: (x.template && +x.template.caratteri) || 0, impaginato: !!(x.template && x.template.esito === 'si'), notesLog: [], highlight: false, oneDrive: '',
     section: x.sezione || 'LUME', status: 'Sottomesso', dataRifiuto: '', step: '1', lastModified: new Date().toISOString(),
     issue: '', articleNum: null, deadline: '', editor: '', copyeditor: '', gatekeeper: gk, similarity: null, aiPercent: null,
     refsTotal: +m.refs || 0, citeTeMA: +m.tema || 0, citeTeMA2226: +m.tema2427 || 0, citeJCR: +m.jcr || 0, citeJCR2y: +m.jcr2627 || 0,
@@ -4371,6 +4390,7 @@ function ojsImportaVoce(x) {
   set('fDataSottomissione', x.dataSottomissione || '');
   if (x.sezione) set('fSecArt', x.sezione);
   set('fStep', '1');
+  if (x.template) { if (x.template.caratteri) set('fLen', x.template.caratteri); document.getElementById('fImpaginato').checked = x.template.esito === 'si'; }
   try { storicoAutoriRender(); } catch (e) {}
   // metriche citazionali dalle references depositate in OJS
   if (x.references && raVoci(x.references).length) { document.getElementById('raTesto').value = raVoci(x.references).join('\n\n'); raCompila(); document.getElementById('raPanel').style.display = 'block'; }

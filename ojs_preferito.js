@@ -1,4 +1,4 @@
-/* Preferito "TeMA ← OJS" (v.221, pannello v.223, comunicazione AI v.237). Caricato dal preferito del browser mentre si è su una pagina di OJS.
+/* Preferito "TeMA ← OJS" (v.221, pannello v.223, comunicazione AI v.237, template TeMA v.238). Caricato dal preferito del browser mentre si è su una pagina di OJS.
    Legge soltanto (richieste GET con la sessione dell'utente): articolo, publication, revisori, registro attività.
    Poi apre il gestionale con i dati nell'indirizzo (#ojsimporta=...). Non modifica nulla in OJS. */
 (async function () {
@@ -64,6 +64,68 @@
       '<br><br>Ora <b>allega il report AI di Turnitin</b> (Attach Files → Upload File), controlla e premi <b>OK</b>.<br><span style="color:#555">Nulla viene inviato agli autori finché non premi OK. Poi nel gestionale usa «Segna come inviata» e Salva.</span>');
     return;
   }
+  /* v.238: verifica del template TeMA sull'ultimo file dell'autore (.docx scaricato in memoria, solo GET) */
+  var TPL = async function (sid) {
+    var fl = [];
+    try {
+      var rf = await J('/api/v1/submissions/' + sid + '/files');
+      (rf.items || rf || []).forEach(function (f) { fl.push({ id: f.id, nome: L(f.name) || f.path || '', mime: f.mimetype || '', stage: f.fileStage, data: f.updatedAt || f.createdAt || '', url: f.url || '' }); });
+    } catch (e) {}
+    if (!fl.length) {
+      try {
+        var gf = await J('/$$$call$$$/grid/files/submission/editor-submission-details-files-grid/fetch-grid?submissionId=' + sid + '&stageId=1');
+        var dv = document.createElement('div'); dv.innerHTML = gf.content || '';
+        dv.querySelectorAll('a[href*="submissionFileId="], a[id*="downloadFile"]').forEach(function (a) {
+          var q = (a.getAttribute('href') || '').match(/submissionFileId=(\d+)/); if (!q) return;
+          fl.push({ id: +q[1], nome: T(a), mime: '', stage: 2, data: '', url: a.getAttribute('href') });
+        });
+      } catch (e) {}
+    }
+    var doc = fl.filter(function (f) { return /\.(docx|pdf)$/i.test(f.nome) || /wordprocessingml|pdf/i.test(f.mime); })
+      .filter(function (f) { return f.stage == null || [2, 4, 15].indexOf(+f.stage) >= 0; });
+    if (!doc.length) return { esito: '', dettaglio: 'nessun file .docx o .pdf dell\'autore trovato in OJS' };
+    doc.sort(function (x, y) { return String(y.data).localeCompare(String(x.data)) || (+y.id - +x.id); });
+    var f = doc[0], u = f.url || (b + '/$$$call$$$/api/file/file-api/download-file?submissionFileId=' + f.id + '&submissionId=' + sid + '&stageId=1');
+    var r = await fetch(u, { credentials: 'include' }); if (!r.ok) return { esito: '', dettaglio: 'file non scaricabile (' + r.status + ')', file: f.nome };
+    var by = new Uint8Array(await r.arrayBuffer());
+    if (by[0] === 0x25 && by[1] === 0x50) return { esito: 'pdf', dettaglio: 'l\'autore ha caricato un PDF: template non verificabile', file: f.nome };
+    if (by[0] !== 0x50 || by[1] !== 0x4b) return { esito: '', dettaglio: 'formato del file non riconosciuto', file: f.nome };
+    /* lettura minima dello zip (directory centrale + DecompressionStream) */
+    var dvw = new DataView(by.buffer), eo = -1;
+    for (var i = by.length - 22; i >= Math.max(0, by.length - 66000); i--) if (dvw.getUint32(i, true) === 0x06054b50) { eo = i; break; }
+    if (eo < 0) return { esito: '', dettaglio: 'file .docx non leggibile', file: f.nome };
+    var ne = dvw.getUint16(eo + 10, true), po = dvw.getUint32(eo + 16, true), ent = {};
+    for (var k = 0; k < ne; k++) {
+      var met = dvw.getUint16(po + 10, true), cs = dvw.getUint32(po + 20, true), nl = dvw.getUint16(po + 28, true), xl = dvw.getUint16(po + 30, true), cl = dvw.getUint16(po + 32, true), lo = dvw.getUint32(po + 42, true);
+      ent[new TextDecoder().decode(by.subarray(po + 46, po + 46 + nl))] = { met: met, cs: cs, lo: lo }; po += 46 + nl + xl + cl;
+    }
+    var leggi = async function (n) {
+      var e = ent[n]; if (!e) return '';
+      var s0 = e.lo + 30 + dvw.getUint16(e.lo + 26, true) + dvw.getUint16(e.lo + 28, true), raw = by.subarray(s0, s0 + e.cs);
+      if (e.met === 0) return new TextDecoder().decode(raw);
+      var st = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return new TextDecoder().decode(await new Response(st).arrayBuffer());
+    };
+    var dx = await leggi('word/document.xml'), sx = await leggi('word/styles.xml');
+    if (!dx) return { esito: '', dettaglio: 'file .docx senza testo leggibile', file: f.nome };
+    var nomi = {}; sx.split('<w:style ').slice(1).forEach(function (z) { var a1 = z.match(/w:styleId="([^"]+)"/), a2 = z.match(/<w:name w:val="([^"]+)"/); if (a1) nomi[a1[1]] = a2 ? a2[1] : a1[1]; });
+    var TEMA = { paragraph: 1, paragraphindent: 1, abstract: 1, abstracttitle: 1, caption1: 1, title1: 1, title2: 1, table1: 1, table2: 1, papertitle: 1, papersubtitle: 1, authorname: 1, affiliation: 1, notes: 1 };
+    var dec = function (t) { return t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&'); };
+    var parole = 0, pTema = 0, car = 0, t1 = 0, tutto = [], usati = {};
+    (dx.match(/<w:p[ >][\s\S]*?<\/w:p>/g) || []).forEach(function (pp) {
+      var sid2 = (pp.match(/<w:pStyle w:val="([^"]+)"/) || [])[1] || '', nm = String(nomi[sid2] || sid2 || 'Normal'), key = nm.toLowerCase().replace(/[^a-z0-9]/g, '');
+      var tx = dec((pp.match(/<w:t(?: [^>]*)?>[^<]*<\/w:t>/g) || []).map(function (z) { return z.replace(/<[^>]+>/g, ''); }).join('')).trim();
+      if (!tx) return;
+      var w = tx.split(/\s+/).length; parole += w; car += tx.length + 1; tutto.push(tx);
+      if (TEMA[key]) { pTema += w; usati[key] = (usati[key] || 0) + 1; }
+      if (key === 'title1') t1++;
+    });
+    var full = tutto.join('\n'), quota = parole ? pTema / parole : 0;
+    var testata = !!usati.papertitle || /TeMA\s*\d+\s*\(\s*\d{4}\s*\)/.test(full) || /10\.6093\/1970-9870/.test(full) || /how to cite/i.test(full);
+    var esito = quota >= 0.6 && t1 >= 2 && testata ? 'si' : (quota >= 0.2 || testata || t1 >= 1) ? 'parziale' : 'no';
+    var det = 'testo negli stili TeMA: ' + Math.round(quota * 100) + '%' + (testata ? '' : '; testata TeMA assente') + (t1 >= 2 ? '' : '; titoli non in stile TITLE 1');
+    return { esito: esito, dettaglio: det, caratteri: Math.max(0, car - 1), parole: parole, file: f.nome };
+  };
   msg('Leggo i dati da OJS (solo lettura)…');
   try {
     var s = await J('/api/v1/submissions/' + id);
@@ -95,7 +157,9 @@
         if (dec || up || rv) ev.push({ data: data, utente: T(td[1]), decisione: dec ? dec[1] : '', caricamento: up, revisore: rv ? rv[1] : '', risposta: rv ? rv[2].toLowerCase() : '', round: rv ? +rv[3] : 0 });
       });
     } catch (e) {}
-    var x = { v: 2, letto: new Date().toISOString(), id: String(s.id), dataSottomissione: String(s.dateSubmitted || '').slice(0, 10),
+    msg('Controllo il template TeMA del manoscritto…');
+    var tpl = null; try { tpl = await TPL(id); } catch (e) { tpl = { esito: '', dettaglio: 'controllo non riuscito: ' + e.message }; }
+    var x = { v: 2, template: tpl, letto: new Date().toISOString(), id: String(s.id), dataSottomissione: String(s.dateSubmitted || '').slice(0, 10),
       titolo: L(p.fullTitle) || L(p.title), sezioneId: p.sectionId,
       autori: (p.authors || []).map(function (a) { return { nome: L(a.givenName).trim(), cognome: L(a.familyName).trim(), affiliazione: L(a.affiliation).trim(), paese: a.country || '' }; }),
       abstract: L(p.abstract).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(),
@@ -104,7 +168,8 @@
     var url = G + '?ojs=' + Date.now() + '#ojsimporta=' + encodeURIComponent(btoa(bs)), w = null;
     try { w = window.open(url, 'temaGestionale'); } catch (e) {}
     var nd = ev.filter(function (e) { return e.decisione; }).length;
-    msg('Lette ' + nd + ' decisioni dell\'editor.<br>' + (w ? 'Ho aperto il gestionale. Se non vedi i dati nella scheda, usa il pulsante:' : '<b>Il browser ha bloccato l\'apertura automatica.</b> Clicca il pulsante:') +
+    var TE = { si: 'sì', parziale: 'parziale', no: 'no', pdf: 'non verificabile (PDF)' };
+    msg('Lette ' + nd + ' decisioni dell\'editor.<br>Template TeMA: <b>' + (tpl && TE[tpl.esito] || 'non verificato') + '</b>' + (tpl && tpl.dettaglio ? ' <span style="color:#555">(' + String(tpl.dettaglio).replace(/</g, '&lt;') + ')</span>' : '') + '<br>' + (w ? 'Ho aperto il gestionale. Se non vedi i dati nella scheda, usa il pulsante:' : '<b>Il browser ha bloccato l\'apertura automatica.</b> Clicca il pulsante:') +
       '<div style="margin-top:10px"><a id="temaOjsApri" href="' + url.replace(/"/g, '&quot;') + '" target="temaGestionale" style="display:inline-block;background:#1f4e8c;color:#fff;padding:8px 14px;border-radius:6px;text-decoration:none;font-weight:bold">Apri nel gestionale</a></div>');
   } catch (e) { msg('<span style="color:#b91c1c">Importazione non riuscita: ' + String(e.message).replace(/</g, '&lt;') + '</span>'); }
 })();
