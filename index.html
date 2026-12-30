@@ -357,7 +357,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.235 &middot; 30/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.236 &middot; 30/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -460,6 +460,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
     <select id="fGkSec" onchange="renderGk()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutte le sezioni</option><option>Focus</option><option>LUME</option><option>RNs</option><option>SI</option></select>
     <select id="fGkIntl" onchange="renderGk()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutti</option><option value="si">Internazionale</option><option value="no">Italia</option></select>
   </div>
+  <div id="gkAiAvviso"></div>
   <div id="gkEl"></div>
 </div>
 <div class="sec" id="sec-lista">
@@ -725,6 +726,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
     </div>
   </div>
   </div>
+  <div id="aiComWrap" style="display:none;margin:8px 0 4px"><button type="button" class="btn btn-p" onclick="aiComApri()">&#9993; Prepara comunicazione AI per gli autori</button></div>
   <div class="fsl" style="display:flex;align-items:center;justify-content:space-between">Processo editoriale<button type="button" class="btn" id="btnUnlockProc" style="font-size:var(--fs);padding:2px 8px">&#128274; Sblocca</button></div>
   <input type="hidden" id="fStatus" value="Sottomesso">
   <input type="hidden" id="fDead" value="">
@@ -963,6 +965,22 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
     <button class="btn" type="button" onclick="document.getElementById('csModal').classList.remove('open')">Annulla</button>
     <button class="btn btn-p" type="button" id="csSalva" onclick="citeScoreSalva()">Salva</button>
+  </div>
+</div>
+</div>
+
+<div class="modal-bg" id="aiComModal">
+<div class="modal" style="max-width:760px">
+  <h3 style="margin:0 0 .4rem;font-size:var(--fs)">&#9993; Comunicazione AI &gt; 30% agli autori</h3>
+  <p style="font-size:15px;color:var(--tx2);margin:0 0 10px">In OJS apri l'articolo &rarr; <b>Pre-Review Discussions</b> &rarr; <b>Add discussion</b>: aggiungi gli autori, incolla oggetto e testo e <b>allega il report AI di Turnitin</b>.</p>
+  <div class="fr"><label>Oggetto</label><div style="display:flex;gap:6px"><input id="aiComOggetto" style="flex:1"><button type="button" class="btn" onclick="aiComCopia('oggetto')">Copia</button></div></div>
+  <div class="fr"><label>Testo</label><textarea id="aiComCorpo" rows="16" style="font-size:14px;line-height:1.45"></textarea></div>
+  <div id="aiComEsito" style="color:var(--grn,#1b7f3b);font-size:14px;min-height:18px"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px">
+    <button class="btn" type="button" onclick="document.getElementById('aiComModal').classList.remove('open')">Chiudi</button>
+    <button class="btn" type="button" onclick="aiComCopia('corpo')">Copia testo</button>
+    <button class="btn" type="button" onclick="_ojsApriArticolo()">Apri l'articolo in OJS</button>
+    <button class="btn btn-p" type="button" id="aiComSegna" onclick="aiComSegna()">Segna come inviata</button>
   </div>
 </div>
 </div>
@@ -2451,6 +2469,24 @@ function renderGk() {
     // ✅ RENDER LISTA
     _contaSeFiltro('gkCount', 'gatekeeper', f.length);
 
+    // v.236: avviso articoli con AI > 30% senza comunicazione agli autori
+    var daAvvisare = articles.filter(function (a) {
+        if (a.status === 'Pubblicato' || a.status === 'Rifiutato' || a.step === '18') return false;
+        if (a.editor && a.editor.trim() !== '') return false;
+        if (a.step !== '1' && a.step !== '2') return false; // solo prima della decisione del GateKeeper
+        var ai = parseFloat(a.aiPercent);
+        return !isNaN(ai) && ai > 30 && !a.comunicazioneInviata;
+    });
+    var av = document.getElementById('gkAiAvviso');
+    if (av) av.innerHTML = daAvvisare.length
+        ? '<div style="background:#fff5f5;border:1px solid #f5b7b1;border-radius:var(--r);padding:10px 14px;margin-bottom:10px;font-size:15px">' +
+          '<b style="color:var(--red)">&#9888; AI &gt; 30% senza comunicazione agli autori (' + daAvvisare.length + '):</b> ' +
+          daAvvisare.map(function (a) {
+              return '<a href="#" onclick="openEditArt(\'' + String(a.id).replace(/[^\w-]/g,'') + '\');return false" title="' + esc(a.title||'') + '">#' + esc(a.id) + ' (' + esc(String(a.aiPercent)) + '%)</a>';
+          }).join(', ') +
+          '<div style="color:var(--tx2);font-size:14px;margin-top:4px">Apri l\'articolo e usa «Prepara comunicazione AI per gli autori» nella sezione Antiplagio e AI.</div></div>'
+        : '';
+
     document.getElementById('gkEl').innerHTML =
         f.length
             ? f.map(function (a) { return gkCard(a); }).join('')
@@ -3640,6 +3676,56 @@ function checkAntiplagio() {
   var ai  = parseFloat(document.getElementById('fAi').value)  || 0;
   var box = document.getElementById('antiplagioAlert');
   if (box) box.style.display = (sim > 30 || ai > 30) ? 'block' : 'none';
+  var w = document.getElementById('aiComWrap');
+  if (w) w.style.display = ai > 30 ? '' : 'none';
+}
+
+/* v.236 (richiesta dell'utente): comunicazione agli autori quando AI > 30%.
+   Il testo si incolla in OJS > Pre-Review Discussions con il report Turnitin allegato. */
+function _aiComTesto() {
+  var g = function(id){ var e=document.getElementById(id); return e ? String(e.value||'').trim() : ''; };
+  var titolo = g('fTitle').replace(/\s+/g,' '), id = g('fId') || editingArtId || '', ai = g('fAi');
+  var d = new Date(); d.setDate(d.getDate()+14);
+  var mesi = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var scad = d.getDate() + ' ' + mesi[d.getMonth()] + ' ' + d.getFullYear();
+  var oggetto = 'TeMA Journal - Manuscript ' + id + ' - AI evaluation';
+  var corpo = 'Dear Author,\n' +
+    'We are writing to you about the manuscript entitled "' + titolo + '" (ID ' + id + '), which you submitted to TeMA Journal.\n' +
+    'TeMA Journal of Land Use, Mobility and Environment publishes research, applications and contributions that take an integrated approach to spatial planning and mobility.\n' +
+    'Before starting the review process, we conduct a preliminary assessment of each submitted manuscript to determine its alignment with the journal\'s objectives and scientific content.\n' +
+    'We regret to inform you that, following this evaluation, your manuscript does not meet our AI evaluation criteria: the share of text identified as AI-generated is ' + ai + '%, above the 30% threshold. We have attached the AI report obtained with Turnitin.\n' +
+    'We would like to highlight that AI detection tools, including Turnitin, have inherent limitations. The reported score should be considered indicative rather than definitive, as false positives and false negatives may occur. These tools do not assess the originality or scientific quality of the content, and their accuracy can vary depending on language and writing style. The results of this check should therefore be regarded as preliminary indicators.\n' +
+    'We kindly ask you to address this issue before the review process formally begins.\n' +
+    'Please confirm that you have received this email and that you can complete the requested modifications within two weeks (by ' + scad + ').\n' +
+    'Sincerely,\n' +
+    'TeMA Journal Editorial Committee';
+  return { oggetto: oggetto, corpo: corpo };
+}
+function aiComApri() {
+  var t = _aiComTesto();
+  document.getElementById('aiComOggetto').value = t.oggetto;
+  document.getElementById('aiComCorpo').value = t.corpo;
+  document.getElementById('aiComEsito').textContent = '';
+  var cb = document.getElementById('fComunicazioneInviata');
+  var b = document.getElementById('aiComSegna');
+  b.style.display = (cb && !cb.disabled) ? '' : 'none';
+  document.getElementById('aiComModal').classList.add('open');
+}
+function aiComCopia(quale) {
+  var el = document.getElementById(quale === 'oggetto' ? 'aiComOggetto' : 'aiComCorpo');
+  var ok = function(){ document.getElementById('aiComEsito').textContent = (quale === 'oggetto' ? 'Oggetto' : 'Testo') + ' copiato.'; };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(el.value).then(ok, function(){ el.select(); document.execCommand('copy'); ok(); });
+  else { el.select(); document.execCommand('copy'); ok(); }
+}
+function aiComSegna() {
+  var cb = document.getElementById('fComunicazioneInviata');
+  if (!cb || cb.disabled) return;
+  cb.checked = true;
+  var d = new Date(), p = function(n){ return (n<10?'0':'') + n; };
+  var dt = document.getElementById('fDataComunicazione');
+  if (dt && !dt.value) dt.value = d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate());
+  document.getElementById('aiComModal').classList.remove('open');
+  ssShow('&#9993;', 'Comunicazione segnata come inviata', 'Ho spuntato «Comunicazione inviata agli autori» con la data di oggi. Premi <b>Salva</b> nella scheda dell\'articolo per registrarla: l\'articolo passerà allo step 5.', true);
 }
 
 // I campi <input type="date"> accettano solo AAAA-MM-GG: qualsiasi altro
