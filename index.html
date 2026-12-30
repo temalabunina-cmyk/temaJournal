@@ -357,7 +357,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.233 &middot; 30/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.234 &middot; 30/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -3989,9 +3989,8 @@ function ojsImportaDaHash() {
   if (!a) {
     /* v.233: la Redazione può inserire direttamente un articolo nuovo dal preferito, come dal pannello «Nuovi da OJS» */
     if (OJS_PREFERITO_TUTTI.indexOf(currentUser) < 0) { ssShow('\u2139\ufe0f', 'Importa da OJS', 'L\'articolo #' + x.id + ' non è ancora nel gestionale: lo inserisce la Redazione.', true, '#d97706'); return; }
-    if (!x.sezione) x.sezione = { '37': 'LUME', '38': 'Focus', '231': 'RNs' }[String(x.sezioneId || '')] || '';
-    ojsImportaVoce(x);
-    _ojsBox('<b>Nuovo articolo letto da OJS</b> — controlla i dati (titolo, autori, affiliazioni, nazionalità, sezione, metriche) e premi <b>Salva</b>: entra nel gestionale allo step 1.');
+    /* v.234 (regola dell'utente): gli articoli nuovi letti da OJS vanno nel pannello «Nuovi da OJS», non direttamente nel gestionale */
+    ojsAggiungiAlPannello(x);
     return;
   }
   if (!_ojsPuoAggiornare(a)) { ssShow('\u2139\ufe0f', 'Importa da OJS', 'L\'articolo #' + x.id + ' non è assegnato a te nel gestionale (editor: ' + (a.editor || 'nessuno') + ').', true, '#d97706'); return; }
@@ -4152,6 +4151,28 @@ function ojsImporta(id) {
   ojsImportaVoce(x);
 }
 /* v.233: apre «Nuovo articolo» precompilato da una voce (pannello Nuovi da OJS o preferito TeMA ← OJS) */
+function ojsAggiungiAlPannello(x) {
+  var aff = Array.from(new Set((x.autori || []).map(function (a) { return String(a.affiliazione || '').trim(); }).filter(Boolean))).join('; ');
+  var met = { refs: 0, tema: 0, tema2427: 0, jcr: 0, jcr2627: 0 };
+  try { if (x.references) { var o = raAnalizza(raVoci(x.references)); met = { refs: o.tot, tema: o.tema.length, tema2427: o.tema2226.length, jcr: o.jcr.length, jcr2627: o.jcr2y.length }; } } catch (e) {}
+  var voce = {
+    id: String(x.id), dataSottomissione: x.dataSottomissione || '', titolo: x.titolo || '',
+    sezione: { '37': 'LUME', '38': 'Focus', '231': 'RNs' }[String(x.sezioneId || '')] || '',
+    autori: (x.autori || []).map(function (a) { return { nome: ((a.nome || '') + ' ' + (a.cognome || '')).trim(), cognome: '' }; }),
+    affiliazioni: aff, nazioni: _ojsPaesi({ autori: x.autori || [] }), abstract: x.abstract || '', metriche: met,
+    daVerificare: 'letto da OJS con il preferito: controlla affiliazioni e nazionalità'
+  };
+  ssShow('\u23f3', 'Nuovi da OJS', 'Aggiungo l\'articolo #' + voce.id + ' al pannello…', false);
+  _api('dati.ojsAggiungi', { voce: voce }).then(function (j) {
+    if (!j || j.ok === false) {
+      var err = (j && j.errore) || 'risposta non valida';
+      if (/sconosciuta/i.test(err)) err = 'Il server non ha ancora questa funzione: incolla l\'ultimo Dati.gs nell\'Apps Script «TeMA Report» e fai Gestisci deployment → Nuova versione.';
+      ssShow('\u26a0\ufe0f', 'Nuovi da OJS', err, true, '#d97706'); return;
+    }
+    ssShow('\u2705', 'Nuovi da OJS', 'Articolo #' + voce.id + (j.aggiornata ? ' aggiornato' : ' aggiunto') + ' nel pannello «Nuovi da OJS». Da lì lo controlli e lo importi nel gestionale.', true);
+    try { _ojsNuovi = null; switchTab('ojs'); } catch (e) {}
+  }).catch(function (e) { ssShow('\u26a0\ufe0f', 'Nuovi da OJS', 'Non riuscito: ' + e.message, true, '#d97706'); });
+}
 function ojsImportaVoce(x) {
   openNewArt();
   var set = function (k, v) { var e = document.getElementById(k); if (e) e.value = v; };
