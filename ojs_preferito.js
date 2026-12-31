@@ -22,8 +22,8 @@
     var MESI = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12, gen: 1, mag: 5, giu: 6, lug: 7, ago: 8, set: 9, ott: 10, dic: 12 };
     var DT = function (t) {
       t = String(t || ''); var z, p2 = function (n) { return (n < 10 ? '0' : '') + n; };
-      if ((z = t.match(/(\d{4})-(\d{2})-(\d{2})/))) return z[1] + '-' + z[2] + '-' + z[3];
-      if ((z = t.match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/))) return z[3] + '-' + p2(+z[2]) + '-' + p2(+z[1]);
+      if ((z = t.match(/(?:^|[^\d])(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})(?!\d)/))) return z[3] + '-' + p2(+z[2]) + '-' + p2(+z[1]);
+      if ((z = t.match(/(?:^|[^\d])(\d{4})-(\d{2})-(\d{2})(?!\d)/))) return z[1] + '-' + z[2] + '-' + z[3];
       if ((z = t.match(/([A-Za-z]{3})[a-z]*\.? (\d{1,2}),? (\d{4})/)) && MESI[z[1].toLowerCase()]) return z[3] + '-' + p2(MESI[z[1].toLowerCase()]) + '-' + p2(+z[2]);
       if ((z = t.match(/(\d{1,2}) ([A-Za-z]{3})[a-z]*\.? (\d{4})/)) && MESI[z[2].toLowerCase()]) return z[3] + '-' + p2(MESI[z[2].toLowerCase()]) + '-' + p2(+z[1]);
       return '';
@@ -59,10 +59,13 @@
             if (/control-row$/.test(tr.id)) return;
             var cf = tr.querySelector('[id$="-from"]'), cc = tr.querySelector('[id$="-contents"] .label') || tr.querySelector('[id$="-contents"]');
             if (!cf || !cc) return;
-            var da = TT(cf), data = DT(da), nome = da.replace(/\s*\d{1,2}[-\/.]\d{1,2}[-\/.]\d{4}.*$/, '').replace(/\s*\d{4}-\d{2}-\d{2}.*$/, '').trim();
+            /* v.250: <br> tra nome utente e data diventa a capo (con textContent i numeri del nome utente si attaccavano alla data: 8903-08-20) */
+            var lb = cf.querySelector('.label') || cf, parti = lb.innerHTML.split(/<br\s*\/?>/i).map(function (h) { var z = document.createElement('div'); z.innerHTML = h; return TT(z); });
+            var nome = (parti[0] || '').trim(), data = DT(parti.slice(1).join(' ') || parti[0]);
             var ps = [].slice.call(cc.querySelectorAll('p')).map(TT).filter(Boolean), testo = ps.length ? ps.join('\n') : TT(cc);
             var firma = ps.slice(-3).join(' ');   /* la firma in fondo al messaggio, se il nome utente non contiene il cognome */
-            if ((eAutore(nome) || eAutore(firma)) && dopo(data)) r0.risposte.push({ data: data, autore: (eAutore(firma) && ps.length ? ps[ps.length - 1] : nome).slice(0, 80), testo: testo.slice(0, 3000) });
+            var fn = ps.length ? ps[ps.length - 1].replace(/^.*?(regards|wishes|sincerely|saluti)[,.]?\s*/i, '').trim() : '';
+            if ((eAutore(nome) || eAutore(firma)) && dopo(data)) r0.risposte.push({ data: data, autore: (fn && eAutore(fn) && fn.length < 60 ? fn : nome).slice(0, 80), testo: testo.slice(0, 3000) });
           });
         }
         /* registro attività: file caricati dagli autori dopo la comunicazione */
