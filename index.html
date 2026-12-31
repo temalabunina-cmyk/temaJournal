@@ -381,7 +381,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.250 &middot; 31/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.251 &middot; 31/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -477,7 +477,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 </div>
 <div class="sec" id="sec-turnitin">
   <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:10px;gap:8px;flex-wrap:wrap"><span id="turCount" class="sec-conta"></span>
-    <button class="btn btn-p" onclick="turControllaOJS()" title="Apre OJS: lì clicca il preferito «TeMA ← OJS» per controllare le risposte degli autori">Controlla risposte in OJS</button></div>
+    <button class="btn btn-p" id="btnTurOJS" style="display:none" onclick="turControllaOJS()" title="Apre OJS: lì clicca il preferito «TeMA ← OJS» per controllare le risposte degli autori">Controlla risposte in OJS</button></div>
   <div id="turRisBox" style="display:none"></div>
   <div class="toolbar"><input class="srch" type="text" id="srchTur" placeholder="Cerca..." oninput="renderTurnitin()"></div>
   <div id="turEl"></div>
@@ -2546,6 +2546,7 @@ function renderTurnitin() {
   /* v.247 (richiesta dell'utente): dal più recente al meno recente (data della comunicazione; senza data in fondo; a parità ID decrescente) */
   f.sort(function (a, b) { return String(b.dataComunicazione || '').localeCompare(String(a.dataComunicazione || '')) || (parseInt(b.id) - parseInt(a.id)); });
   _contaSeFiltro('turCount', 'turnitin', f.length);
+  var _bt = document.getElementById('btnTurOJS'); if (_bt) _bt.style.display = currentUser === 'RedazioneTeMA' ? '' : 'none';   /* v.251 (decisione dell'utente) */
   renderTurRis();
   document.getElementById('turEl').innerHTML = f.length ? f.map(function (a) { return gkCard(a); }).join('')
     : '<div style="text-align:center;padding:3rem;color:var(--tx2)">Nessun articolo in attesa di risposta alla comunicazione Turnitin.</div>';
@@ -2555,6 +2556,7 @@ function renderTurnitin() {
    qui si propone una nota «data di ricezione – sintesi» da salvare articolo per articolo */
 var _turRis = null;
 function turControllaOJS() {
+  if (currentUser !== 'RedazioneTeMA') return;   /* v.251: solo Redazione */
   var v = _turArticoli();
   if (!v.length) { ssShow('\u2139\ufe0f', 'Comunicazione Turnitin', 'Nessun articolo nel pannello.', true); return; }
   var ok = false; try { ok = localStorage.getItem('tema_preferitoOJS2') === '1'; } catch (e) {}
@@ -2568,7 +2570,7 @@ function turRisposteDaHash() {
   var b64 = null; try { b64 = sessionStorage.getItem('tema_turRisposte'); sessionStorage.removeItem('tema_turRisposte'); } catch (e) {}
   if (!b64) return;
   try { var bin = atob(b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); _turRis = JSON.parse(new TextDecoder().decode(u8)); } catch (e) { _turRis = null; }
-  if (!_turRis || !_turPuo()) return;
+  if (!_turRis || currentUser !== 'RedazioneTeMA') { _turRis = null; return; }
   switchTab('turnitin');
 }
 function _turData(d) { var m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : (d || ''); }
