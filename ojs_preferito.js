@@ -1,4 +1,4 @@
-/* Preferito "TeMA ← OJS" (v.221, pannello v.223, comunicazione AI v.237, template TeMA v.238, risposte Turnitin v.248). Caricato dal preferito del browser mentre si è su una pagina di OJS.
+/* Preferito "TeMA ← OJS" (v.221, pannello v.223, comunicazione AI v.237, template TeMA v.238, risposte Turnitin v.248-249). Caricato dal preferito del browser mentre si è su una pagina di OJS.
    Legge soltanto (richieste GET con la sessione dell'utente): articolo, publication, revisori, registro attività.
    Poi apre il gestionale con i dati nell'indirizzo (#ojsimporta=...). Non modifica nulla in OJS. */
 (async function () {
@@ -54,11 +54,15 @@
         for (var j = 0; j < qids.length; j++) {
           var gn = await JJ('/$$$call$$$/grid/queries/query-notes-grid/fetch-grid?submissionId=' + it.id + '&stageId=1&queryId=' + qids[j]);
           var dn = document.createElement('div'); dn.innerHTML = gn.content || '';
+          /* v.249: struttura reale di OJS (verificata su 14129): cella «…-contents» con i paragrafi del messaggio, cella «…-from» con «utente<br>GG-MM-AAAA hh:mm» */
           dn.querySelectorAll('tr[id]').forEach(function (tr) {
-            var nm = tr.querySelector('.name, .author, .username'), dd = tr.querySelector('.date'), msg = tr.querySelector('.message, .contents, .note');
-            var tutto = TT(tr), nome = nm ? TT(nm) : tutto.slice(0, 80), data = DT(dd ? TT(dd) : tutto);
-            var testo = msg ? TT(msg) : tutto;
-            if (eAutore(nome) && dopo(data)) r0.risposte.push({ data: data, autore: nome.replace(/\s*\d.*$/, '').slice(0, 80), testo: testo.slice(0, 3000) });
+            if (/control-row$/.test(tr.id)) return;
+            var cf = tr.querySelector('[id$="-from"]'), cc = tr.querySelector('[id$="-contents"] .label') || tr.querySelector('[id$="-contents"]');
+            if (!cf || !cc) return;
+            var da = TT(cf), data = DT(da), nome = da.replace(/\s*\d{1,2}[-\/.]\d{1,2}[-\/.]\d{4}.*$/, '').replace(/\s*\d{4}-\d{2}-\d{2}.*$/, '').trim();
+            var ps = [].slice.call(cc.querySelectorAll('p')).map(TT).filter(Boolean), testo = ps.length ? ps.join('\n') : TT(cc);
+            var firma = ps.slice(-3).join(' ');   /* la firma in fondo al messaggio, se il nome utente non contiene il cognome */
+            if ((eAutore(nome) || eAutore(firma)) && dopo(data)) r0.risposte.push({ data: data, autore: (eAutore(firma) && ps.length ? ps[ps.length - 1] : nome).slice(0, 80), testo: testo.slice(0, 3000) });
           });
         }
         /* registro attività: file caricati dagli autori dopo la comunicazione */

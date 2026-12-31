@@ -381,7 +381,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.248 &middot; 31/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.249 &middot; 31/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -2598,7 +2598,7 @@ function _turNota(x) {
 function renderTurRis() {
   var box = document.getElementById('turRisBox'); if (!box) return;
   if (!_turRis || !_turRis.articoli) { box.style.display = 'none'; box.innerHTML = ''; return; }
-  var L = _turRis.articoli;
+  var L = _turRis.articoli.slice().sort(function (x, y) { return ((y.risposte.length || y.file.length) ? 1 : 0) - ((x.risposte.length || x.file.length) ? 1 : 0); });   /* v.249: prima chi ha risposto */
   var h = '<div class="card" style="border:2px solid var(--acc);margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>Risposte lette da OJS il ' + esc(new Date(_turRis.letto).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })) + '</b>' +
     '<button class="btn" onclick="_turRis=null;renderTurRis()">Chiudi risultati</button></div>' +
     '<div style="color:var(--tx2);font-size:14px;margin:4px 0 10px">Controlla la nota proposta (prima la data di ricezione, poi la sintesi), correggila se serve e salva. Niente viene salvato senza il tuo clic.</div>';
