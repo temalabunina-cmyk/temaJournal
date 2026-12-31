@@ -335,6 +335,30 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 .db-tab th:not(:first-child),.db-tab td:not(:first-child){text-align:right}
 .db-tip{position:fixed;z-index:9999;display:none;max-width:320px;background:#16202e;color:#fff;font-size:13px;line-height:1.4;padding:6px 9px;border-radius:6px;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 @media(max-width:700px){.db-grid{grid-template-columns:1fr}.db-hr{grid-template-columns:minmax(90px,42%) 1fr auto}}
+/* v.242 (richiesta dell'utente): sul cellulare le tabelle della Dashboard e di Utilizzo diventano schede, una per riga */
+@media(max-width:700px){
+  .db-tab,.db-tab tbody,.db-tab tr,.db-tab td{display:block;width:100%}
+  .db-tab thead{display:none}
+  .db-tab tr{border:1px solid var(--brd);border-radius:8px;padding:8px 12px;margin:0 0 8px;background:var(--sur)}
+  .db-tab td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;text-align:right!important;padding:3px 0!important;border:none!important;white-space:normal!important;font-size:15px}
+  .db-tab td::before{content:attr(data-l);color:var(--tx3);text-align:left;font-weight:500;flex:none;max-width:55%}
+  .db-tab td:first-child{font-weight:700;font-size:16px;justify-content:flex-start;text-align:left!important;padding-bottom:4px!important}
+  .db-tab td:first-child::before{display:none}
+  .db-tab td[data-l=""]::before{display:none}
+  .db-tab td:empty{display:none}
+  .db-compatta tr{display:flex;flex-wrap:wrap;gap:2px 10px;padding:7px 12px}
+  .db-compatta td,.db-compatta td:first-child{display:block;width:auto;font-size:14px;font-weight:400;padding:0!important}
+  .db-compatta td::before{display:none}
+  .db-compatta td:first-child{width:100%;color:var(--tx3);font-size:13px}
+  .db-compatta td:nth-child(2){font-weight:700}
+  .db-inatt td{display:none}
+  .db-inatt td:first-child,.db-inatt td:nth-child(2),.db-inatt td:nth-child(3),.db-inatt td:last-child{display:flex}
+  .db-card{padding:12px}
+  .db-tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .db-tile{padding:10px 12px}.db-tv{font-size:24px}
+  .db-cols{gap:3px}.db-cl{font-size:10px}.db-cv{font-size:10px}
+  .db-hl{white-space:normal;line-height:1.25;font-size:13px}
+}
 </style>
 </head>
 <body>
@@ -357,7 +381,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.241 &middot; 30/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.242 &middot; 31/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -5435,7 +5459,7 @@ function renderDashboard() {
     '</div><div class="db-grid">' + _dbCard('Metriche citazionali', tabC, 'Solo gli articoli con il numero di references compilato. Periodi come nel resto del gestionale (TeMA 2024-27, JCR 2026-27).') + '</div>';
 
   h += '<div class="db-nota" style="margin-top:14px">Periodo: articoli con data di sottomissione ' + (P === 'tutti' ? 'in qualsiasi anno' : P === '12m' ? 'negli ultimi 12 mesi' : 'nel ' + P) + ' (' + A.length + ' su ' + (articles || []).length + '). Gli esiti sono quelli registrati oggi nel gestionale.</div>';
-  el.innerHTML = h;
+  el.innerHTML = h; _dbTabEtichette(el);
 }
 function _dbTipInit(idSez) {
   var sec = document.getElementById(idSez || 'sec-dash'); if (!sec || sec._tip) return; sec._tip = 1;
@@ -5464,6 +5488,13 @@ function usoCarica(forza) {
     else { _usoErr = ''; _usoRighe = (j.righe || []).map(function (r) { return { t: r[0], u: r[1], r: r[2], a: r[3], id: r[4] }; }); }
     renderUso();
   }).catch(function (e) { _usoErr = e.message; _usoRighe = null; renderUso(); });
+}
+/* v.242: etichetta ogni cella con il titolo della colonna (serve alla vista a schede sul cellulare) */
+function _dbTabEtichette(root) {
+  (root || document).querySelectorAll('table.db-tab').forEach(function (t) {
+    var th = [].map.call(t.querySelectorAll('thead th'), function (h) { return (h.textContent || '').trim(); });
+    t.querySelectorAll('tbody tr').forEach(function (tr) { [].forEach.call(tr.children, function (td, i) { if (!td.hasAttribute('data-l')) td.setAttribute('data-l', th[i] || ''); }); });
+  });
 }
 function renderUso() {
   var el = document.getElementById('usoEl'); if (!el) return;
@@ -5514,7 +5545,7 @@ function renderUso() {
   var ord = lista.slice().sort(function (a, b) { return (b.ultEnt || '').localeCompare(a.ultEnt || '') || b.sal - a.sal || a.u.localeCompare(b.u); });
   var tab = '<table class="db-tab"><thead><tr><th>Account</th><th>Ruolo</th><th>Ultimo accesso</th><th>Giorni attivi</th><th>Accessi</th><th>Schede salvate</th><th>Articoli diversi</th><th>Ultimo salvataggio</th><th>In lavorazione assegnati</th></tr></thead><tbody>' +
     ord.map(function (s) {
-      var ue = ultimo[s.u] || '', gAtt = Object.keys(s.giorni).length, warn = !gAtt ? ' style="background:#fdf3e1"' : '';
+      var ue = ultimo[s.u] || '', gAtt = Object.keys(s.giorni).length, warn = !gAtt ? ' class="db-inatt" style="background:#fdf3e1"' : '';
       return '<tr' + warn + '><td style="text-align:left">' + esc(s.u) + '</td><td style="text-align:left">' + esc(RUOLI[s.r] || s.r) + '</td>' +
         '<td data-tip="' + esc(ue ? fmtD(ue) : 'nessun accesso registrato') + '">' + (ue ? esc(fa(ue)) : '<span style="color:#b45309">mai</span>') + '</td>' +
         '<td>' + gAtt + '</td><td>' + s.ent + '</td><td>' + s.sal + '</td><td>' + Object.keys(s.art).length + '</td>' +
@@ -5523,14 +5554,14 @@ function renderUso() {
     }).join('') + '</tbody></table>';
   var ult = R.slice().sort(function (a, b) { return b.t.localeCompare(a.t); }).slice(0, 25);
   var NOMI = { accesso: 'Accesso con Google', apertura: 'Apertura del gestionale', salvataggio: 'Scheda salvata' };
-  var tabUlt = ult.length ? '<table class="db-tab"><thead><tr><th>Quando</th><th>Account</th><th>Azione</th><th>Articolo</th></tr></thead><tbody>' + ult.map(function (x) {
+  var tabUlt = ult.length ? '<table class="db-tab db-compatta"><thead><tr><th>Quando</th><th>Account</th><th>Azione</th><th>Articolo</th></tr></thead><tbody>' + ult.map(function (x) {
     return '<tr><td style="text-align:left">' + esc(fmtD(x.t)) + '</td><td style="text-align:left">' + esc(x.u) + '</td><td style="text-align:left">' + esc(NOMI[x.a] || x.a) + '</td><td>' + (x.id ? '<a href="#" onclick="openEditArt(\'' + esc(x.id) + '\');return false">#' + esc(x.id) + '</a>' : '') + '</td></tr>';
   }).join('') + '</tbody></table>' : '<div class="db-vuoto">Nessuna attività registrata nel periodo.</div>';
   h += '<div class="db-grid">' + _dbCard('Account attivi per settimana', _dbColonne(sett), 'Passa sulle colonne per vedere accessi e schede salvate della settimana.') +
     _dbCard('Ultime attività', tabUlt) + '</div>';
   h += '<div class="db-grid" style="margin-top:12px;grid-template-columns:1fr">' + _dbCard('Per account', tab, 'In giallo gli account senza attività nel periodo. «In lavorazione assegnati» viene dal gestionale (articoli aperti di cui l\'account è editor).') + '</div>';
   h += '<div class="db-nota" style="margin-top:14px">Il registro ' + (primo ? 'contiene dati dal ' + esc(fmtD(primo)) : 'è vuoto: si riempie da quando il server è aggiornato') + ' e conserva 12 mesi. Registra accessi con Google, aperture del gestionale e schede salvate; non registra cosa si legge.</div>';
-  el.innerHTML = h;
+  el.innerHTML = h; _dbTabEtichette(el);
 }
 
 function switchTab(name) {
