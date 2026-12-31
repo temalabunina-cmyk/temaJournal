@@ -381,7 +381,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.242 &middot; 31/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.243 &middot; 31/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -5565,6 +5565,8 @@ function renderUso() {
 }
 
 function switchTab(name) {
+  /* v.243: Nuovi da OJS, Dashboard, Utilizzo piattaforma e CopyEditing solo per la Redazione (anche se richiamate direttamente) */
+  if (['ojs', 'dash', 'uso', 'revisore'].indexOf(name) >= 0 && currentUser !== 'RedazioneTeMA') name = 'lista';
   try { var _bt = document.querySelector('.tab[data-tab="' + name + '"]'); if (_bt && _bt.classList.contains('tab-red')) toggleRedazione(true); } catch (e) {}
   updateTabCounts();
   document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('active',t.dataset.tab===name); });
