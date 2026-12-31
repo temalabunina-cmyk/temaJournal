@@ -381,7 +381,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.246 &middot; 31/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.247 &middot; 31/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -2540,7 +2540,8 @@ function _turArticoli() {
 function renderTurnitin() {
   var q = (document.getElementById('srchTur').value || '').toLowerCase();
   var f = _turArticoli().filter(function (a) { return !q || (a.id + ' ' + a.title + ' ' + a.authors).toLowerCase().indexOf(q) >= 0; });
-  f.sort(function (a, b) { return String(a.dataComunicazione || '9999').localeCompare(String(b.dataComunicazione || '9999')) || (parseInt(b.id) - parseInt(a.id)); });
+  /* v.247 (richiesta dell'utente): dal più recente al meno recente (data della comunicazione; senza data in fondo; a parità ID decrescente) */
+  f.sort(function (a, b) { return String(b.dataComunicazione || '').localeCompare(String(a.dataComunicazione || '')) || (parseInt(b.id) - parseInt(a.id)); });
   _contaSeFiltro('turCount', 'turnitin', f.length);
   document.getElementById('turEl').innerHTML = f.length ? f.map(function (a) { return gkCard(a); }).join('')
     : '<div style="text-align:center;padding:3rem;color:var(--tx2)">Nessun articolo in attesa di risposta alla comunicazione Turnitin.</div>';
