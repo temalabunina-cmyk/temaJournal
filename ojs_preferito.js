@@ -1,10 +1,89 @@
-/* Preferito "TeMA ← OJS" (v.221, pannello v.223, comunicazione AI v.237, template TeMA v.238). Caricato dal preferito del browser mentre si è su una pagina di OJS.
+/* Preferito "TeMA ← OJS" (v.221, pannello v.223, comunicazione AI v.237, template TeMA v.238, risposte Turnitin v.248). Caricato dal preferito del browser mentre si è su una pagina di OJS.
    Legge soltanto (richieste GET con la sessione dell'utente): articolo, publication, revisori, registro attività.
    Poi apre il gestionale con i dati nell'indirizzo (#ojsimporta=...). Non modifica nulla in OJS. */
 (async function () {
   var G = 'https://temalabunina-cmyk.github.io/temaJournal/';
   if (!/sharepress\.it$/.test(location.hostname)) { alert('Usa il preferito «TeMA ← OJS» da una pagina di OJS (serena.sharepress.it).'); return; }
   var b = location.pathname.match(/^\/[^\/]+/); b = b ? b[0] : '/tema';
+  /* v.248: controllo delle risposte alla comunicazione Turnitin (#temaTurCheck=... preparato dal gestionale).
+     Solo letture GET: discussioni della fase Submission, messaggi delle discussioni, registro attività. Poi torna al gestionale (#turrisposte=...). */
+  var tc = location.hash.match(/temaTurCheck=([^&]+)/);
+  if (tc) {
+    var TP = document.getElementById('temaOjsPanel'); if (TP) TP.remove();
+    TP = document.createElement('div'); TP.id = 'temaOjsPanel';
+    TP.style.cssText = 'position:fixed;top:16px;right:16px;z-index:2147483647;width:360px;background:#fff;border:2px solid #1f4e8c;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px 16px;font:14px/1.4 Arial,sans-serif;color:#16202e';
+    var tmsg = function (h) { TP.innerHTML = '<div style="font-weight:bold;color:#1f4e8c;margin-bottom:6px">TeMA \u2190 OJS \u00b7 risposte Turnitin</div>' + h; };
+    document.body.appendChild(TP);
+    var lista = null;
+    try { var bi = atob(decodeURIComponent(tc[1])), ub = new Uint8Array(bi.length); for (var q = 0; q < bi.length; q++) ub[q] = bi.charCodeAt(q); lista = JSON.parse(new TextDecoder().decode(ub)); } catch (e) {}
+    if (!lista || !lista.length) { tmsg('<span style="color:#b91c1c">Elenco degli articoli non leggibile: riparti dal gestionale.</span>'); return; }
+    var JJ = async function (u) { var r = await fetch(b + u, { credentials: 'include' }); if (!r.ok) throw new Error(r.status); return r.json(); };
+    var TT = function (e) { return (e.innerText || e.textContent || '').replace(/\s+/g, ' ').trim(); };
+    var MESI = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12, gen: 1, mag: 5, giu: 6, lug: 7, ago: 8, set: 9, ott: 10, dic: 12 };
+    var DT = function (t) {
+      t = String(t || ''); var z, p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+      if ((z = t.match(/(\d{4})-(\d{2})-(\d{2})/))) return z[1] + '-' + z[2] + '-' + z[3];
+      if ((z = t.match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/))) return z[3] + '-' + p2(+z[2]) + '-' + p2(+z[1]);
+      if ((z = t.match(/([A-Za-z]{3})[a-z]*\.? (\d{1,2}),? (\d{4})/)) && MESI[z[1].toLowerCase()]) return z[3] + '-' + p2(MESI[z[1].toLowerCase()]) + '-' + p2(+z[2]);
+      if ((z = t.match(/(\d{1,2}) ([A-Za-z]{3})[a-z]*\.? (\d{4})/)) && MESI[z[2].toLowerCase()]) return z[3] + '-' + p2(MESI[z[2].toLowerCase()]) + '-' + p2(+z[1]);
+      return '';
+    };
+    var NORM = function (t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+    var ris = [];
+    for (var k = 0; k < lista.length; k++) {
+      var it = lista[k], r0 = { id: String(it.id), risposte: [], file: [], errore: '' };
+      tmsg('Controllo l\'articolo #' + it.id + ' (' + (k + 1) + ' di ' + lista.length + ')…');
+      try {
+        /* cognomi degli autori: da OJS, altrimenti dal gestionale */
+        var cogn = [];
+        try {
+          var sb = await JJ('/api/v1/submissions/' + it.id), pu = (sb.publications || []); pu = pu[pu.length - 1] || {};
+          var pb = await JJ('/api/v1/submissions/' + it.id + '/publications/' + pu.id);
+          (pb.authors || []).forEach(function (a) { var f = a.familyName; f = !f ? '' : typeof f === 'string' ? f : (f.en_US || f.en || f.it_IT || f[Object.keys(f)[0]] || ''); if (f) cogn.push(NORM(f).trim()); });
+        } catch (e) {}
+        if (!cogn.length) String(it.autori || '').split(/[,;]/).forEach(function (n) { var w = n.trim().split(/\s+/); if (w.length) cogn.push(NORM(w[w.length - 1])); });
+        cogn = cogn.filter(function (c) { return c.length > 1; });
+        var eAutore = function (nome) { var n = NORM(nome); return cogn.some(function (c) { return n.indexOf(c) >= 0; }); };
+        var dopo = function (d) { return d && (!it.data || d >= it.data); };
+        /* discussioni della fase Submission (Pre-Review Discussions) */
+        var gq = await JJ('/$$$call$$$/grid/queries/queries-grid/fetch-grid?submissionId=' + it.id + '&stageId=1');
+        var dq = document.createElement('div'); dq.innerHTML = gq.content || '';
+        var qids = [];
+        dq.querySelectorAll('tr[id]').forEach(function (tr) { var mm = tr.id.match(/row-(\d+)$/); if (mm && qids.indexOf(mm[1]) < 0) qids.push(mm[1]); });
+        dq.querySelectorAll('a[href*="queryId="]').forEach(function (a2) { var mm = (a2.getAttribute('href') || '').match(/queryId=(\d+)/); if (mm && qids.indexOf(mm[1]) < 0) qids.push(mm[1]); });
+        for (var j = 0; j < qids.length; j++) {
+          var gn = await JJ('/$$$call$$$/grid/queries/query-notes-grid/fetch-grid?submissionId=' + it.id + '&stageId=1&queryId=' + qids[j]);
+          var dn = document.createElement('div'); dn.innerHTML = gn.content || '';
+          dn.querySelectorAll('tr[id]').forEach(function (tr) {
+            var nm = tr.querySelector('.name, .author, .username'), dd = tr.querySelector('.date'), msg = tr.querySelector('.message, .contents, .note');
+            var tutto = TT(tr), nome = nm ? TT(nm) : tutto.slice(0, 80), data = DT(dd ? TT(dd) : tutto);
+            var testo = msg ? TT(msg) : tutto;
+            if (eAutore(nome) && dopo(data)) r0.risposte.push({ data: data, autore: nome.replace(/\s*\d.*$/, '').slice(0, 80), testo: testo.slice(0, 3000) });
+          });
+        }
+        /* registro attività: file caricati dagli autori dopo la comunicazione */
+        try {
+          var gl = await JJ('/$$$call$$$/grid/event-log/submission-event-log-grid/fetch-grid?submissionId=' + it.id);
+          var dl = document.createElement('div'); dl.innerHTML = gl.content || '';
+          dl.querySelectorAll('tr').forEach(function (tr) {
+            var td = tr.querySelectorAll('td'); if (td.length < 3) return;
+            var data = DT(TT(td[0])), ut = TT(td[1]), tx = TT(td[2]);
+            if (/upload/i.test(tx) && eAutore(ut) && dopo(data)) r0.file.push({ data: data, autore: ut.slice(0, 80), testo: tx.slice(0, 200) });
+          });
+        } catch (e) {}
+        r0.risposte.sort(function (x, y) { return String(x.data).localeCompare(String(y.data)); });
+      } catch (e) { r0.errore = 'lettura non riuscita (' + e.message + ')'; }
+      ris.push(r0);
+    }
+    var u8t = new TextEncoder().encode(JSON.stringify({ v: 1, letto: new Date().toISOString(), articoli: ris })), bst = ''; u8t.forEach(function (c) { bst += String.fromCharCode(c); });
+    var urlt = G + '?ojs=' + Date.now() + '#turrisposte=' + encodeURIComponent(btoa(bst)), wt = null;
+    try { wt = window.open(urlt, 'temaGestionale'); } catch (e) {}
+    var nr = ris.filter(function (x) { return x.risposte.length; }).length, nf = ris.filter(function (x) { return x.file.length; }).length;
+    tmsg('Controllati ' + ris.length + ' articoli: <b>' + nr + '</b> con risposta degli autori' + (nf ? ', ' + nf + ' con un nuovo file' : '') + '.<br>' +
+      (wt ? 'Ho aperto il gestionale. Se non vedi i risultati, usa il pulsante:' : '<b>Il browser ha bloccato l\'apertura automatica.</b> Clicca il pulsante:') +
+      '<div style="margin-top:10px"><a href="' + urlt.replace(/"/g, '&quot;') + '" target="temaGestionale" style="display:inline-block;background:#1f4e8c;color:#fff;padding:8px 14px;border-radius:6px;text-decoration:none;font-weight:bold">Apri nel gestionale</a></div>');
+    return;
+  }
   var m = location.href.match(/(?:workflow\/(?:index|access)|submission|submissionId=)\/?(\d{4,6})/);
   var id = m ? m[1] : prompt('Importa da OJS nel gestionale TeMA\nID dell\'articolo:');
   if (!id || !/^\d{4,6}$/.test(String(id).trim())) return; id = String(id).trim();
