@@ -381,7 +381,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.251 &middot; 31/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.252 &middot; 31/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -389,6 +389,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   <div class="tabs red-chiusa" role="tablist" aria-label="Sezioni">
   <span class="tab-grp" aria-hidden="true">Articoli</span>
   <button class="tab active" data-tab="gatekeeper"><span class="tab-lbl">GateKeeper evaluation</span><span class="tab-n"></span></button>
+  <button class="tab" data-tab="daassegnare" style="display:none"><span class="tab-lbl">Da assegnare</span><span class="tab-n"></span></button>
   <button class="tab" data-tab="turnitin" style="display:none"><span class="tab-lbl">Comunicazione Turnitin</span><span class="tab-n"></span></button>
   <button class="tab" data-tab="lista"><span class="tab-lbl">Articoli in lavorazione</span><span class="tab-n"></span></button>
   <button class="tab" data-tab="editori"><span class="tab-lbl">Assegnazioni</span></button>
@@ -475,6 +476,11 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   </div>
   <div id="usoEl"></div>
 </div>
+<div class="sec" id="sec-daassegnare">
+  <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:10px;gap:8px"><span id="daaCount" class="sec-conta"></span></div>
+  <div class="toolbar"><input class="srch" type="text" id="srchDaa" placeholder="Cerca..." oninput="renderDaAssegnare()"></div>
+  <div id="daaEl"></div>
+</div>
 <div class="sec" id="sec-turnitin">
   <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:10px;gap:8px;flex-wrap:wrap"><span id="turCount" class="sec-conta"></span>
     <button class="btn btn-p" id="btnTurOJS" style="display:none" onclick="turControllaOJS()" title="Apre OJS: lì clicca il preferito «TeMA ← OJS» per controllare le risposte degli autori">Controlla risposte in OJS</button></div>
@@ -489,7 +495,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   </div>
   <div class="toolbar"><input class="srch" type="text" id="srchGk" placeholder="Cerca..."></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-    <select id="fGkStep" onchange="renderGk()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutti gli step</option><option value="1">St.1</option><option value="2">St.2</option><option value="3">St.3</option><option value="3a">St.3a</option></select>
+    <select id="fGkStep" onchange="renderGk()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutti gli step</option><option value="1">St.1</option><option value="2">St.2</option><option value="3">St.3</option></select>
     <select id="fGkSec" onchange="renderGk()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutte le sezioni</option><option>Focus</option><option>LUME</option><option>RNs</option><option>SI</option></select>
     <select id="fGkIntl" onchange="renderGk()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutti</option><option value="si">Internazionale</option><option value="no">Italia</option></select>
   </div>
@@ -2232,7 +2238,7 @@ async function printGkPDF() {
   printTurnitin();
 }
 
-function renderTurnitin() {
+function _renderTurnitinVecchio() {   /* non usata (la v.246 ha creato il pannello «Comunicazione Turnitin») */
   var gkArts = articles.filter(function(a) {
     if (a.status === 'Pubblicato' || a.step === '18') return false;
     var _sim=parseFloat(a.similarity),_ai=parseFloat(a.aiPercent);
@@ -2475,6 +2481,8 @@ function renderGk() {
         if (a.editor && a.editor.trim() !== '') return false;
         // v.246 (decisione dell'utente): gli articoli allo St.5 stanno solo in «Comunicazione Turnitin»
         if (a.step === '5') return false;
+        // v.252 (decisione dell'utente): gli St.3a stanno solo in «Da assegnare»
+        if (a.step === '3a') return false;
 
         // Ricerca
         if (q && (a.id + ' ' + a.title + ' ' + a.authors).toLowerCase().indexOf(q) < 0) return false;
@@ -2536,6 +2544,18 @@ function renderGk() {
 
 
 /* v.246 (richiesta dell'utente): pannello «Comunicazione Turnitin» con gli articoli allo St.5, schede come in GateKeeper evaluation; visibile a Redazione e Direttore */
+/* v.252 (richiesta dell'utente): pannello «Da assegnare» con gli articoli allo St.3a (in attesa dell'Editor), schede come GateKeeper evaluation; Redazione e Direttore */
+function _daaArticoli() {
+  return articles.filter(function (a) { return a.step === '3a' && a.status !== 'Pubblicato' && a.status !== 'Rifiutato' && (!a.editor || a.editor.trim() === ''); });
+}
+function renderDaAssegnare() {
+  var q = (document.getElementById('srchDaa').value || '').toLowerCase();
+  var f = _daaArticoli().filter(function (a) { return !q || (a.id + ' ' + a.title + ' ' + a.authors).toLowerCase().indexOf(q) >= 0; });
+  f.sort(function (a, b) { return String(b.dataSottomissione || '').localeCompare(String(a.dataSottomissione || '')) || (parseInt(b.id) - parseInt(a.id)); });
+  _contaSeFiltro('daaCount', 'daassegnare', f.length);
+  document.getElementById('daaEl').innerHTML = f.length ? f.map(function (a) { return gkCard(a); }).join('')
+    : '<div style="text-align:center;padding:3rem;color:var(--tx2)">Nessun articolo in attesa di assegnazione dell\'Editor.</div>';
+}
 function _turPuo() { return currentUser === 'RedazioneTeMA' || currentUser === 'DirettoreTeMA'; }
 function _turArticoli() {
   return articles.filter(function (a) { return a.step === '5' && a.status !== 'Pubblicato' && a.status !== 'Rifiutato' && (!a.editor || a.editor.trim() === ''); });
@@ -5336,14 +5356,16 @@ function updateTabCounts() {
   // GK evaluation: no editor, not Rifiutato, not Pubblicato, not step 19
   var gkCount = articles.filter(function(a){
     return a.status !== 'Pubblicato' && a.status !== 'Rifiutato' && a.step !== '18' &&
-           (!a.editor || a.editor === '') && a.step !== '5';   /* v.246: St.5 in «Comunicazione Turnitin» */
+           (!a.editor || a.editor === '') && a.step !== '5' && a.step !== '3a';   /* v.246: St.5 in «Comunicazione Turnitin»; v.252: St.3a in «Da assegnare» */
   }).length;
+  var daaCount = _daaArticoli().length;
   var turCount = _turArticoli().length;
 
   // Articoli nel sommario (assegnati a un fascicolo, non pubblicati/rifiutati)
+  /* v.252 (richiesta dell'utente): solo gli articoli del numero/dei numeri ancora da pubblicare */
+  var _issAperti = {}; (issues || []).forEach(function (i) { if (!i.pubblicato) _issAperti[i.key] = 1; });
   var sommarioCount = articles.filter(function(a){
-    return a.status !== 'Pubblicato' && a.status !== 'Rifiutato' && a.step !== '18' &&
-           a.editor && a.editor !== '' && a.issue && a.issue !== '';
+    return a.status !== 'Rifiutato' && a.issue && _issAperti[a.issue];
   }).length;
 
   // Articoli in lavorazione: has editor, not Rifiutato, not Pubblicato, not step 18, NOT nel sommario
@@ -5369,6 +5391,7 @@ function updateTabCounts() {
     var tab = btn.dataset.tab;
     if (tab === 'gatekeeper') _tabConta(btn, gkCount);
     if (tab === 'turnitin')   _tabConta(btn, turCount);
+    if (tab === 'daassegnare') _tabConta(btn, daaCount);
     if (tab === 'lista')      _tabConta(btn, listaCount);
     if (tab === 'numeri')     _tabConta(btn, sommarioCount);
     if (tab === 'rifiutati')  _tabConta(btn, rifCount);
@@ -5689,7 +5712,7 @@ function renderUso() {
 function switchTab(name) {
   /* v.243: Nuovi da OJS, Dashboard, Utilizzo piattaforma e CopyEditing solo per la Redazione (anche se richiamate direttamente) */
   if (['ojs', 'dash', 'uso', 'revisore'].indexOf(name) >= 0 && currentUser !== 'RedazioneTeMA') name = 'lista';
-  if (name === 'turnitin' && !_turPuo()) name = 'lista';
+  if ((name === 'turnitin' || name === 'daassegnare') && !_turPuo()) name = 'lista';
   try { var _bt = document.querySelector('.tab[data-tab="' + name + '"]'); if (_bt && _bt.classList.contains('tab-red')) toggleRedazione(true); } catch (e) {}
   updateTabCounts();
   document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('active',t.dataset.tab===name); });
@@ -5703,6 +5726,7 @@ function switchTab(name) {
   if (name==='tutti')         renderTutti();
   if (name==='gatekeeper')    renderGk();
   if (name==='turnitin')      renderTurnitin();
+  if (name==='daassegnare')   renderDaAssegnare();
   if (name==='lista')         renderLista();
   if (name==='editori')       renderTeam();
   if (name==='numeri')        renderNumeri();
@@ -6116,7 +6140,7 @@ function bootApp() {
   if (adminMode || currentUser === 'RedazioneTeMA' || currentUser === 'DirettoreTeMA') {
     var _rb = document.getElementById('btnReportEditor'); if (_rb) _rb.style.display = '';
   }
-  if (_turPuo()) { var _tuB = document.querySelector('.tab[data-tab="turnitin"]'); if (_tuB) _tuB.style.display = ''; }   /* v.246: Comunicazione Turnitin per Redazione e Direttore */
+  if (_turPuo()) { var _tuB = document.querySelector('.tab[data-tab="turnitin"]'); if (_tuB) _tuB.style.display = ''; var _daB = document.querySelector('.tab[data-tab="daassegnare"]'); if (_daB) _daB.style.display = ''; }   /* v.252: anche «Da assegnare» */   /* v.246: Comunicazione Turnitin per Redazione e Direttore */
   if (currentUser === 'RedazioneTeMA') {                         // v.172: Revisione redazionale solo per la Redazione
     var _rvB = document.querySelector('.tab[data-tab="revisore"]'); if (_rvB) _rvB.style.display = '';
     var _ojB = document.querySelector('.tab[data-tab="ojs"]'); if (_ojB) _ojB.style.display = '';
