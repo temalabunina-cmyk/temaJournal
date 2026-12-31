@@ -381,7 +381,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.245 &middot; 31/12/2026</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.246 &middot; 31/12/2026</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -389,6 +389,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   <div class="tabs red-chiusa" role="tablist" aria-label="Sezioni">
   <span class="tab-grp" aria-hidden="true">Articoli</span>
   <button class="tab active" data-tab="gatekeeper"><span class="tab-lbl">GateKeeper evaluation</span><span class="tab-n"></span></button>
+  <button class="tab" data-tab="turnitin" style="display:none"><span class="tab-lbl">Comunicazione Turnitin</span><span class="tab-n"></span></button>
   <button class="tab" data-tab="lista"><span class="tab-lbl">Articoli in lavorazione</span><span class="tab-n"></span></button>
   <button class="tab" data-tab="editori"><span class="tab-lbl">Assegnazioni</span></button>
   <button class="tab" data-tab="revisori"><span class="tab-lbl">Revisori</span></button>
@@ -474,6 +475,11 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   </div>
   <div id="usoEl"></div>
 </div>
+<div class="sec" id="sec-turnitin">
+  <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:10px;gap:8px"><span id="turCount" class="sec-conta"></span></div>
+  <div class="toolbar"><input class="srch" type="text" id="srchTur" placeholder="Cerca..." oninput="renderTurnitin()"></div>
+  <div id="turEl"></div>
+</div>
 <div class="sec" id="sec-gatekeeper">
   <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:10px;gap:8px">
     <span id="gkCount" class="sec-conta"></span>
@@ -481,7 +487,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   </div>
   <div class="toolbar"><input class="srch" type="text" id="srchGk" placeholder="Cerca..."></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-    <select id="fGkStep" onchange="renderGk()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutti gli step</option><option value="1">St.1</option><option value="2">St.2</option><option value="3">St.3</option><option value="3a">St.3a</option><option value="5">St.5</option></select>
+    <select id="fGkStep" onchange="renderGk()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutti gli step</option><option value="1">St.1</option><option value="2">St.2</option><option value="3">St.3</option><option value="3a">St.3a</option></select>
     <select id="fGkSec" onchange="renderGk()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutte le sezioni</option><option>Focus</option><option>LUME</option><option>RNs</option><option>SI</option></select>
     <select id="fGkIntl" onchange="renderGk()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutti</option><option value="si">Internazionale</option><option value="no">Italia</option></select>
   </div>
@@ -2464,6 +2470,8 @@ function renderGk() {
 
         // ✅ GK = articoli SENZA EDITOR
         if (a.editor && a.editor.trim() !== '') return false;
+        // v.246 (decisione dell'utente): gli articoli allo St.5 stanno solo in «Comunicazione Turnitin»
+        if (a.step === '5') return false;
 
         // Ricerca
         if (q && (a.id + ' ' + a.title + ' ' + a.authors).toLowerCase().indexOf(q) < 0) return false;
@@ -2523,6 +2531,20 @@ function renderGk() {
 }
 
 
+
+/* v.246 (richiesta dell'utente): pannello «Comunicazione Turnitin» con gli articoli allo St.5, schede come in GateKeeper evaluation; visibile a Redazione e Direttore */
+function _turPuo() { return currentUser === 'RedazioneTeMA' || currentUser === 'DirettoreTeMA'; }
+function _turArticoli() {
+  return articles.filter(function (a) { return a.step === '5' && a.status !== 'Pubblicato' && a.status !== 'Rifiutato' && (!a.editor || a.editor.trim() === ''); });
+}
+function renderTurnitin() {
+  var q = (document.getElementById('srchTur').value || '').toLowerCase();
+  var f = _turArticoli().filter(function (a) { return !q || (a.id + ' ' + a.title + ' ' + a.authors).toLowerCase().indexOf(q) >= 0; });
+  f.sort(function (a, b) { return String(a.dataComunicazione || '9999').localeCompare(String(b.dataComunicazione || '9999')) || (parseInt(b.id) - parseInt(a.id)); });
+  _contaSeFiltro('turCount', 'turnitin', f.length);
+  document.getElementById('turEl').innerHTML = f.length ? f.map(function (a) { return gkCard(a); }).join('')
+    : '<div style="text-align:center;padding:3rem;color:var(--tx2)">Nessun articolo in attesa di risposta alla comunicazione Turnitin.</div>';
+}
 
 function renderLista() {
   var q  = (document.getElementById('srchLista').value||'').toLowerCase();
@@ -5220,8 +5242,9 @@ function updateTabCounts() {
   // GK evaluation: no editor, not Rifiutato, not Pubblicato, not step 19
   var gkCount = articles.filter(function(a){
     return a.status !== 'Pubblicato' && a.status !== 'Rifiutato' && a.step !== '18' &&
-           (!a.editor || a.editor === '');
+           (!a.editor || a.editor === '') && a.step !== '5';   /* v.246: St.5 in «Comunicazione Turnitin» */
   }).length;
+  var turCount = _turArticoli().length;
 
   // Articoli nel sommario (assegnati a un fascicolo, non pubblicati/rifiutati)
   var sommarioCount = articles.filter(function(a){
@@ -5251,6 +5274,7 @@ function updateTabCounts() {
   document.querySelectorAll('.tab').forEach(function(btn){
     var tab = btn.dataset.tab;
     if (tab === 'gatekeeper') _tabConta(btn, gkCount);
+    if (tab === 'turnitin')   _tabConta(btn, turCount);
     if (tab === 'lista')      _tabConta(btn, listaCount);
     if (tab === 'numeri')     _tabConta(btn, sommarioCount);
     if (tab === 'rifiutati')  _tabConta(btn, rifCount);
@@ -5571,6 +5595,7 @@ function renderUso() {
 function switchTab(name) {
   /* v.243: Nuovi da OJS, Dashboard, Utilizzo piattaforma e CopyEditing solo per la Redazione (anche se richiamate direttamente) */
   if (['ojs', 'dash', 'uso', 'revisore'].indexOf(name) >= 0 && currentUser !== 'RedazioneTeMA') name = 'lista';
+  if (name === 'turnitin' && !_turPuo()) name = 'lista';
   try { var _bt = document.querySelector('.tab[data-tab="' + name + '"]'); if (_bt && _bt.classList.contains('tab-red')) toggleRedazione(true); } catch (e) {}
   updateTabCounts();
   document.querySelectorAll('.tab').forEach(function(t){ t.classList.toggle('active',t.dataset.tab===name); });
@@ -5583,6 +5608,7 @@ function switchTab(name) {
   if (name==='uso')           { if (currentUser === 'RedazioneTeMA') { _dbTipInit('sec-uso'); usoCarica(false); } else { switchTab('lista'); return; } }   /* v.230 */
   if (name==='tutti')         renderTutti();
   if (name==='gatekeeper')    renderGk();
+  if (name==='turnitin')      renderTurnitin();
   if (name==='lista')         renderLista();
   if (name==='editori')       renderTeam();
   if (name==='numeri')        renderNumeri();
@@ -5996,6 +6022,7 @@ function bootApp() {
   if (adminMode || currentUser === 'RedazioneTeMA' || currentUser === 'DirettoreTeMA') {
     var _rb = document.getElementById('btnReportEditor'); if (_rb) _rb.style.display = '';
   }
+  if (_turPuo()) { var _tuB = document.querySelector('.tab[data-tab="turnitin"]'); if (_tuB) _tuB.style.display = ''; }   /* v.246: Comunicazione Turnitin per Redazione e Direttore */
   if (currentUser === 'RedazioneTeMA') {                         // v.172: Revisione redazionale solo per la Redazione
     var _rvB = document.querySelector('.tab[data-tab="revisore"]'); if (_rvB) _rvB.style.display = '';
     var _ojB = document.querySelector('.tab[data-tab="ojs"]'); if (_ojB) _ojB.style.display = '';
