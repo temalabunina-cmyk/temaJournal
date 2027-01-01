@@ -443,7 +443,7 @@ a{color:var(--tl-teal)}
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.257 &middot; 01/01/2027</span></div></div>
+    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.258 &middot; 01/01/2027</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -481,7 +481,7 @@ a{color:var(--tl-teal)}
   <div class="tb-actions">
     <div class="tb-status"><span class="save-dot" id="saveDot"></span><span class="save-lbl" id="saveLbl">Dati salvati</span></div>
     <div class="tb-bar">
-    <button class="btn btn-p tb-btn tb-main" id="btnNuovo">+ Nuovo articolo</button>
+    <button class="btn btn-p tb-btn tb-main" id="btnNuovo" style="display:none!important">+ Nuovo articolo</button><!-- v.258 (decisione dell'utente): tolto, gli articoli si importano da OJS -->
     <button class="btn tb-btn" onclick="backupData()" title="Scarica backup JSON">Backup</button>
     <button class="btn tb-btn" id="btnRicalcolaStep" onclick="ricalcolaStepTutti()" title="Ricalcola automaticamente lo step di tutti gli articoli in base ai dati presenti" style="display:none">Ricalcola step</button>
     <button class="btn tb-btn" id="btnConvertiEsiti" onclick="convertiEsitiFinali()" title="Trasferisce accettazioni e rifiuti registrati nei cicli di revisione nella nuova sezione Decisione finale" style="display:none">Converti decisioni finali</button>
