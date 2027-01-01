@@ -446,6 +446,11 @@ a{color:var(--tl-teal)}
 
 /* v.261 (richiesta dell'utente): il titolo del pannello non si ripete, la sezione è già evidenziata nella barra laterale (e nel menu a tendina sul telefono) */
 #secTitle{display:none!important}
+
+/* v.262: pulsante per entrare nella call Teams accanto alla scritta della riunione */
+.riunione-bar .riu-teams{flex-shrink:0;display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;background:#5b5fc7;color:#fff!important;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}
+.riunione-bar .riu-teams:hover{background:#4b4fb5}
+@media(max-width:700px){.riunione-bar .riu-teams span{display:none}.riunione-bar .riu-teams{padding:6px 10px}}
 </style>
 </head>
 <body>
@@ -468,7 +473,7 @@ a{color:var(--tl-teal)}
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.261 &middot; 01/01/2027</span></div></div>
+    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.262 &middot; 01/01/2027</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -6141,6 +6146,9 @@ function _riuQuanto(d) {
   var n = Math.round((g - oggi) / 86400000);
   if (n === 0) return 'oggi'; if (n === 1) return 'domani'; return 'tra ' + n + ' giorni';
 }
+/* v.262 (richiesta dell'utente): pulsante accanto alla scritta della riunione per entrare nella call Microsoft Teams */
+var RIUNIONE_TEAMS_URL = 'https://teams.microsoft.com/l/meetup-join/19%3afbaf44a96eb54abcad7865a9ef122c9d%40thread.tacv2/1584214937120?context=%7b%22Tid%22%3a%222fcfe26a-bb62-46b0-b1e3-28f9da0c45fd%22%2c%22Oid%22%3a%2236570f82-4bbf-4391-a86e-5d9f18fd3944%22%7d';
+var _RIU_ICONA_CALL = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg>';
 function riunioneRender() {
   var bar = document.getElementById('riunioneBar');
   if (!bar) return;
@@ -6157,6 +6165,7 @@ function riunioneRender() {
     if (_riunione.nota) txt += ' &middot; ' + esc(_riunione.nota);
   }
   bar.innerHTML = '<div class="riu-scorri"><span class="riu-testo">' + txt + '</span></div>' +
+    '<a class="riu-teams" href="' + RIUNIONE_TEAMS_URL + '" target="_blank" rel="noopener" title="Entra nella riunione di TeMA su Microsoft Teams">' + _RIU_ICONA_CALL + '<span>Entra su Teams</span></a>' +
     (_riuPuoModificare() ? '<button type="button" class="riu-mod" title="Indica la prossima riunione" onclick="riunioneApri(false)">&#9998;</button>' : '');
   bar.style.display = 'flex';
   var t = bar.querySelector('.riu-testo');
