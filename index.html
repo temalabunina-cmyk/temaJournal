@@ -381,7 +381,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.254 &middot; 01/01/2027</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.255 &middot; 01/01/2027</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -423,6 +423,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
     <button class="btn tb-btn" onclick="backupData()" title="Scarica backup JSON">Backup</button>
     <button class="btn tb-btn" id="btnRicalcolaStep" onclick="ricalcolaStepTutti()" title="Ricalcola automaticamente lo step di tutti gli articoli in base ai dati presenti" style="display:none">Ricalcola step</button>
     <button class="btn tb-btn" id="btnConvertiEsiti" onclick="convertiEsitiFinali()" title="Trasferisce accettazioni e rifiuti registrati nei cicli di revisione nella nuova sezione Decisione finale" style="display:none">Converti decisioni finali</button>
+    <button class="btn tb-btn" id="btnPreferitoOJS" onclick="apriPreferitoOJS(false)" title="Installa il preferito «TeMA ← OJS» (computer, iPad, telefono)" style="display:none">Preferito OJS</button>
     <button class="btn tb-btn" id="btnReportEditor" onclick="apriReportEditor()" title="Report degli avanzamenti della settimana da inviare al direttore e alla redazione" style="display:none">Report settimanale</button>
     <button class="btn tb-btn" id="btnControlloDati" onclick="controlloDati()" title="Elenca gli articoli a cui mancano dati obbligatori" style="display:none">Controllo dati</button>
     <select id="azioniSelect" class="tb-azioni" onchange="eseguiAzione(this)" aria-label="Altre azioni"></select>
@@ -929,7 +930,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 
 <div class="modal-bg" id="bmModal">
 <div class="modal" style="max-width:640px">
-  <h3 style="margin:0 0 .5rem;font-size:var(--fs)">Importa da OJS (in prova)</h3>
+  <h3 style="margin:0 0 .5rem;font-size:var(--fs)">Preferito «TeMA &larr; OJS»</h3>
   <ol style="font-size:15px;line-height:1.55;margin:0 0 12px;padding-left:20px">
     <li>Mostra la barra dei preferiti del browser (Chrome/Edge: <b>Ctrl+Maiusc+B</b>, Mac <b>Cmd+Maiusc+B</b>; Safari: Vista &rarr; Mostra barra dei preferiti).</li>
     <li>Trascina con il mouse il pulsante blu qui sotto nella barra dei preferiti (una volta sola).</li>
@@ -937,6 +938,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   </ol>
   <div style="text-align:center;margin:14px 0"><a id="bmLink" class="btn btn-p" style="font-size:16px;padding:10px 18px;cursor:grab" onclick="alert('Non cliccarlo qui: trascinalo nella barra dei preferiti, poi usalo dalle pagine di OJS.');return false" draggable="true">TeMA &larr; OJS</a></div>
   <p style="font-size:14px;color:var(--tx2);margin:0 0 8px">Se il trascinamento non funziona: crea un nuovo preferito qualsiasi, poi modificalo incollando nel campo indirizzo (URL) il codice copiato con il pulsante qui sotto.</p>
+  <p style="font-size:14px;color:var(--tx2);margin:0 0 8px"><b>iPad e iPhone (Safari):</b> premi «Copia il codice»; aggiungi ai Preferiti una pagina qualsiasi chiamandola <b>TeMA OJS</b>; in Preferiti &rarr; Modifica tocca il segnalibro e nell'indirizzo incolla il codice. Per usarlo, su una pagina di OJS apri i Preferiti e tocca <b>TeMA OJS</b>.<br><b>Android (Chrome):</b> installazione uguale; per usarlo scrivi <b>TeMA OJS</b> nella barra degli indirizzi mentre sei su OJS e tocca il suggerimento con la stellina.<br>Se il telefono blocca l'apertura del gestionale, nel riquadro del preferito tocca «Apri nel gestionale».</p>
   <p style="font-size:14px;color:#8a5a00;margin:0 0 8px">Se avevi già installato il preferito prima della v.221, cancellalo e trascina questo al suo posto: la versione nuova legge anche decisioni ed esito, e i prossimi aggiornamenti arriveranno da soli.</p>
   <p style="font-size:14px;color:var(--tx2);margin:0 0 8px">Il preferito legge OJS soltanto, con il tuo accesso: non modifica nulla in OJS e nel gestionale non salva niente da solo.</p>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
@@ -6146,6 +6148,7 @@ function bootApp() {
   if (adminMode || currentUser === 'RedazioneTeMA' || currentUser === 'DirettoreTeMA') {
     var _rb = document.getElementById('btnReportEditor'); if (_rb) _rb.style.display = '';
   }
+  if (currentUser === 'RedazioneTeMA') { var _pfB = document.getElementById('btnPreferitoOJS'); if (_pfB) _pfB.style.display = ''; }   /* v.255: pulsante del preferito sempre visibile, solo Redazione */
   if (_turPuo()) { var _tuB = document.querySelector('.tab[data-tab="turnitin"]'); if (_tuB) _tuB.style.display = ''; var _daB = document.querySelector('.tab[data-tab="daassegnare"]'); if (_daB) _daB.style.display = ''; }   /* v.252: anche «Da assegnare» */   /* v.246: Comunicazione Turnitin per Redazione e Direttore */
   if (currentUser === 'RedazioneTeMA') {                         // v.172: Revisione redazionale solo per la Redazione
     var _rvB = document.querySelector('.tab[data-tab="revisore"]'); if (_rvB) _rvB.style.display = '';
