@@ -451,6 +451,10 @@ a{color:var(--tl-teal)}
 .riunione-bar .riu-teams{flex-shrink:0;display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;background:#5b5fc7;color:#fff!important;font-size:14px;font-weight:700;text-decoration:none;white-space:nowrap}
 .riunione-bar .riu-teams:hover{background:#4b4fb5}
 @media(max-width:700px){.riunione-bar .riu-teams span{display:none}.riunione-bar .riu-teams{padding:6px 10px}}
+
+/* v.263 (richiesta dell'utente): icona Teams più piccola, al lato destro del blocco della riunione */
+.riunione-bar .riu-teams{width:30px;height:30px;padding:0!important;justify-content:center;border-radius:50%;margin-left:2px}
+.riunione-bar .riu-teams svg{width:16px;height:16px}
 </style>
 </head>
 <body>
@@ -473,7 +477,7 @@ a{color:var(--tl-teal)}
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.262 &middot; 01/01/2027</span></div></div>
+    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.263 &middot; 01/01/2027</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -6165,8 +6169,8 @@ function riunioneRender() {
     if (_riunione.nota) txt += ' &middot; ' + esc(_riunione.nota);
   }
   bar.innerHTML = '<div class="riu-scorri"><span class="riu-testo">' + txt + '</span></div>' +
-    '<a class="riu-teams" href="' + RIUNIONE_TEAMS_URL + '" target="_blank" rel="noopener" title="Entra nella riunione di TeMA su Microsoft Teams">' + _RIU_ICONA_CALL + '<span>Entra su Teams</span></a>' +
-    (_riuPuoModificare() ? '<button type="button" class="riu-mod" title="Indica la prossima riunione" onclick="riunioneApri(false)">&#9998;</button>' : '');
+    (_riuPuoModificare() ? '<button type="button" class="riu-mod" title="Indica la prossima riunione" onclick="riunioneApri(false)">&#9998;</button>' : '') +
+    '<a class="riu-teams" href="' + RIUNIONE_TEAMS_URL + '" target="_blank" rel="noopener" title="Entra nella riunione di TeMA su Microsoft Teams" aria-label="Entra nella riunione su Microsoft Teams">' + _RIU_ICONA_CALL + '</a>';   /* v.263: icona piccola, in fondo a destra */
   bar.style.display = 'flex';
   var t = bar.querySelector('.riu-testo');
   if (t) t.style.animationDuration = Math.max(14, Math.round(t.textContent.length / 5)) + 's';
