@@ -443,6 +443,9 @@ a{color:var(--tl-teal)}
 .side-brand{height:64px}
 .main>.topbar{min-height:64px}
 .side .brand-name{font-size:22px}
+
+/* v.261 (richiesta dell'utente): il titolo del pannello non si ripete, la sezione è già evidenziata nella barra laterale (e nel menu a tendina sul telefono) */
+#secTitle{display:none!important}
 </style>
 </head>
 <body>
@@ -465,7 +468,7 @@ a{color:var(--tl-teal)}
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.260 &middot; 01/01/2027</span></div></div>
+    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.261 &middot; 01/01/2027</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
