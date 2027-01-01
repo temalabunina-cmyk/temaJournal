@@ -477,7 +477,7 @@ a{color:var(--tl-teal)}
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.265 &middot; 01/01/2027</span></div></div>
+    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.266 &middot; 01/01/2027</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -2711,6 +2711,23 @@ function _turSintesi(t) {
   s = s.trim(); if (s.length > 380) s = s.slice(0, 377).replace(/\s+\S*$/, '') + '…';
   return s;
 }
+/* v.266 (richiesta dell'utente): una risposta già registrata nelle note non si propone di nuovo.
+   Chiave = ID + data della risposta (o del file); per le note salvate prima della v.266 si riconosce il testo «GG/MM/AAAA – Risposta degli autori…» */
+function _turChiave(x) {
+  var r = x.risposte && x.risposte.length ? x.risposte[x.risposte.length - 1] : null, f = x.file && x.file.length ? x.file[x.file.length - 1] : null;
+  return r ? String(x.id) + '|R|' + r.data : (f ? String(x.id) + '|F|' + f.data : '');
+}
+function _turGiaRegistrata(x) {
+  var k = _turChiave(x); if (!k) return false;
+  var a = articles.filter(function (y) { return String(y.id) === String(x.id); })[0]; if (!a) return false;
+  var r = x.risposte && x.risposte.length ? x.risposte[x.risposte.length - 1] : null, f = x.file && x.file.length ? x.file[x.file.length - 1] : null;
+  var d = _turData(r ? r.data : f.data);
+  return (a.notesLog || []).some(function (n) {
+    if (n && n.turKey === k) return true;
+    var t = String(n && n.text || '');
+    return t.indexOf(d) === 0 && (r ? /risposta degli autori alla comunicazione turnitin/i.test(t) : /nuova versione del manoscritto/i.test(t));
+  });
+}
 function _turNota(x) {
   var r = x.risposte && x.risposte.length ? x.risposte[x.risposte.length - 1] : null, f = x.file && x.file.length ? x.file[x.file.length - 1] : null;
   if (r) return _turData(r.data) + ' – Risposta degli autori alla comunicazione Turnitin (' + r.autore + '): ' + _turSintesi(r.testo) + (f ? ' Nuova versione del manoscritto caricata in OJS il ' + _turData(f.data) + '.' : '');
@@ -2720,19 +2737,23 @@ function _turNota(x) {
 function renderTurRis() {
   var box = document.getElementById('turRisBox'); if (!box) return;
   if (!_turRis || !_turRis.articoli) { box.style.display = 'none'; box.innerHTML = ''; return; }
-  var L = _turRis.articoli.slice().sort(function (x, y) { return ((y.risposte.length || y.file.length) ? 1 : 0) - ((x.risposte.length || x.file.length) ? 1 : 0); });   /* v.249: prima chi ha risposto */
+  _turRis.articoli.forEach(function (x) { if (x.gia === undefined) x.gia = _turGiaRegistrata(x); });
+  var _peso = function (x) { return x.salvata ? 1 : (x.risposte.length || x.file.length) ? (x.gia ? 1 : 2) : 0; };
+  var L = _turRis.articoli.slice().sort(function (x, y) { return _peso(y) - _peso(x); });   /* v.249: prima chi ha risposto; v.266: le risposte già registrate dopo le nuove */
   var h = '<div class="card" style="border:2px solid var(--acc);margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>Risposte lette da OJS il ' + esc(new Date(_turRis.letto).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })) + '</b>' +
     '<button class="btn" onclick="_turRis=null;renderTurRis()">Chiudi risultati</button></div>' +
     '<div style="color:var(--tx2);font-size:14px;margin:4px 0 10px">Controlla la nota proposta (prima la data di ricezione, poi la sintesi), correggila se serve e salva. Niente viene salvato senza il tuo clic.</div>';
   h += L.map(function (x) {
     var a = articles.filter(function (y) { return String(y.id) === String(x.id); })[0];
-    var tit = a ? a.title : '', nota = x.salvata ? '' : _turNota(x);
+    if (x.gia === undefined) x.gia = _turGiaRegistrata(x);
+    var tit = a ? a.title : '', nota = (x.salvata || x.gia) ? '' : _turNota(x);
     var stato = x.errore ? '<span style="color:var(--red)">' + esc(x.errore) + '</span>'
       : x.risposte.length ? '<span class="badge b-ok">Hanno risposto il ' + esc(_turData(x.risposte[x.risposte.length - 1].data)) + '</span>'
       : '<span class="badge b-gray">Nessuna risposta nelle discussioni</span>';
     if (x.file.length) stato += ' <span class="badge b-blue">Nuovo file il ' + esc(_turData(x.file[x.file.length - 1].data)) + '</span>';
     var corpo = '';
     if (x.salvata) corpo = '<div style="color:var(--green-tx);margin-top:6px">&#10003; Nota salvata.</div>';
+    else if (x.gia) corpo = '<div style="color:var(--tx3);margin-top:6px">&#10003; Risposta già registrata nelle note: non viene importata di nuovo.</div>';
     else if (nota) corpo = (x.risposte.length ? '<details style="margin-top:6px"><summary style="cursor:pointer;color:var(--tx2)">Testo completo della risposta</summary><div style="white-space:pre-wrap;font-size:14px;background:var(--sur2);padding:8px;border-radius:6px;margin-top:4px">' + esc(x.risposte.map(function (r) { return _turData(r.data) + ' · ' + r.autore + '\n' + r.testo; }).join('\n\n')) + '</div></details>' : '') +
       '<label style="display:block;margin-top:8px;font-size:14px;color:var(--tx2)">Nota da aggiungere</label><textarea id="turNota_' + esc(x.id) + '" rows="3" style="width:100%">' + esc(nota) + '</textarea>' +
       (x.risposte.length ? '<label style="display:flex;gap:6px;align-items:center;font-size:14px;margin-top:4px"><input type="checkbox" id="turRisp_' + esc(x.id) + '" checked style="width:auto"> Imposta «Risposta degli autori: hanno risposto»</label>' : '') +
@@ -2748,7 +2769,8 @@ function turSalvaNota(id) {
   var txt = ta.value.trim(); if (!txt) return;
   var cb = document.getElementById('turRisp_' + id), risp = !!(cb && cb.checked);
   if (!confirm('Aggiungo questa nota all\'articolo #' + id + (risp ? ' e imposto «Risposta degli autori: hanno risposto»' : '') + '?\n\n' + txt)) return;
-  var a = articles[idx], note = { text: txt, date: new Date().toISOString(), author: currentUser || 'RedazioneTeMA' };
+  if (_turGiaRegistrata(x)) { x.gia = true; renderTurnitin(); return; }
+  var a = articles[idx], note = { text: txt, date: new Date().toISOString(), author: currentUser || 'RedazioneTeMA', turKey: _turChiave(x) };
   if (_vistaCome && _sessione) note.da = _sessione.utente;
   if (!a.notesLog) a.notesLog = [];
   a.notesLog.unshift(note);
