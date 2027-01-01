@@ -478,7 +478,7 @@ a{color:var(--tl-teal)}
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.268 &middot; 01/01/2027</span></div></div>
+    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.269 &middot; 01/01/2027</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -1357,6 +1357,7 @@ function loadData() {
         migrateNotes();
         migrateRevisoriAccettazione();
         migrateRevisoriNomi();
+        migraNumeriPubblicati();
         articles.forEach(function(a) {
           if (a.status === 'Rifiutato' && !a.dataRifiuto) {
             a.dataRifiuto = a.lastModified || new Date().toISOString();
@@ -1815,6 +1816,21 @@ function migrateRevisoriNomi() {
     });
   });
   if (changed) { schedSave(); console.log('[TeMA] Revisori: spazi rimossi dai nomi.'); }
+}
+
+/* v.269 (regola dell'utente): un articolo di un numero pubblicato passa a St.18 (Pubblicato) ed esce da quelli in lavorazione.
+   Vale per tutti nella vista; il salvataggio sul foglio lo fa solo la Redazione (ruolo admin), un articolo alla volta. */
+function migraNumeriPubblicati() {
+  var n = [];
+  articles.forEach(function (a) {
+    if (a.status === 'Rifiutato' || !_inNumeroPubblicato(a)) return;
+    if (a.step === '18' && a.status === 'Pubblicato') return;
+    a.step = '18'; a.status = 'Pubblicato';
+    n.push(a.id);
+  });
+  if (!n.length) return;
+  console.log('[TeMA] Articoli di numeri pubblicati portati a St.18:', n.join(', '));
+  if (_sessione && _sessione.ruolo === 'admin') n.forEach(function (id) { _lastSavedArtId = id; schedSave(); });
 }
 
 function migrateRevisoriAccettazione() {
@@ -4985,6 +5001,8 @@ function autoStep(a) {
 
   // St.4 (Rifiuto GK), St.6 (Rifiuto Turnitin): step terminali, non toccare
   if (a.step === '4' || a.step === '6') return a;
+  // v.269: articolo di un numero pubblicato -> St.18 Pubblicato
+  if (_inNumeroPubblicato(a)) { a.step = '18'; a.status = 'Pubblicato'; return a; }
 
   var sim   = parseFloat(a.similarity);
   var ai    = parseFloat(a.aiPercent);
