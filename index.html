@@ -381,7 +381,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.255 &middot; 01/01/2027</span></div></div>
+    <div><div class="brand-name">TeMA Journal</div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.256 &middot; 01/01/2027</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -438,6 +438,7 @@ body{font-family:Inter,'Roboto',sans-serif;background:var(--bg);color:var(--tx);
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
     <span id="ojsStato" style="font-size:14px;color:var(--tx3);margin-right:auto">Articoli sottomessi in OJS e non ancora presenti nel gestionale (elenco preparato da Claude).</span>
     <a href="https://serena.sharepress.it/tema/submissions" target="_blank" rel="noopener" class="btn" style="font-size:14px">Apri OJS</a>
+    <button class="btn btn-p" onclick="ojsImportaNonAssegnati()" style="font-size:14px" title="Apre OJS: lì clicca il preferito «TeMA ← OJS» per portare qui tutti gli articoli «Unassigned» non ancora nel gestionale">Importa i non assegnati da OJS</button>
     <button class="btn btn-p" onclick="ojsCarica(true)" style="font-size:14px">Ricarica elenco</button>
   </div>
   <div class="toolbar" id="ojsBarra" style="align-items:center">
@@ -1242,6 +1243,7 @@ function loadData() {
         _setBaseline(gsData.articles, gsData.issues || [], bannedRevisori);
         setTimeout(ojsImportaDaHash, 700);   /* v.218: importazione dal preferito OJS */
         setTimeout(turRisposteDaHash, 800);   /* v.248: risposte alla comunicazione Turnitin */
+        setTimeout(ojsNuoviDaHash, 900);   /* v.256: articoli non assegnati da OJS */
         // v.163: la scritta della riunione compare solo se il server la gestisce (Dati.gs aggiornato)
         _riunioneOn = Object.prototype.hasOwnProperty.call(gsData, 'riunione');
         _riunione = gsData.riunione || null;
@@ -4313,13 +4315,15 @@ function copiaPreferitoOJS(btn) {
 function _ojsCatturaHash() {
   var tr = location.hash.match(/^#turrisposte=(.+)$/);   /* v.248: risultati del controllo delle risposte Turnitin */
   if (tr) { try { sessionStorage.setItem('tema_turRisposte', decodeURIComponent(tr[1])); } catch (e) {} }
+  var nv = location.hash.match(/^#ojsnuovi=(.+)$/);   /* v.256: articoli non assegnati letti da OJS */
+  if (nv) { try { sessionStorage.setItem('tema_ojsNuoviImport', decodeURIComponent(nv[1])); } catch (e) {} tr = tr || nv; }
   var m = tr ? [0, ''] : location.hash.match(/^#ojsimporta=(.+)$/); if (!m) return false;
   if (!tr) try { sessionStorage.setItem('tema_ojsImporta', decodeURIComponent(m[1])); } catch (e) {}
   try { history.replaceState(null, '', location.pathname + location.search.replace(/([?&])ojs=\d+&?/, '$1').replace(/[?&]$/, '')); } catch (e) { location.hash = ''; }
   return true;
 }
 _ojsCatturaHash();
-window.addEventListener('hashchange', function () { if (_ojsCatturaHash() && typeof articles !== 'undefined' && articles && articles.length) { ojsImportaDaHash(); turRisposteDaHash(); } });
+window.addEventListener('hashchange', function () { if (_ojsCatturaHash() && typeof articles !== 'undefined' && articles && articles.length) { ojsImportaDaHash(); turRisposteDaHash(); ojsNuoviDaHash(); } });
 var OJS_IMPORTA_REVISORI = false;   /* v.225: revisori esclusi dall'importazione da OJS */
 /* v.238: verifica del template TeMA fatta dal preferito sul file dell'autore in OJS */
 var _TPL_ETI = { si: 'sì', parziale: 'parziale', no: 'no', pdf: 'non verificabile (PDF)' };
@@ -4524,7 +4528,7 @@ function ojsImporta(id) {
   ojsImportaVoce(x);
 }
 /* v.233: apre «Nuovo articolo» precompilato da una voce (pannello Nuovi da OJS o preferito TeMA ← OJS) */
-function ojsAggiungiAlPannello(x) {
+function _ojsVoceDa(x) {
   var aff = Array.from(new Set((x.autori || []).map(function (a) { return String(a.affiliazione || '').trim(); }).filter(Boolean))).join('; ');
   var met = { refs: 0, tema: 0, tema2427: 0, jcr: 0, jcr2627: 0 };
   try { if (x.references) { var o = raAnalizza(raVoci(x.references)); met = { refs: o.tot, tema: o.tema.length, tema2427: o.tema2226.length, jcr: o.jcr.length, jcr2627: o.jcr2y.length }; } } catch (e) {}
@@ -4537,6 +4541,10 @@ function ojsAggiungiAlPannello(x) {
       (x.template && x.template.esito && x.template.esito !== 'si' ? '; template TeMA: ' + (_TPL_ETI[x.template.esito] || x.template.esito) + (x.template.dettaglio ? ' (' + x.template.dettaglio + ')' : '') : ''),
     template: x.template || null
   };
+  return voce;
+}
+function ojsAggiungiAlPannello(x) {
+  var voce = _ojsVoceDa(x);
   ssShow('\u23f3', 'Nuovi da OJS', 'Aggiungo l\'articolo #' + voce.id + ' al pannello…', false);
   _api('dati.ojsAggiungi', { voce: voce }).then(function (j) {
     if (!j || j.ok === false) {
@@ -4549,6 +4557,41 @@ function ojsAggiungiAlPannello(x) {
   }).catch(function (e) { ssShow('\u26a0\ufe0f', 'Nuovi da OJS', 'Non riuscito: ' + e.message, true, '#d97706'); });
 }
 /* v.235: crea nel gestionale gli articoli mostrati nel pannello, con GateKeeper assegnato (step 2 → GateKeeper evaluation) */
+/* v.256 (richiesta dell'utente): dal pannello si importano in un colpo tutti gli articoli «Unassigned» di OJS non ancora nel gestionale */
+function ojsImportaNonAssegnati() {
+  if (currentUser !== 'RedazioneTeMA') return;
+  var ok = false; try { ok = localStorage.getItem('tema_preferitoOJS2') === '1'; } catch (e) {}
+  if (!ok) { window._bmDopo = ojsImportaNonAssegnati; apriPreferitoOJS(true); return; }
+  var noti = {}; (articles || []).forEach(function (a) { noti[String(a.id)] = 1; }); (_ojsNuovi || []).forEach(function (x) { noti[String(x.id)] = 1; });
+  window.open('https://serena.sharepress.it/tema/about#temaNuovi=' + encodeURIComponent(Object.keys(noti).join(',')), '_blank');
+  ssShow('\u{1F50E}', 'Importa da OJS', 'Si è aperto OJS: clicca il preferito <b>«TeMA ← OJS»</b>. Legge gli articoli «Unassigned» non ancora nel gestionale e li porta in questo pannello.', true);
+}
+async function ojsNuoviDaHash() {
+  var b64 = null; try { b64 = sessionStorage.getItem('tema_ojsNuoviImport'); sessionStorage.removeItem('tema_ojsNuoviImport'); } catch (e) {}
+  if (!b64) return;
+  if (currentUser !== 'RedazioneTeMA') { ssShow('\u2139\ufe0f', 'Nuovi da OJS', 'L\'importazione dei nuovi articoli è riservata alla Redazione.', true, '#d97706'); return; }
+  var dati;
+  try {
+    var tipo = b64.charAt(0), bin = atob(b64.slice(1)), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    if (tipo === 'z') u8 = new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    dati = JSON.parse(new TextDecoder().decode(u8));
+  } catch (e) { ssShow('\u26a0\ufe0f', 'Nuovi da OJS', 'Dati letti da OJS non leggibili: riprova dal pannello.', true, '#d97706'); return; }
+  var L = (dati.articoli || []).filter(function (x) { return x && x.id && !x.errore && !articles.some(function (a) { return String(a.id) === String(x.id); }); });
+  var err = (dati.articoli || []).filter(function (x) { return x && x.errore; });
+  if (!L.length) { ssShow('\u2139\ufe0f', 'Nuovi da OJS', 'Nessun articolo nuovo da aggiungere' + (err.length ? ' (' + err.length + ' non letti)' : '') + '.', true); return; }
+  var fatti = [], falliti = [];
+  for (var k = 0; k < L.length; k++) {
+    ssShow('\u23f3', 'Nuovi da OJS', 'Aggiungo al pannello l\'articolo #' + L[k].id + ' (' + (k + 1) + ' di ' + L.length + ')…', false);
+    try {
+      var j = await _api('dati.ojsAggiungi', { voce: _ojsVoceDa(L[k]) });
+      if (j && j.ok !== false) fatti.push('#' + L[k].id); else falliti.push('#' + L[k].id + ' (' + ((j && j.errore) || 'errore') + ')');
+    } catch (e) { falliti.push('#' + L[k].id + ' (' + e.message + ')'); }
+  }
+  _ojsNuovi = null;
+  try { switchTab('ojs'); } catch (e) {}
+  ssShow(falliti.length ? '\u26a0\ufe0f' : '\u2705', 'Nuovi da OJS', (fatti.length ? 'Aggiunti al pannello: ' + fatti.join(', ') + '.' : 'Nessun articolo aggiunto.') +
+    (falliti.length ? '<br>Non aggiunti: ' + esc(falliti.join('; ')) + '.' : '') + (err.length ? '<br>Non letti da OJS: ' + err.map(function (x) { return '#' + x.id; }).join(', ') + '.' : ''), true, falliti.length ? '#d97706' : undefined);
+}
 function _ojsArticoloDaVoce(x, gk) {
   var paesi = _ojsPaesi(x), m = x.metriche || {};
   if (x.references && raVoci(x.references).length) { try { var o = raAnalizza(raVoci(x.references)); m = { refs: o.tot, tema: o.tema.length, tema2427: o.tema2226.length, jcr: o.jcr.length, jcr2627: o.jcr2y.length }; } catch (e) {} }

@@ -1,4 +1,4 @@
-/* Preferito "TeMA ← OJS" (v.221, pannello v.223, comunicazione AI v.237, template TeMA v.238, risposte Turnitin v.248-249). Caricato dal preferito del browser mentre si è su una pagina di OJS.
+/* Preferito "TeMA ← OJS" (v.221, pannello v.223, comunicazione AI v.237, template TeMA v.238, risposte Turnitin v.248-250, nuovi non assegnati v.256). Caricato dal preferito del browser mentre si è su una pagina di OJS.
    Legge soltanto (richieste GET con la sessione dell'utente): articolo, publication, revisori, registro attività.
    Poi apre il gestionale con i dati nell'indirizzo (#ojsimporta=...). Non modifica nulla in OJS. */
 (async function () {
@@ -92,8 +92,9 @@
     return;
   }
   var m = location.href.match(/(?:workflow\/(?:index|access)|submission|submissionId=)\/?(\d{4,6})/);
-  var id = m ? m[1] : prompt('Importa da OJS nel gestionale TeMA\nID dell\'articolo:');
-  if (!id || !/^\d{4,6}$/.test(String(id).trim())) return; id = String(id).trim();
+  /* v.256: fuori dalla pagina di un articolo (es. elenco Submissions) o con #temaNuovi= dal gestionale → importa tutti i non assegnati */
+  var NUOVI = !m || /temaNuovi=/.test(location.hash);
+  var id = NUOVI ? 'nuovi' : m[1];
   var L = function (o) { return !o ? '' : typeof o === 'string' ? o : (o.en_US || o.en || o.it_IT || o[Object.keys(o)[0]] || ''); };
   var J = async function (u) { var r = await fetch(b + u, { credentials: 'include' }); if (!r.ok) throw new Error(u + ' → ' + r.status); return r.json(); };
   var T = function (e) { return (e.innerText || e.textContent || '').replace(/\s+/g, ' ').trim(); };
@@ -102,7 +103,7 @@
   var P = document.getElementById('temaOjsPanel'); if (P) P.remove();
   P = document.createElement('div'); P.id = 'temaOjsPanel';
   P.style.cssText = 'position:fixed;top:16px;right:16px;z-index:2147483647;width:340px;background:#fff;border:2px solid #1f4e8c;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.25);padding:14px 16px;font:14px/1.4 Arial,sans-serif;color:#16202e';
-  var msg = function (h) { P.innerHTML = '<div style="font-weight:bold;color:#1f4e8c;margin-bottom:6px">TeMA ← OJS · articolo ' + id + '</div>' + h + '<div style="text-align:right;margin-top:8px"><a href="#" id="temaOjsChiudi" style="color:#666;font-size:12px">chiudi</a></div>'; var c = document.getElementById('temaOjsChiudi'); if (c) c.onclick = function (ev) { ev.preventDefault(); P.remove(); }; };
+  var msg = function (h) { P.innerHTML = '<div style="font-weight:bold;color:#1f4e8c;margin-bottom:6px">TeMA ← OJS · ' + (NUOVI ? 'nuovi articoli (Unassigned)' : 'articolo ' + id) + '</div>' + h + '<div style="text-align:right;margin-top:8px"><a href="#" id="temaOjsChiudi" style="color:#666;font-size:12px">chiudi</a></div>'; var c = document.getElementById('temaOjsChiudi'); if (c) c.onclick = function (ev) { ev.preventDefault(); P.remove(); }; };
   document.body.appendChild(P);
   /* v.237: comunicazione AI > 30% preparata dal gestionale (#temaAiCom=...): apre «Add discussion» nelle Pre-Review Discussions
      e compila partecipanti (autori), oggetto e testo. NON preme OK: allegato e invio restano all'utente. */
@@ -213,6 +214,40 @@
     var det = 'testo negli stili TeMA: ' + Math.round(quota * 100) + '%' + (testata ? '' : '; testata TeMA assente') + (t1 >= 2 ? '' : '; titoli non in stile TITLE 1');
     return { esito: esito, dettaglio: det, caratteri: Math.max(0, car - 1), parole: parole, file: f.nome };
   };
+  if (NUOVI) {
+    /* articoli in OJS «Unassigned» non ancora nel gestionale → pannello «Nuovi da OJS» */
+    var noti = {}, hn = location.hash.match(/temaNuovi=([^&]+)/);
+    if (hn) decodeURIComponent(hn[1]).split(',').forEach(function (z) { if (z) noti[z] = 1; });
+    try {
+      msg('Leggo l\'elenco degli articoli non assegnati (solo lettura)…');
+      var ls = await J('/api/v1/submissions?assignedTo=-1&status=1&count=100');
+      var items = (ls.items || []).filter(function (x) { return !x.submissionProgress && !noti[String(x.id)]; });
+      if (!items.length) { msg('Nessun articolo non assegnato da importare: ' + (hn ? 'sono già tutti nel gestionale o nel pannello «Nuovi da OJS».' : 'elenco vuoto.')); return; }
+      var out = [];
+      for (var q = 0; q < items.length; q++) {
+        var sx = items[q], sid = String(sx.id);
+        msg('Articolo #' + sid + ' (' + (q + 1) + ' di ' + items.length + '): leggo i dati e controllo il template…');
+        try {
+          var pux = (sx.publications || []); pux = pux[pux.length - 1] || {};
+          var pbx = await J('/api/v1/submissions/' + sid + '/publications/' + pux.id);
+          var tp = null; try { tp = await TPL(sid); } catch (e) { tp = { esito: '', dettaglio: 'controllo non riuscito' }; }
+          out.push({ v: 2, id: sid, dataSottomissione: String(sx.dateSubmitted || '').slice(0, 10), titolo: L(pbx.fullTitle) || L(pbx.title), sezioneId: pbx.sectionId,
+            autori: (pbx.authors || []).map(function (a) { return { nome: L(a.givenName).trim(), cognome: L(a.familyName).trim(), affiliazione: L(a.affiliation).trim(), paese: a.country || '' }; }),
+            abstract: L(pbx.abstract).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim(),
+            references: String(pbx.citationsRaw || ''), template: tp });
+        } catch (e) { out.push({ v: 2, id: sid, errore: String(e.message).slice(0, 120) }); }
+      }
+      /* compresso (deflate) per non superare la lunghezza dell'indirizzo */
+      var raw = new TextEncoder().encode(JSON.stringify({ v: 1, letto: new Date().toISOString(), articoli: out })), zb = raw;
+      try { zb = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); } catch (e) { zb = null; }
+      var bs2 = '', src = zb || raw; for (var k2 = 0; k2 < src.length; k2 += 8192) bs2 += String.fromCharCode.apply(null, src.subarray(k2, k2 + 8192));
+      var urlN = G + '?ojs=' + Date.now() + '#ojsnuovi=' + (zb ? 'z' : 'j') + encodeURIComponent(btoa(bs2)), wn = null;
+      try { wn = window.open(urlN, 'temaGestionale'); } catch (e) {}
+      msg('Letti <b>' + out.length + '</b> articoli non assegnati non presenti nel gestionale.<br>' + (wn ? 'Ho aperto il gestionale: li aggiunge al pannello «Nuovi da OJS». Se non succede, usa il pulsante:' : '<b>Il browser ha bloccato l\'apertura automatica.</b> Clicca il pulsante:') +
+        '<div style="margin-top:10px"><a href="' + urlN.replace(/"/g, '&quot;') + '" target="temaGestionale" style="display:inline-block;background:#1f4e8c;color:#fff;padding:8px 14px;border-radius:6px;text-decoration:none;font-weight:bold">Apri nel gestionale</a></div>');
+    } catch (e) { msg('<span style="color:#b91c1c">Lettura non riuscita: ' + String(e.message).replace(/</g, '&lt;') + '</span>'); }
+    return;
+  }
   msg('Leggo i dati da OJS (solo lettura)…');
   try {
     var s = await J('/api/v1/submissions/' + id);
