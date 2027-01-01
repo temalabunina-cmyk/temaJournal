@@ -421,6 +421,21 @@ a{color:var(--tl-teal)}
 #loginBox .tl-wordmark{font-size:30px;font-weight:800;color:#fff!important}
 #loginBox .tl-wordmark em{font-style:italic;font-weight:300;color:var(--tl-verde)}
 @media(max-width:900px){.side{border-bottom:4px solid var(--tl-verde)}.side .tab-select{background-color:#fff}}
+
+/* v.259 (richiesta dell'utente): una sola barra superiore (barra laterale e barra in alto allineate, un'unica riga verde) e titolo del pannello sotto i riquadri con i numeri */
+.side{padding-top:0}
+.side-brand{margin:0 -12px 8px;padding:0 20px;height:84px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;border-bottom:4px solid var(--tl-verde);background:var(--tl-pet)}
+.main>.topbar{min-height:84px;box-sizing:border-box;padding-top:0;padding-bottom:0;align-items:center}
+.main>.topbar .tb-actions{flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;width:100%}
+.sec-title-body{color:var(--tx)!important;font-size:26px;font-weight:800;letter-spacing:-.4px;margin:4px 0 16px;padding-bottom:8px;border-bottom:3px solid var(--tl-verde);display:inline-block;min-width:0}
+@media(max-width:900px){
+  .side{border-bottom:0!important;padding-bottom:10px;background:var(--tl-pet)}
+  .main>.topbar .tb-bar{width:100%}
+  .side-brand{height:auto;padding:14px 16px 10px;border-bottom:0;margin:0 -14px 6px;background:none}
+  .main>.topbar{min-height:0;padding:10px 14px 12px;margin-top:0!important;border-top:0}
+  .main>.topbar .tb-actions{justify-content:center}
+  .sec-title-body{font-size:22px;margin-top:2px}
+}
 </style>
 </head>
 <body>
@@ -443,7 +458,7 @@ a{color:var(--tl-teal)}
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.258 &middot; 01/01/2027</span></div></div>
+    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.259 &middot; 01/01/2027</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -477,7 +492,6 @@ a{color:var(--tl-teal)}
 </aside>
 <div class="main">
 <div class="topbar">
-  <h1 class="sec-title" id="secTitle">GateKeeper evaluation</h1>
   <div class="tb-actions">
     <div class="tb-status"><span class="save-dot" id="saveDot"></span><span class="save-lbl" id="saveLbl">Dati salvati</span></div>
     <div class="tb-bar">
@@ -496,6 +510,7 @@ a{color:var(--tl-teal)}
 <input type="file" id="importFile" accept=".json" style="display:none">
 <div id="riunioneBar" class="riunione-bar" style="display:none"></div>
 <div class="stats-grid" id="statsGrid"></div>
+<h1 class="sec-title sec-title-body" id="secTitle">GateKeeper evaluation</h1><!-- v.259: titolo del pannello sotto i riquadri con i numeri -->
 <div class="sec" id="sec-ojs">
   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
     <span id="ojsStato" style="font-size:14px;color:var(--tx3);margin-right:auto">Articoli sottomessi in OJS e non ancora presenti nel gestionale (elenco preparato da Claude).</span>
