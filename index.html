@@ -477,7 +477,7 @@ a{color:var(--tl-teal)}
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.266 &middot; 01/01/2027</span></div></div>
+    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.267 &middot; 01/01/2027</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -575,27 +575,23 @@ a{color:var(--tl-teal)}
   <div id="usoEl"></div>
 </div>
 <div class="sec" id="sec-daassegnare">
-  <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:10px;gap:8px"><span id="daaCount" class="sec-conta"></span></div>
-  <div class="toolbar"><input class="srch" type="text" id="srchDaa" placeholder="Cerca..." oninput="renderDaAssegnare()"></div>
+  <div class="toolbar"><input class="srch" type="text" id="srchDaa" placeholder="Cerca..." oninput="renderDaAssegnare()"><span id="daaCount" class="sec-conta"></span></div>
   <div id="daaEl"></div>
 </div>
 <div class="sec" id="sec-turnitin">
-  <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:10px;gap:8px;flex-wrap:wrap"><span id="turCount" class="sec-conta"></span>
+  <div class="toolbar"><input class="srch" type="text" id="srchTur" placeholder="Cerca..." oninput="renderTurnitin()"><span id="turCount" class="sec-conta"></span>
     <button class="btn btn-p" id="btnTurOJS" style="display:none" onclick="turControllaOJS()" title="Apre OJS: lì clicca il preferito «TeMA ← OJS» per controllare le risposte degli autori">Controlla risposte in OJS</button></div>
   <div id="turRisBox" style="display:none"></div>
-  <div class="toolbar"><input class="srch" type="text" id="srchTur" placeholder="Cerca..." oninput="renderTurnitin()"></div>
   <div id="turEl"></div>
 </div>
 <div class="sec" id="sec-gatekeeper">
-  <div style="display:flex;align-items:center;justify-content:flex-end;margin-bottom:10px;gap:8px">
+  <div class="toolbar">
+    <input class="srch" type="text" id="srchGk" placeholder="Cerca...">
+    <select id="fGkStep" onchange="renderGk()"><option value="">Tutti gli step</option><option value="1">St.1</option><option value="2">St.2</option><option value="3">St.3</option></select>
+    <select id="fGkSec" onchange="renderGk()"><option value="">Tutte le sezioni</option><option>Focus</option><option>LUME</option><option>RNs</option><option>SI</option></select>
+    <select id="fGkIntl" onchange="renderGk()"><option value="">Tutti</option><option value="si">Internazionale</option><option value="no">Italia</option></select>
     <span id="gkCount" class="sec-conta"></span>
     <button class="btn btn-p" onclick="printTurnitin()">&#128438; Stampa / Salva PDF Report GateKeeper</button>
-  </div>
-  <div class="toolbar"><input class="srch" type="text" id="srchGk" placeholder="Cerca..."></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-    <select id="fGkStep" onchange="renderGk()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutti gli step</option><option value="1">St.1</option><option value="2">St.2</option><option value="3">St.3</option></select>
-    <select id="fGkSec" onchange="renderGk()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutte le sezioni</option><option>Focus</option><option>LUME</option><option>RNs</option><option>SI</option></select>
-    <select id="fGkIntl" onchange="renderGk()" style="font-size:var(--fs);padding:6px 10px;border:1px solid var(--brd);border-radius:var(--r);background:var(--sur)"><option value="">Tutti</option><option value="si">Internazionale</option><option value="no">Italia</option></select>
   </div>
   <div id="gkAiAvviso"></div>
   <div id="gkEl"></div>
