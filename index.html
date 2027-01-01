@@ -477,7 +477,7 @@ a{color:var(--tl-teal)}
 <aside class="side">
   <div class="side-brand">
     <span class="side-logo" aria-hidden="true">T</span>
-    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.264 &middot; 01/01/2027</span></div></div>
+    <div><div class="brand-name">TeMA<em>Journal</em></div><div class="brand-sub">Gestione editoriale <span class="app-ver" id="appVersion" title="Versione dell'artefatto (aumenta di uno a ogni aggiornamento)">v.265 &middot; 01/01/2027</span></div></div>
   </div>
   <label class="tab-select-wrap" for="tabSelect"><span>Sezione</span>
   <select id="tabSelect" class="tab-select" onchange="switchTab(this.value)"></select>
@@ -6170,7 +6170,7 @@ function riunioneRender() {
   }
   bar.innerHTML = '<div class="riu-scorri"><span class="riu-testo">' + txt + '</span></div>' +
     (_riuPuoModificare() ? '<button type="button" class="riu-mod" title="Indica la prossima riunione" onclick="riunioneApri(false)">&#9998;</button>' : '') +
-    '<a class="riu-teams" href="' + RIUNIONE_TEAMS_URL + '" target="_blank" rel="noopener" title="Entra nella riunione di TeMA su Microsoft Teams" aria-label="Entra nella riunione su Microsoft Teams">' + _RIU_ICONA_CALL + '<span>Entra su Teams</span></a>';   /* v.264: di nuovo con la scritta, in fondo a destra */
+    '<a class="riu-teams" href="' + RIUNIONE_TEAMS_URL + '" target="_blank" rel="noopener" title="Collegati alla riunione di TeMA su Microsoft Teams" aria-label="Collegati alla riunione su Microsoft Teams">' + _RIU_ICONA_CALL + '<span>Collegati su Teams</span></a>';   /* v.264: di nuovo con la scritta, in fondo a destra */
   bar.style.display = 'flex';
   var t = bar.querySelector('.riu-testo');
   if (t) t.style.animationDuration = Math.max(14, Math.round(t.textContent.length / 5)) + 's';
